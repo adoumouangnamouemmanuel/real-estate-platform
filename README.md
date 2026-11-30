@@ -1,45 +1,92 @@
-# ByTe Real Estate Platform
+# Lumavok Real State
 
-ByTe is a mobile-first real estate platform for browsing, listing, and managing property listings with developer verification, WhatsApp contact, and production-grade infrastructure.
+**Lumavok Real State** is a property discovery and listing-management platform developed by **Lumavok**, the company. Previously described as ByTe, the project focuses on African real estate markets: helping people discover properties and giving developers and agents tools to manage their portfolios.
 
-This repository is organized as a monorepo with three primary workspaces:
+The initial scope is discovery, visibility, and connection. Property purchase payments, legal contracts, escrow, and mortgage processing are outside that scope.
 
-- `frontend/` for the Next.js web app
-- `backend/` for the Express API
-- `database/` for Prisma schema, migrations, and seeds
+## Current status
 
-## Current Status
+Updated 30 November 2026. The Next.js marketplace, Express API, and PostgreSQL/Prisma layer now include the P0 implementation work. This is not a live deployment or a completed production release gate.
 
-The repository is in its foundation phase. The `.github` automation, templates, and governance files are in place; application workspaces and package manifests still need to be initialized.
+| Status | Capabilities |
+| --- | --- |
+| Implemented | Discovery, provider profiles, accounts, saved properties, owner-only listing management, validated images, explicit pricing/fees, and provider approval. |
+| Implemented | Provider-specific WhatsApp contact, guest viewing requests and email management links, appointment/inbox operations, SMTP recovery, reports, moderation, and audit records. |
+| Tooling prepared | Forward migrations, production lookup seeds, Docker/Compose images, restricted runtime database role, readiness, backup/restore verification, and CI/browser test setup. |
+| Partial | Evidence-based verification operations, review submission/disputes, profile/settings self-service, comprehensive engagement analytics, and production operations. |
+| Planned | Subscriptions, promotions, broader trust workflows, market insights, and evidence-led AI/inspection integrations. |
 
-## Repository Layout
+Public browsing and guest viewings do not require an account; saved properties do. New providers await approval before publishing. Unknown historical currency values are not guessed. Media uses a persistent filesystem volume in deployment tooling. Production SMTP, domains, monitoring, off-host backups, and a release rehearsal still need operator configuration.
 
-- `frontend/` - public site and dashboard UI
-- `backend/` - API, auth, uploads, analytics, and admin services
-- `database/` - Prisma schema and database assets
-- `infrastructure/` - Docker, Nginx, and deployment scripts
-- `docs/` - architecture, onboarding, and roadmap documents
+See the [project overview](docs/PROJECT_OVERVIEW.md), [test baseline](docs/API_INTEGRATION_BASELINE.md), and [deployment runbook](docs/DEPLOYMENT.md) for evidence and limitations.
 
-## Working Rules
+## Repository layout
+
+- `frontend/` — Next.js, React, and TypeScript marketplace and developer dashboard.
+- `backend/` — Express/TypeScript API for authentication, properties, developer tools, uploads, and favorites.
+- `database/full-database-design/` — PostgreSQL Prisma schema, migrations, and seeds.
+- `infrastructure/` — infrastructure and deployment-related assets.
+- `docs/` — product overview, architecture, contracts, and integration plans.
+
+## Local development
+
+Run commands within the relevant workspace; there is no root package manifest.
+
+1. Use Node 24 LTS (`.nvmrc`) and run `npm ci` in `frontend/`, `backend/`, and `database/full-database-design/`.
+2. Configure backend environment variables before starting the API. Validation requires `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, and `REFRESH_TOKEN_SECRET`. Use local values and keep secrets out of Git. See [environment configuration](backend/src/config/env.ts) for defaults and constraints.
+3. From `backend/`, run `npm run db:generate` and `npm run db:migrate` against the intended development database. Seed lookup data from `database/full-database-design/` with `npm run seed`. Inspect the [database setup instructions](database/full-database-design/README.md) before initializing a database or applying migrations.
+4. From `backend/`, run `npm run dev` (default API: `http://localhost:4000/api/v1`).
+5. From `frontend/`, run `npm run dev` (default app: `http://localhost:3000`). Set `NEXT_PUBLIC_API_URL` if the API uses another address.
+
+Copy `backend/.env.example` for safe configuration guidance. See the [frontend README](frontend/README.md) for workspace commands; some older documentation describes earlier implementation stages.
+
+## Verification commands
+
+From `frontend/`:
+
+```bash
+npm run typecheck
+npm run lint
+npm run test
+npm run build
+npm run e2e
+```
+
+From `backend/`:
+
+```bash
+npm run db:validate
+npm run db:generate
+npm run typecheck
+npm run typecheck:tests
+npm test
+npm run build
+```
+
+Local verification passed: 640 frontend tests, 35 API/upgrade tests, five backend unit checks, one restore check, 38 desktop and 20 critical mobile Chromium checks, types/lint/formatting, migration parity, and Docker builds. See the implementation report for coverage and limits. End-to-end checks require the configured browser, PostgreSQL and Mailpit environment.
+
+Real API tests and migration-parity checks additionally require an explicitly exported `TEST_DATABASE_URL` pointing to a disposable local database ending in `_test`. See the [API integration baseline](docs/API_INTEGRATION_BASELINE.md) for setup, isolation safeguards, results, and migration safeguards. `npm test` runs password-cryptography and database-target safety checks; `npm run test:integration` and `npm run test:migrations` are separate database-backed gates.
+
+## Reference documents
+
+- [Project overview and development status](docs/PROJECT_OVERVIEW.md)
+- [Prioritized implementation roadmap and launch gates](docs/IMPLEMENTATION_ROADMAP.md)
+- [API integration and regression baseline](docs/API_INTEGRATION_BASELINE.md)
+- [Implementation evidence and changed-file inventory](docs/P0_IMPLEMENTATION_REPORT.md)
+- [Deployment and recovery runbook](docs/DEPLOYMENT.md)
+- [Architecture decisions](docs/ARCHITECTURE.md)
+- [API contract](docs/API_CONTRACT.md)
+- [Backend integration roadmap](docs/BACKEND_INTEGRATION_ROADMAP.md)
+- [Frontend/backend handoff](docs/FRONTEND_BACKEND_HANDOFF.md)
+- [Product/backend reconciliation](docs/PRODUCT_BACKEND_RECONCILIATION.md)
+- [Original development roadmap](docs/ByTe_RealEstate_Roadmap.md)
+
+Historical names and earlier status statements remain in some reference documents. Use the overview for the current product-status summary and check implementation code when reconciling older technical plans.
+
+## Working rules
 
 - Branch from `develop` for feature work.
 - Use conventional commits with issue references.
 - Open pull requests into `develop` unless it is a hotfix.
 - Keep changes small and vertically scoped.
-- Update `CHANGELOG.md` when you ship user-facing changes.
-
-## Reference Documents
-
-- [Development roadmap](docs/ByTe_RealEstate_Roadmap.md)
-- [Architecture decisions](docs/ARCHITECTURE.md)
-
-## Planned Local Setup
-
-Once the workspaces are initialized, the standard flow will be:
-
-```bash
-npm install
-npm run dev
-```
-
-The exact commands for each workspace will be added when the app, API, and database package manifests are in place.
+- Update `CHANGELOG.md` when shipping user-facing changes.
