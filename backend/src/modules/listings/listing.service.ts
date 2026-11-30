@@ -1,246 +1,364 @@
+import { randomUUID } from "node:crypto";
+import type { Prisma, PropertyStatus } from "@prisma/client";
 import { prisma } from "../../config/prisma.js";
-import { NotFoundError, BadRequestError } from "../../utils/errors.js";
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+} from "../../utils/errors.js";
 import { parsePagination, paginateResult } from "../../utils/pagination.js";
-import type { PaginatedResult } from "../../utils/pagination.js";
-
-type PropertyStatus = "DRAFT" | "ACTIVE" | "RESERVED" | "SOLD" | "SUSPENDED";
-
-const VALID_TRANSITIONS: Record<PropertyStatus, PropertyStatus[]> = {
+import {
+  mapPropertyListItem,
+  propertyInclude,
+} from "../properties/property.service.js";
+import type { ListingPatch } from "./listing.schema.js";
+const transitions: Record<PropertyStatus, PropertyStatus[]> = {
   DRAFT: ["ACTIVE"],
   ACTIVE: ["RESERVED", "SOLD", "SUSPENDED"],
   RESERVED: ["ACTIVE", "SOLD"],
   SUSPENDED: ["ACTIVE"],
   SOLD: [],
 };
-const DELETABLE_STATUSES: PropertyStatus[] = ["DRAFT", "SUSPENDED"];
-
-function isValidTransition(from: PropertyStatus, to: PropertyStatus): boolean {
-  return VALID_TRANSITIONS[from]?.includes(to) ?? false;
-}
-
-function slugify(input: string): string {
-  return input.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "untitled-listing";
-}
-
-async function uniqueSlug(base: string): Promise<string> {
-  let candidate = base, suffix = 1;
-  while (true) {
-    const existing = await prisma.property.findUnique({ where: { slug: candidate }, select: { id: true } });
-    if (!existing) return candidate;
-    suffix++;
-    candidate = `${base}-${suffix}`;
-  }
-}
-
-async function resolveCityId(cityName: string): Promise<string> {
-  const city = await prisma.city.findFirst({ where: { name: { equals: cityName, mode: "insensitive" } }, select: { id: true } });
-  if (!city) throw new BadRequestError("City not found");
-  return city.id;
-}
-
 export interface GetListingsParams {
-  q?: string; status?: string; category?: string; listingType?: string;
-  sort?: string; page?: number; pageSize?: number;
+  q?: string;
+  status?: string;
+  category?: string;
+  listingType?: string;
+  sort?: string;
+  page?: number;
+  pageSize?: number;
 }
-
-export async function getListings(developerId: string, params: GetListingsParams = {}): Promise<PaginatedResult<any>> {
+export async function getListings(
+  owner: string,
+  params: GetListingsParams = {},
+) {
   const { skip, take, page, pageSize } = parsePagination(params);
-  const where: any = { propertyDeveloperId: developerId, deletedAt: null };
-  if (params.status) where.status = params.status;
-  if (params.category) where.category = params.category;
-  if (params.listingType) where.listingType = params.listingType;
-  if (params.q) {
+  const where: Prisma.PropertyWhereInput = {
+    propertyDeveloperId: owner,
+    deletedAt: null,
+  };
+  if (params.status) where.status = params.status as PropertyStatus;
+  if (params.category)
+    where.category =
+      params.category.toUpperCase() as Prisma.EnumPropertyCategoryFilter["equals"];
+  if (params.listingType)
+    where.listingType = params.listingType as "SALE" | "RENT";
+  if (params.q)
     where.OR = [
       { title: { contains: params.q, mode: "insensitive" } },
-      { city: { contains: params.q, mode: "insensitive" } },
+      { cityRef: { name: { contains: params.q, mode: "insensitive" } } },
     ];
-  }
-
-  let orderBy: any = { updatedAt: "desc" };
-  if (params.sort === "price_asc") orderBy = { price: "asc" };
-  else if (params.sort === "price_desc") orderBy = { price: "desc" };
-  else if (params.sort === "title_asc") orderBy = { title: "asc" };
-
-  const [items, total] = await Promise.all([
+  const orderBy: Prisma.PropertyOrderByWithRelationInput =
+    params.sort === "price_asc"
+      ? { price: "asc" }
+      : params.sort === "price_desc"
+        ? { price: "desc" }
+        : params.sort === "title_asc"
+          ? { title: "asc" }
+          : { updatedAt: "desc" };
+  const [rows, total] = await Promise.all([
     prisma.property.findMany({
-      where, skip, take, orderBy,
-      include: { media: { orderBy: { order: "asc" } }, cityRef: { select: { name: true } } },
+      where,
+      skip,
+      take,
+      orderBy: [orderBy, { id: "asc" }],
+      include: propertyInclude,
     }),
     prisma.property.count({ where }),
   ]);
-  return paginateResult(items.map(mapListing), total, page, pageSize);
+  return paginateResult(rows.map(mapPropertyListItem), total, page, pageSize);
 }
-
-export async function getStatusCounts(developerId: string) {
+export async function getStatusCounts(owner: string) {
   const counts = await prisma.property.groupBy({
     by: ["status"],
-    where: { propertyDeveloperId: developerId, deletedAt: null },
+    where: { propertyDeveloperId: owner, deletedAt: null },
     _count: { status: true },
   });
-  const result: Record<PropertyStatus, number> = { DRAFT: 0, ACTIVE: 0, RESERVED: 0, SOLD: 0, SUSPENDED: 0 };
-  for (const c of counts) result[c.status as PropertyStatus] = c._count.status;
+  const result = { DRAFT: 0, ACTIVE: 0, RESERVED: 0, SOLD: 0, SUSPENDED: 0 };
+  for (const row of counts) result[row.status] = row._count.status;
   return result;
 }
-
-export async function getListingForEdit(developerId: string, id: string) {
-  const listing = await prisma.property.findFirst({
-    where: { id, propertyDeveloperId: developerId, deletedAt: null },
-    include: {
-      media: { orderBy: { order: "asc" } },
-      cityRef: { select: { name: true } },
-      district: { select: { name: true } },
-      features: { include: { feature: true } },
-    },
+export async function getListingForEdit(owner: string, id: string) {
+  const row = await prisma.property.findFirst({
+    where: { id, propertyDeveloperId: owner, deletedAt: null },
+    include: { ...propertyInclude, features: { include: { feature: true } } },
   });
-  if (!listing) throw new NotFoundError("Listing not found");
+  if (!row) throw new NotFoundError("Listing not found");
   return {
-    ...mapListing(listing),
-    address: listing.address,
-    amenities: (listing.features ?? []).map((f: any) => f.feature.featureName),
-    district: listing.district?.name ?? undefined,
-    landSizeSqm: listing.landSizeSqM ? Number(listing.landSizeSqM) : undefined,
-    buildingSizeSqm: listing.buildingSizeSqM ? Number(listing.buildingSizeSqM) : undefined,
-    bedrooms: listing.bedrooms ?? undefined,
-    bathrooms: listing.bathrooms ?? undefined,
-    carSpaces: listing.carSpaces ?? undefined,
-    yearBuilt: listing.yearBuilt ?? undefined,
+    ...mapPropertyListItem(row),
+    address: row.address,
+    amenities: row.features.map((f) => f.feature.featureName),
   };
 }
-
-export async function createListing(developerId: string, patch: any = {}) {
-  const title = patch.title?.trim() || "Untitled Listing";
-  const slug = await uniqueSlug(slugify(title));
-  let cityId = "";
-  if (patch.city) { cityId = await resolveCityId(patch.city); }
-  else { const fc = await prisma.city.findFirst({ select: { id: true } }); cityId = fc?.id ?? ""; }
-
-  const listing = await prisma.property.create({
-    data: {
-      propertyDeveloperId: developerId, title, slug,
-      description: patch.description ?? "", price: patch.price ?? 0,
-      listingType: patch.listingType || "SALE", category: patch.category || "APARTMENT",
-      address: patch.address ?? "", cityId,
-      bedrooms: patch.bedrooms ?? null, bathrooms: patch.bathrooms ?? null,
-      carSpaces: patch.carSpaces ?? null, yearBuilt: patch.yearBuilt ?? null,
-      landSizeSqM: patch.landSizeSqm ?? null, buildingSizeSqM: patch.buildingSizeSqM ?? null,
-      status: "DRAFT",
-      media: patch.media?.length
-        ? { create: patch.media.map((m: any) => ({ url: m.url, publicId: m.publicId, order: m.order })) }
-        : undefined,
+async function patchData(
+  tx: Prisma.TransactionClient,
+  owner: string,
+  patch: ListingPatch,
+  cityId?: string | null,
+  listingId?: string,
+) {
+  const {
+    media,
+    amenities,
+    city,
+    district,
+    region,
+    landSizeSqm,
+    buildingSizeSqm,
+    category,
+    listingType,
+    ...fields
+  } = patch;
+  const data: Prisma.PropertyUncheckedUpdateInput = { ...fields };
+  if (category) data.category = category;
+  if (listingType) data.listingType = listingType;
+  if (landSizeSqm !== undefined) data.landSizeSqM = landSizeSqm;
+  if (buildingSizeSqm !== undefined) data.buildingSizeSqM = buildingSizeSqm;
+  if (city !== undefined) {
+    const row = city
+      ? await tx.city.findFirst({
+          where: {
+            name: { equals: city, mode: "insensitive" },
+            isActive: true,
+          },
+        })
+      : null;
+    if (city && !row) throw new BadRequestError("City not found");
+    data.cityId = row?.id ?? null;
+    cityId = row?.id;
+    data.districtId = null;
+  }
+  if (district !== undefined) {
+    const row =
+      district && cityId
+        ? await tx.district.findFirst({
+            where: {
+              cityId,
+              name: { equals: district, mode: "insensitive" },
+              isActive: true,
+            },
+          })
+        : null;
+    if (district && !row)
+      throw new BadRequestError("District must belong to the selected city");
+    data.districtId = row?.id ?? null;
+  }
+  if (media) {
+    const keys = media.map((m) => m.publicId);
+    for (const key of [...keys].sort())
+      await tx.$queryRaw`SELECT id FROM upload WHERE storage_key=${key} FOR UPDATE`;
+    if (new Set(keys).size !== keys.length)
+      throw new BadRequestError("Duplicate media");
+    const uploads = await tx.upload.findMany({
+      where: { ownerId: owner, storageKey: { in: keys } },
+    });
+    const linked = listingId
+      ? await tx.propertyMedia.findMany({
+          where: { propertyId: listingId, publicId: { in: keys } },
+        })
+      : [];
+    const allowed = new Set([
+      ...uploads.map((file) => file.storageKey),
+      ...linked.map((file) => file.publicId),
+    ]);
+    if (keys.some((key) => !allowed.has(key)))
+      throw new ForbiddenError("Media must belong to your account");
+    data.media = {
+      deleteMany: {},
+      create: media.map((m, index) => ({
+        url: uploads.some((file) => file.storageKey === m.publicId)
+          ? `/uploads/${m.publicId}`
+          : linked.find((file) => file.publicId === m.publicId)!.url,
+        publicId: m.publicId,
+        order: index,
+        mediaType: "IMAGE",
+      })),
+    };
+  }
+  if (amenities) {
+    const features = await tx.feature.findMany({
+      where: { featureName: { in: [...new Set(amenities)] } },
+    });
+    if (features.length !== new Set(amenities).size)
+      throw new BadRequestError("Unknown amenity");
+    data.features = {
+      deleteMany: {},
+      create: features.map((f) => ({ featureId: f.id })),
+    };
+  }
+  return data;
+}
+async function assertPublish(tx: Prisma.TransactionClient, id: string) {
+  const row = await tx.property.findUniqueOrThrow({
+    where: { id },
+    include: {
+      media: true,
+      features: { include: { feature: true } },
+      cityRef: true,
+      developer: true,
     },
-    include: { media: { orderBy: { order: "asc" } }, cityRef: { select: { name: true } } },
   });
-  return mapListing(listing);
+  if (row.developer.approvalStatus !== "APPROVED")
+    throw new ForbiddenError(
+      "Your provider application must be approved before publication.",
+    );
+  const missing: string[] = [];
+  for (const [key, value] of Object.entries({
+    title: row.title,
+    description: row.description,
+    address: row.address,
+    currency: row.currency,
+    feesDescription: row.feesDescription,
+    city: row.cityRef?.isActive,
+    photos: row.media.length,
+    price: row.price.greaterThan(0),
+    rentPeriod: row.listingType !== "RENT" || row.rentPeriod,
+    landSize: row.category !== "LAND" || row.landSizeSqM?.greaterThan(0),
+  }))
+    if (!value) missing.push(key);
+  if (missing.length)
+    throw new BadRequestError(
+      `Complete these fields before publishing: ${missing.join(", ")}`,
+      "INCOMPLETE_LISTING",
+    );
+  for (const item of row.features)
+    if (!item.feature.propertyCategories.includes(row.category.toLowerCase()))
+      throw new BadRequestError("An amenity does not apply to this category.");
 }
-
-export async function updateListing(developerId: string, id: string, patch: any) {
-  const existing = await prisma.property.findFirst({
-    where: { id, propertyDeveloperId: developerId, deletedAt: null },
-    select: { id: true, cityId: true },
+export async function createListing(owner: string, patch: ListingPatch = {}) {
+  return prisma.$transaction(async (tx) => {
+    const id = randomUUID();
+    await tx.property.create({
+      data: {
+        id,
+        propertyDeveloperId: owner,
+        title: patch.title || "Untitled Listing",
+        slug: `${(patch.title || "listing")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .slice(0, 70)}-${id.slice(0, 8)}`,
+        description: "",
+        address: "",
+        category: "APARTMENT",
+        listingType: "SALE",
+        price: 0,
+      },
+    });
+    const data = await patchData(tx, owner, patch);
+    return mapPropertyListItem(
+      await tx.property.update({
+        where: { id },
+        data,
+        include: propertyInclude,
+      }),
+    );
   });
-  if (!existing) throw new NotFoundError("Listing not found");
-
-  const updateData: any = {};
-  for (const key of ["title", "description", "price", "address", "bedrooms", "bathrooms", "carSpaces", "yearBuilt"]) {
-    if (patch[key] !== undefined) updateData[key] = patch[key];
-  }
-  // Coerce empty strings to valid enum defaults for Prisma
-  if (patch.listingType !== undefined) updateData.listingType = patch.listingType || "SALE";
-  if (patch.category !== undefined) updateData.category = patch.category || "APARTMENT";
-  if (patch.landSizeSqm !== undefined) updateData.landSizeSqM = patch.landSizeSqm;
-  if (patch.buildingSizeSqm !== undefined) updateData.buildingSizeSqM = patch.buildingSizeSqm;
-  if (patch.city) updateData.cityId = await resolveCityId(patch.city);
-
-  if (patch.media !== undefined) {
-    await prisma.propertyMedia.deleteMany({ where: { propertyId: existing.id } });
-    if (patch.media.length > 0) {
-      await prisma.propertyMedia.createMany({
-        data: patch.media.map((m: any) => ({
-          propertyId: existing.id, url: m.url, publicId: m.publicId, order: m.order,
-        })),
+}
+export async function updateListing(
+  owner: string,
+  id: string,
+  patch: ListingPatch,
+) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM property WHERE id=${id} AND property_developer_id=${owner} FOR UPDATE`;
+    const row = await tx.property.findFirst({
+      where: { id, propertyDeveloperId: owner, deletedAt: null },
+    });
+    if (!row) throw new NotFoundError("Listing not found");
+    const data = await patchData(tx, owner, patch, row.cityId, id);
+    const updated = await tx.property.update({
+      where: { id },
+      data,
+      include: propertyInclude,
+    });
+    if (updated.status === "ACTIVE") await assertPublish(tx, id);
+    return mapPropertyListItem(updated);
+  });
+}
+export async function updateListingStatus(
+  owner: string,
+  id: string,
+  status: PropertyStatus,
+) {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM property WHERE id=${id} AND property_developer_id=${owner} FOR UPDATE`;
+    const row = await tx.property.findFirst({
+      where: { id, propertyDeveloperId: owner, deletedAt: null },
+    });
+    if (!row) throw new NotFoundError("Listing not found");
+    if (!transitions[row.status].includes(status))
+      throw new BadRequestError(
+        "Invalid listing transition",
+        "INVALID_TRANSITION",
+      );
+    if (status === "ACTIVE") await assertPublish(tx, id);
+    const updated = await tx.property.update({
+      where: { id },
+      data: {
+        status,
+        ...(status === "ACTIVE" && !row.publishedAt
+          ? { publishedAt: new Date() }
+          : {}),
+      },
+      include: propertyInclude,
+    });
+    if (status === "ACTIVE" || status === "SUSPENDED")
+      await tx.notification.create({
+        data: {
+          propertyDeveloperId: owner,
+          type: status === "ACTIVE" ? "LISTING_PUBLISHED" : "LISTING_SUSPENDED",
+          title: `Listing ${status.toLowerCase()}`,
+          message: row.title,
+        },
       });
-    }
-  }
-
-  const listing = await prisma.property.update({
-    where: { id: existing.id }, data: updateData,
-    include: { media: { orderBy: { order: "asc" } }, cityRef: { select: { name: true } } },
+    return mapPropertyListItem(updated);
   });
-  return mapListing(listing);
 }
-
-export async function updateListingStatus(developerId: string, id: string, status: PropertyStatus) {
-  const listing = await prisma.property.findFirst({
-    where: { id, propertyDeveloperId: developerId, deletedAt: null },
+export async function deleteListing(owner: string, id: string) {
+  const result = await prisma.property.updateMany({
+    where: {
+      id,
+      propertyDeveloperId: owner,
+      deletedAt: null,
+      status: { in: ["DRAFT", "SUSPENDED"] },
+    },
+    data: { deletedAt: new Date() },
   });
-  if (!listing) throw new NotFoundError("Listing not found");
-  if (!isValidTransition(listing.status, status)) {
-    throw new BadRequestError("Cannot move a listing from " + listing.status + " to " + status + ".", "INVALID_TRANSITION");
-  }
-  const updateData: any = { status };
-  if (status === "ACTIVE" && listing.status === "DRAFT") updateData.publishedAt = new Date();
-  const updated = await prisma.property.update({
-    where: { id }, data: updateData,
-    include: { media: { orderBy: { order: "asc" } }, cityRef: { select: { name: true } } },
-  });
-  return mapListing(updated);
+  if (!result.count)
+    throw new BadRequestError("Listing cannot be deleted", "NOT_DELETABLE");
 }
-
-export async function deleteListing(developerId: string, id: string) {
-  const listing = await prisma.property.findFirst({
-    where: { id, propertyDeveloperId: developerId, deletedAt: null },
-  });
-  if (!listing) throw new NotFoundError("Listing not found");
-  if (!DELETABLE_STATUSES.includes(listing.status)) {
-    throw new BadRequestError("A " + listing.status.toLowerCase() + " listing can't be deleted directly.", "NOT_DELETABLE");
-  }
-  await prisma.property.update({ where: { id }, data: { deletedAt: new Date() } });
-}
-
-export async function bulkUpdateStatus(developerId: string, ids: string[], status: PropertyStatus) {
-  const updated: string[] = [], skipped: string[] = [];
-  const listings = await prisma.property.findMany({
-    where: { id: { in: ids }, propertyDeveloperId: developerId, deletedAt: null },
-  });
-  const map = new Map(listings.map(l => [l.id, l]) as [string, any][]);
-  for (const id of ids) {
-    const l = map.get(id);
-    if (l && isValidTransition(l.status, status)) {
-      const d: any = { status };
-      if (status === "ACTIVE" && l.status === "DRAFT") d.publishedAt = new Date();
-      await prisma.property.update({ where: { id }, data: d });
+export async function bulkUpdateStatus(
+  owner: string,
+  ids: string[],
+  status: PropertyStatus,
+) {
+  const updated: string[] = [],
+    skipped: string[] = [];
+  for (const id of [...new Set(ids)])
+    try {
+      await updateListingStatus(owner, id, status);
       updated.push(id);
-    } else skipped.push(id);
-  }
+    } catch (error) {
+      if (
+        error instanceof BadRequestError ||
+        error instanceof NotFoundError ||
+        error instanceof ForbiddenError
+      )
+        skipped.push(id);
+      else throw error;
+    }
   return { updated, skipped };
 }
-
-export async function bulkDelete(developerId: string, ids: string[]) {
-  const deleted: string[] = [], skipped: string[] = [];
-  const listings = await prisma.property.findMany({
-    where: { id: { in: ids }, propertyDeveloperId: developerId, deletedAt: null },
-  });
-  const map = new Map(listings.map(l => [l.id, l]) as [string, any][]);
-  for (const id of ids) {
-    const l = map.get(id);
-    if (l && DELETABLE_STATUSES.includes(l.status)) {
-      await prisma.property.update({ where: { id }, data: { deletedAt: new Date() } });
+export async function bulkDelete(owner: string, ids: string[]) {
+  const deleted: string[] = [],
+    skipped: string[] = [];
+  for (const id of [...new Set(ids)])
+    try {
+      await deleteListing(owner, id);
       deleted.push(id);
-    } else skipped.push(id);
-  }
+    } catch (error) {
+      if (error instanceof BadRequestError) skipped.push(id);
+      else throw error;
+    }
   return { deleted, skipped };
-}
-
-function mapListing(p: any) {
-  return {
-    id: p.id, slug: p.slug, title: p.title, description: p.description,
-    price: Number(p.price), listingType: p.listingType, category: p.category,
-    city: p.cityRef?.name ?? p.city ?? "", region: "", status: p.status,
-    media: (p.media ?? []).map((m: any) => ({ url: m.url, publicId: m.publicId, order: m.order })),
-    updatedAt: p.updatedAt?.toISOString?.() ?? p.updatedAt,
-    bedrooms: p.bedrooms ?? undefined, bathrooms: p.bathrooms ?? undefined,
-    carSpaces: p.carSpaces ?? undefined, yearBuilt: p.yearBuilt ?? undefined,
-    landSizeSqm: p.landSizeSqM ? Number(p.landSizeSqM) : undefined,
-    buildingSizeSqm: p.buildingSizeSqM ? Number(p.buildingSizeSqM) : undefined,
-  };
 }
