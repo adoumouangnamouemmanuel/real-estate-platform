@@ -1,3 +1,4 @@
+import { LanguageProvider } from "@/components/common/LanguageContext";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,12 +24,14 @@ const register = vi.mocked(authService.register);
 /** Mirrors app/(auth)/register/page.tsx's actual composition. */
 function RegisterPage() {
   return (
-    <AuthCard
-      title="Create your account"
-      description="Browse and save properties"
-    >
-      <RegisterForm />
-    </AuthCard>
+    <LanguageProvider initialLanguage="en">
+      <AuthCard
+        title="Create your account"
+        description="Browse and save properties"
+      >
+        <RegisterForm />
+      </AuthCard>
+    </LanguageProvider>
   );
 }
 
