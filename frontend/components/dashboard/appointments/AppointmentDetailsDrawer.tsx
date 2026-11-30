@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { ActivityTimeline } from "@/components/dashboard/ActivityTimeline";
 import { AppointmentStatusBadge } from "@/components/dashboard/StatusBadge";
@@ -38,6 +39,7 @@ export function AppointmentDetailsDrawer({
   onAction,
   isPending,
 }: AppointmentDetailsDrawerProps) {
+  const ui = useUi();
   const actions = appointment
     ? AppointmentActionPolicy.getActions(appointment.status)
     : [];
@@ -59,25 +61,31 @@ export function AppointmentDetailsDrawer({
             <div className="flex flex-col gap-4 overflow-y-auto p-4">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground text-sm">
-                  Scheduled for {formatDateTime(appointment.scheduledFor)}
+                  <UiText text={"Scheduled for "} />
+                  {formatDateTime(appointment.scheduledFor, ui.language)}
                 </span>
                 <AppointmentStatusBadge status={appointment.status} />
               </div>
 
               {appointment.previousScheduledFor && (
                 <p className="text-muted-foreground text-xs">
-                  Originally scheduled for{" "}
-                  {formatDateTime(appointment.previousScheduledFor)}
+                  <UiText text={"Originally scheduled for"} />{" "}
+                  {formatDateTime(
+                    appointment.previousScheduledFor,
+                    ui.language,
+                  )}
                 </p>
               )}
 
               <div>
-                <h3 className="mb-3 text-sm font-medium">History</h3>
+                <h3 className="mb-3 text-sm font-medium">
+                  <UiText text={"History"} />
+                </h3>
                 {appointment.history && appointment.history.length > 0 ? (
                   <ActivityTimeline items={appointment.history} />
                 ) : (
                   <p className="text-muted-foreground text-sm">
-                    No history recorded yet.
+                    <UiText text={"No history recorded yet."} />
                   </p>
                 )}
               </div>
@@ -95,7 +103,7 @@ export function AppointmentDetailsDrawer({
                     disabled={isPending}
                     onClick={() => onAction(appointment, action)}
                   >
-                    {action.label}
+                    <UiText text={action.label} />
                   </Button>
                 ))}
               </DrawerFooter>
