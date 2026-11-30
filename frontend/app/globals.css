@@ -750,3 +750,145 @@ html {
     outline-offset: -2px;
   }
 }
+
+/* Shared control standard. Native form semantics and touch pickers remain intact. */
+select:not([hidden]):not(.sr-only) {
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--background);
+  color: var(--foreground);
+  padding: 10px 42px 10px 14px;
+  font-size: 1rem;
+  line-height: 1.5;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+select:not([hidden]):not(.sr-only):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+@supports (appearance: base-select) {
+  select:not([hidden]):not(.sr-only),
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select:not([hidden]):not(.sr-only) {
+    background-image: none;
+    padding-right: 14px;
+  }
+  select::picker-icon {
+    color: var(--muted-foreground);
+    margin-left: auto;
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+  select::picker(select) {
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 8px;
+    margin-block: 8px;
+    box-shadow: 0 12px 32px #0002;
+    max-height: min(360px, 65dvh);
+    overflow-y: auto;
+  }
+  select option {
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    gap: 12px;
+    cursor: pointer;
+  }
+  select option:is(:hover, :focus-visible) {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  select option:checked {
+    background: color-mix(in oklch, var(--primary) 8%, var(--background));
+    color: var(--primary);
+    font-weight: 600;
+  }
+  select option::checkmark {
+    color: var(--primary);
+  }
+}
+[data-slot="dropdown-menu-trigger"] {
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+[data-slot="dropdown-menu-content"] [data-variant="destructive"] {
+  color: color-mix(in oklch, var(--destructive) 70%, var(--foreground));
+}
+.premium-auth [data-slot="input"],
+.premium-account [data-slot="input"] {
+  min-height: 52px;
+  font-size: 1rem;
+}
+.premium-auth [data-password-field] input {
+  padding-right: 56px;
+}
+.premium-auth [data-slot="button"] {
+  min-height: 48px;
+}
+.premium-auth form {
+  gap: 20px;
+}
+.premium-auth input[type="checkbox"] {
+  accent-color: var(--primary);
+}
+.premium-page-header .text-page-lede {
+  max-width: 48rem;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+.partner-directory input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  font-size: 1rem;
+}
+.partner-profile-header {
+  background: color-mix(in oklch, var(--primary) 3%, var(--background));
+}
+.partner-profile-header .text-muted-foreground {
+  color: color-mix(in oklch, var(--foreground) 75%, var(--background));
+}
+.partner-profile-header .text-page-title {
+  overflow-wrap: anywhere;
+}
+.premium-account textarea {
+  min-height: 140px;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  padding: 14px;
+  font-size: 1rem;
+}
+.premium-account [data-slot="card"] {
+  border-radius: 24px;
+}
+@media (min-width: 768px) {
+  select:not([hidden]):not(.sr-only) {
+    font-size: 0.875rem;
+  }
+}
+[data-slot="dropdown-menu-label"] {
+  overflow-wrap: anywhere;
+}
