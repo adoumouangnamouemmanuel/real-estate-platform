@@ -1,55 +1,93 @@
-import fs from "node:fs";
+import { mkdir, writeFile, rm } from "node:fs/promises";
 import path from "node:path";
-import crypto from "node:crypto";
-
-const UPLOADS_DIR = path.resolve(process.cwd(), "uploads");
-
-/**
- * Ensure the uploads directory exists.
- */
-function ensureUploadsDir(): void {
-  if (!fs.existsSync(UPLOADS_DIR)) {
-    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-  }
-}
-
-/**
- * Save a file buffer to the local uploads directory.
- * Returns the relative URL path and a publicId for the stored file.
- */
-export function saveFile(
-  originalName: string,
+import { randomUUID } from "node:crypto";
+import sharp from "sharp";
+import { prisma } from "../../config/prisma.js";
+import { getEnv } from "../../config/env.js";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from "../../utils/errors.js";
+export const uploadRoot = () => path.resolve(getEnv().UPLOAD_DIR);
+export async function saveFile(
+  _originalName: string,
   buffer: Buffer,
-  folder = "listings",
-): { url: string; publicId: string } {
-  ensureUploadsDir();
-
-  const ext = path.extname(originalName);
-  const baseName = path.basename(originalName, ext).replace(/\W+/g, "-");
-  const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
-  const filename = `${uniqueSuffix}-${baseName}${ext}`;
-
-  // Create subfolder if needed
-  const folderPath = path.join(UPLOADS_DIR, folder);
-  if (!fs.existsSync(folderPath)) {
-    fs.mkdirSync(folderPath, { recursive: true });
+  ownerId: string,
+) {
+  const image = sharp(buffer, {
+    limitInputPixels: 25000000,
+    failOn: "warning",
+  });
+  const metadata = await image.metadata().catch(() => {
+    throw new BadRequestError("Invalid image content");
+  });
+  if (
+    !metadata.format ||
+    !["jpeg", "png", "webp"].includes(metadata.format) ||
+    (metadata.pages ?? 1) > 1
+  )
+    throw new BadRequestError(
+      "Only single-frame JPEG, PNG and WebP images are supported",
+    );
+  const output = await image
+    .rotate()
+    .resize({
+      width: 1920,
+      height: 1920,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .webp({ quality: 80 })
+    .toBuffer()
+    .catch(() => {
+      throw new BadRequestError("Unable to decode image");
+    });
+  const storageKey = `${randomUUID()}.webp`;
+  await mkdir(uploadRoot(), { recursive: true });
+  await writeFile(path.join(uploadRoot(), storageKey), output, { flag: "wx" });
+  try {
+    await prisma.upload.create({ data: { storageKey, ownerId } });
+  } catch (error) {
+    await rm(path.join(uploadRoot(), storageKey), { force: true });
+    throw error;
   }
-
-  const filePath = path.join(folderPath, filename);
-  fs.writeFileSync(filePath, buffer);
-
-  const publicId = `${folder}/${filename}`;
-  const url = `/uploads/${publicId}`;
-
-  return { url, publicId };
+  return {
+    url: `${getEnv().PUBLIC_API_URL}/uploads/${storageKey}`,
+    publicId: storageKey,
+  };
 }
-
-/**
- * Delete a file from the local uploads directory by its publicId.
- */
-export async function deleteUpload(publicId: string): Promise<void> {
-  const filePath = path.join(UPLOADS_DIR, publicId);
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
-  }
+export async function deleteUpload(publicId: string, ownerId: string) {
+  if (!/^[a-f0-9-]{36}\.webp$/.test(publicId))
+    throw new BadRequestError("Invalid upload identifier");
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM upload WHERE storage_key=${publicId} FOR UPDATE`;
+    const upload = await tx.upload.findFirst({
+      where: { storageKey: publicId, ownerId },
+    });
+    if (!upload) throw new NotFoundError("Upload not found");
+    if (await tx.propertyMedia.count({ where: { publicId } }))
+      throw new ConflictError(
+        "Remove the image from its listing before deleting it",
+      );
+    await tx.upload.delete({ where: { id: upload.id } });
+  });
+  await rm(path.join(uploadRoot(), publicId), { force: true }).catch(() =>
+    console.error(
+      JSON.stringify({ event: "orphan_upload_cleanup_required", id: publicId }),
+    ),
+  );
+}
+export async function cleanupUnattachedUploads() {
+  const cutoff = new Date(Date.now() - 86400000);
+  const rows = await prisma.$queryRaw<
+    Array<{ storageKey: string; ownerId: string }>
+  >`SELECT u.storage_key AS "storageKey",u.owner_id AS "ownerId" FROM upload u WHERE u.created_at<${cutoff} AND NOT EXISTS (SELECT 1 FROM property_media p WHERE p.public_id=u.storage_key) ORDER BY u.created_at LIMIT 100`;
+  for (const row of rows)
+    try {
+      await deleteUpload(row.storageKey, row.ownerId);
+    } catch (error) {
+      if (!(error instanceof ConflictError || error instanceof NotFoundError))
+        throw error;
+    }
 }
