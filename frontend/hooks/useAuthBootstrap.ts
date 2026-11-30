@@ -4,35 +4,36 @@ import { useEffect } from "react";
 
 import { authService } from "@/services";
 import { useAuthStore } from "@/store/authStore";
+import { isSessionExpired } from "@/lib/api";
 
 /**
  * Restores the in-memory session from the HttpOnly refresh cookie on app load — the
  * access token itself is never persisted (docs/ARCHITECTURE.md §6), so every full
- * page load starts logged-out until this resolves. Called exactly once, from
- * app/providers.tsx; result lives in the store (`isBootstrapping`) so other
+ * page load waits until this resolves. Called from app/providers.tsx, with
+ * explicit retry after a connection failure; state lives in the store so other
  * components (RequireAuth, Navbar) can read it without re-triggering the fetch.
  */
 export function useAuthBootstrap() {
-  const setAuth = useAuthStore((state) => state.setAuth);
   const setBootstrapped = useAuthStore((state) => state.setBootstrapped);
+  const isBootstrapping = useAuthStore((state) => state.isBootstrapping);
 
   useEffect(() => {
+    if (!isBootstrapping) return;
     let cancelled = false;
+    let failed = false;
 
     authService
       .refresh()
-      .then((session) => {
-        if (!cancelled) setAuth(session.user, session.accessToken);
-      })
-      .catch(() => {
-        // No valid refresh cookie — expected for anonymous visitors, not an error to surface.
+      .catch((error: unknown) => {
+        failed =
+          !isSessionExpired(error) && !useAuthStore.getState().isAuthenticated;
       })
       .finally(() => {
-        if (!cancelled) setBootstrapped();
+        if (!cancelled) setBootstrapped(failed);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [setAuth, setBootstrapped]);
+  }, [isBootstrapping, setBootstrapped]);
 }

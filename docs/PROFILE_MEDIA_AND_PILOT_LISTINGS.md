@@ -56,7 +56,46 @@ No dependency, secret, or environment-variable changes are required. SMTP-depend
 
 ## Changed files
 
-The inventory below is the implementation scope; no tracked files are moved or deleted.
+### Contact, session and mobile follow-up
+
+WhatsApp contact messages now include a permanent public listing or provider link in both languages. Public pages expose canonical, Open Graph and Twitter metadata using the real listing cover or company logo where available. The frontend's optional `NEXT_PUBLIC_SITE_URL` defaults to the production domain; it should match the backend's existing `PUBLIC_WEB_URL`. Click-to-chat prefills text rather than attaching image files. WhatsApp determines whether and when it displays the supplied link's image preview; previously cached previews may take time to update.
+
+Refresh failures caused by connection problems, server errors or rate limits no longer clear an existing client identity. Only definitive authentication rejection clears it, and stale refresh responses cannot overwrite a newer login or reverse a logout. Refresh rotation uses an origin-scoped Web Lock when supported, coordinating the HttpOnly cookie across tabs without persisting or broadcasting access tokens. Older browsers retain the existing within-tab coalescing fallback. Server token expiry, single-use refresh rotation and authorization remain unchanged. A failed initial restore offers a localized retry instead of treating network failure as proof that the visitor is logged out.
+
+The auth-page photographic panel and home-page photographic category collection are visible on mobile again. The home collection scrolls horizontally within the page. These are existing illustrative assets, not new property photography.
+
+
+### Follow-up file inventory
+
+| File | Purpose |
+| --- | --- |
+| backend/src/modules/developers/developer.service.ts | Include canonical property/provider references in contact messages. |
+| backend/test/listings.integration.test.ts | Regression coverage for session, contact or mobile behavior. |
+| docs/PROFILE_MEDIA_AND_PILOT_LISTINGS.md | Document contact previews, session behavior and mobile restoration. |
+| frontend/.env.example | Optional public website origin for canonical links. |
+| frontend/app/(public)/developers/[slug]/page.tsx | Canonical links and real-image social preview metadata. |
+| frontend/app/(public)/page.tsx | Restore mobile photography using existing assets. |
+| frontend/app/(public)/properties/[slug]/page.tsx | Canonical links and real-image social preview metadata. |
+| frontend/components/auth/AuthCard.tsx | Restore mobile photography using existing assets. |
+| frontend/components/auth/RequireAuth.test.tsx | Regression coverage for session, contact or mobile behavior. |
+| frontend/components/auth/RequireAuth.tsx | Session refresh coordination, stale-response protection and recoverable restoration. |
+| frontend/constants/config.ts | Optional public website origin for canonical links. |
+| frontend/e2e/session-contact-mobile.spec.ts | Regression coverage for session, contact or mobile behavior. |
+| frontend/hooks/useAuthBootstrap.ts | Session refresh coordination, stale-response protection and recoverable restoration. |
+| frontend/lib/api.test.ts | Regression coverage for session, contact or mobile behavior. |
+| frontend/lib/api.ts | Session refresh coordination, stale-response protection and recoverable restoration. |
+| frontend/lib/socialMetadata.test.ts | Regression coverage for session, contact or mobile behavior. |
+| frontend/lib/socialMetadata.ts | Canonical links and real-image social preview metadata. |
+| frontend/public/locales/en/ui.json | Localized session restore and retry feedback. |
+| frontend/public/locales/fr/ui.json | Localized session restore and retry feedback. |
+| frontend/store/authStore.ts | Session refresh coordination, stale-response protection and recoverable restoration. |
+| frontend/test/integration/session-lifecycle.test.tsx | Exercise bootstrap through the real refresh service and store, with HTTP responses mocked at the transport. |
+
+The logout endpoint currently revokes all sessions for the account. Verification must not call logout on a shared operator/demo account; local release helpers have been corrected accordingly. Use an isolated verification account where possible. No production records or authentication schema are changed by this follow-up.
+
+## Original profile-media and pilot-editor file inventory
+
+The inventory below records the original profile-media and pilot-editor implementation; no tracked files were moved or deleted.
 
 | State | File | Purpose |
 | --- | --- | --- |

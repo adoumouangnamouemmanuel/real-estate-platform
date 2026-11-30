@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { PropertyDetailView } from "@/components/property/PropertyDetailView";
 import { APP_NAME } from "@/constants/config";
 import { propertyService } from "@/services";
+import { socialMetadata } from "@/lib/socialMetadata";
 
 interface PropertyDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -18,10 +19,12 @@ export async function generateMetadata({
 
   try {
     const property = await propertyService.getPropertyBySlug(slug);
-    return {
-      title: `${property.title} | ${APP_NAME}`,
+    return socialMetadata({
+      title: property.title,
       description: property.description,
-    };
+      path: `/properties/${encodeURIComponent(property.slug)}`,
+      image: property.media[0]?.url,
+    });
   } catch {
     return { title: ui("Property not found") + " | " + APP_NAME };
   }

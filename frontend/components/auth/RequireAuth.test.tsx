@@ -21,6 +21,8 @@ interface MockState {
   user: { role: "USER" | "DEVELOPER" | "ADMIN" } | null;
   isAuthenticated: boolean;
   isBootstrapping: boolean;
+  bootstrapError?: boolean;
+  retryBootstrap?: () => void;
 }
 
 function mockAuthState(state: MockState) {
@@ -30,6 +32,23 @@ function mockAuthState(state: MockState) {
 }
 
 describe("RequireAuth", () => {
+  it("keeps a failed restore on the protected route with a retry action", () => {
+    mockAuthState({
+      user: null,
+      isAuthenticated: false,
+      isBootstrapping: false,
+      bootstrapError: true,
+      retryBootstrap: vi.fn(),
+    });
+    render(
+      <RequireAuth>
+        <p>Protected content</p>
+      </RequireAuth>,
+    );
+    expect(screen.getByText("Couldn't restore your session.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+    expect(replace).not.toHaveBeenCalled();
+  });
   beforeEach(() => {
     replace.mockClear();
   });
