@@ -286,6 +286,19 @@ test("public search, pagination, detail, and related results return real respons
   assert.equal(page.total, 2);
   assert.equal(page.items.length, 1);
   assert.equal(page.totalPages, 2);
+  const locationSearch = await request("/properties?q=Baseline%20City");
+  assert.equal(locationSearch.response.status, 200);
+  assert.equal(
+    successSchema(pageSchema(propertySchema)).parse(locationSearch.body).data
+      .total,
+    2,
+  );
+  const unmatchedSearch = await request("/properties?q=NoSuchLocation");
+  assert.equal(
+    successSchema(pageSchema(propertySchema)).parse(unmatchedSearch.body).data
+      .total,
+    0,
+  );
   const detail = await request("/properties/baseline-property-a");
   assert.equal(detail.response.status, 200);
   assert.equal(
