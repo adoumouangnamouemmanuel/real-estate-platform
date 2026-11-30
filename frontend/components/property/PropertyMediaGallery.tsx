@@ -8,6 +8,7 @@ import { useState } from "react";
 import { GlassSurface } from "@/components/motion";
 import { DURATION_BASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { hasDemoPhotos } from "@/lib/demoImagery";
 import type { PropertyMedia } from "@/types";
 
 interface PropertyMediaGalleryProps {
@@ -40,6 +41,11 @@ export function PropertyMediaGallery({
 
   return (
     <div className="flex flex-col gap-3">
+      {hasDemoPhotos(media) && (
+        <p className="text-muted-foreground text-sm">
+          Illustrative demo photos — these do not show the listed property.
+        </p>
+      )}
       {/* 16/10 rather than 16/9. In the detail page's two-column hero the
           gallery is ~723px wide at 1440, and the slightly taller frame gives
           architectural photography more room without pushing the fold.
