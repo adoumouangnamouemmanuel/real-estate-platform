@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 import { CalendarCheck } from "lucide-react";
@@ -16,6 +17,7 @@ import { formatDateTime, formatRelativeTime } from "@/lib/formatters";
 import type { Appointment } from "@/types";
 
 function AppointmentRow({ appointment }: { appointment: Appointment }) {
+  const ui = useUi();
   return (
     <li className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
       <div className="flex min-w-0 flex-col gap-0.5">
@@ -28,11 +30,12 @@ function AppointmentRow({ appointment }: { appointment: Appointment }) {
         <p className="text-muted-foreground text-xs">
           <time
             dateTime={appointment.scheduledFor}
-            title={formatDateTime(appointment.scheduledFor)}
+            title={formatDateTime(appointment.scheduledFor, ui.language)}
           >
-            {formatDateTime(appointment.scheduledFor)}
+            {formatDateTime(appointment.scheduledFor, ui.language)}
           </time>{" "}
-          · {formatRelativeTime(appointment.scheduledFor)}
+          ·{" "}
+          {formatRelativeTime(appointment.scheduledFor, undefined, ui.language)}
         </p>
       </div>
       <AppointmentStatusBadge status={appointment.status} />
@@ -62,12 +65,13 @@ function AppointmentList({
 
 /** Upcoming, requested, and recently completed appointments, split across tabs. */
 export function AppointmentOverview() {
+  const ui = useUi();
   const { data, isLoading, isError } = useAppointmentOverview();
 
   return (
     <DashboardSection
-      title="Appointments"
-      description="Viewings across your listings."
+      title={ui("Appointments")}
+      description={ui("Viewings across your listings.")}
       icon={CalendarCheck}
       action={
         isFeatureEnabled("DASHBOARD_APPOINTMENTS") ? (
@@ -75,15 +79,15 @@ export function AppointmentOverview() {
             href={ROUTES.APPOINTMENTS}
             className="text-primary text-sm font-medium hover:underline"
           >
-            View all
+            <UiText text={"View all"} />
           </Link>
         ) : undefined
       }
     >
       {isError ? (
         <ErrorState
-          title="Couldn't load your appointments."
-          description="Please refresh the page to try again."
+          title={ui("Couldn't load your appointments.")}
+          description={ui("Please refresh the page to try again.")}
         />
       ) : isLoading || !data ? (
         <div className="flex flex-col gap-3">
@@ -95,13 +99,16 @@ export function AppointmentOverview() {
         <Tabs defaultValue="upcoming" className="gap-4">
           <TabsList>
             <TabsTrigger value="upcoming">
-              Upcoming ({data.upcoming.length})
+              <UiText text={"Upcoming ("} />
+              {data.upcoming.length})
             </TabsTrigger>
             <TabsTrigger value="requested">
-              Requested ({data.requested.length})
+              <UiText text={"Requested ("} />
+              {data.requested.length})
             </TabsTrigger>
             <TabsTrigger value="completed">
-              Completed ({data.completed.length})
+              <UiText text={"Completed ("} />
+              {data.completed.length})
             </TabsTrigger>
           </TabsList>
           <TabsContent value="upcoming">
