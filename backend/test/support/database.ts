@@ -39,6 +39,15 @@ export function validateTestDatabaseUrl(value: string | undefined): URL {
   return url;
 }
 
+// Fail closed if application modules are imported before a fixture initializes.
+// An eager Prisma constructor must never capture production .env credentials.
+if (process.env.TEST_DATABASE_URL) {
+  const guarded = validateTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+  guarded.searchParams.set("schema", `lumavok_uninitialized_${process.pid}`);
+  process.env.DATABASE_URL = guarded.toString();
+  process.env.DIRECT_URL = guarded.toString();
+}
+
 export function runPrisma(args: string[], databaseUrl: string): number {
   const result = spawnSync(process.execPath, [prismaCli, ...args], {
     cwd: backendDirectory,
