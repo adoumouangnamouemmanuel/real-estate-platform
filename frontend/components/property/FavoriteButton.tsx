@@ -2,8 +2,11 @@
 
 import { Heart } from "lucide-react";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
+import Link from "next/link";
 
 import { useIsFavorited, useToggleFavorite } from "@/hooks/useFavorites";
+import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 
 const MotionHeart = motion.create(Heart);
@@ -29,12 +32,28 @@ export function FavoriteButton({
   size = "sm",
   className,
 }: FavoriteButtonProps) {
+  const authenticated = useAuthStore((state) => state.isAuthenticated);
   const isFavorited = useIsFavorited(propertyId);
   const toggle = useToggleFavorite();
+  if (!authenticated)
+    return (
+      <Link
+        href="/login"
+        aria-label={`Sign in to save ${propertyTitle}`}
+        className={cn(
+          "bg-background/90 focus-visible:ring-ring inline-flex size-9 items-center justify-center rounded-full focus-visible:ring-3",
+          size === "lg" && "size-11 border",
+          className,
+        )}
+      >
+        <Heart aria-hidden className="size-4.5" />
+      </Link>
+    );
 
   return (
     <button
       type="button"
+      disabled={toggle.isPending}
       aria-pressed={isFavorited}
       aria-label={
         isFavorited
@@ -44,7 +63,10 @@ export function FavoriteButton({
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        toggle.mutate(propertyId);
+        toggle.mutate(propertyId, {
+          onError: () =>
+            toast.error("Could not update saved properties. Please try again."),
+        });
       }}
       className={cn(
         "focus-visible:ring-ring inline-flex items-center justify-center rounded-full transition-transform duration-150 focus-visible:ring-3 focus-visible:outline-none active:scale-90",
