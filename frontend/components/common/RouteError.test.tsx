@@ -85,10 +85,18 @@ describe("RouteError", () => {
     expect(screen.queryByText(/^Reference:/)).not.toBeInTheDocument();
   });
 
-  it("logs the error so it is recoverable from the console", () => {
-    const error = new Error("boom");
+  it("logs a safe event without request headers, tokens, or internal details", () => {
+    const error = Object.assign(new Error("private request failed"), {
+      config: { headers: { Authorization: "Bearer sensitive-token" } },
+    });
     renderRouteError({ error });
 
-    expect(console.error).toHaveBeenCalledWith(error);
+    expect(console.error).toHaveBeenCalledWith({
+      event: "route_error",
+      digest: null,
+    });
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(
+      "sensitive-token",
+    );
   });
 });
