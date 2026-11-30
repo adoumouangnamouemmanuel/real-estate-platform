@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { api } from "@/lib/api";
 import type {
   ActionNeededItem,
@@ -10,30 +11,51 @@ import type {
   ApiResponse,
 } from "@/types";
 
+interface DashboardSnapshot {
+  summary: DashboardSummary;
+  metrics: DashboardMetrics;
+  recentListings: Property[];
+  appointmentOverview: AppointmentOverview;
+  actionNeeded: ActionNeededItem[];
+  recentNotifications: Notification[];
+  recentActivity: ActivityItem[];
+}
+
+const actionNeededSchema: z.ZodType<ActionNeededItem> = z.object({
+  type: z
+    .enum([
+      "OVERDUE_APPOINTMENTS",
+      "STALE_DRAFTS",
+      "HIGH_CANCELLATION_RATE",
+      "NEW_APPOINTMENT_REQUESTS",
+      "SUSPENDED_LISTINGS",
+      "PENDING_REQUESTS",
+    ])
+    .transform((type) =>
+      type === "PENDING_REQUESTS" ? "NEW_APPOINTMENT_REQUESTS" : type,
+    ),
+  severity: z.enum(["high", "medium"]),
+  title: z.string(),
+  description: z.string(),
+  count: z.number().int().nonnegative(),
+  href: z.string().regex(/^\/(?!\/)/),
+});
+
 /** The developer dashboard's data seam. Every method calls one backend endpoint. */
 export const dashboardService = {
-  getDashboard: (): Promise<{
-    summary: DashboardSummary;
-    metrics: DashboardMetrics;
-    recentListings: Property[];
-    appointmentOverview: AppointmentOverview;
-    actionNeeded: ActionNeededItem[];
-    recentNotifications: Notification[];
-    recentActivity: ActivityItem[];
-  }> =>
+  getDashboard: (): Promise<DashboardSnapshot> =>
     api
       .get<
-        ApiResponse<{
-          summary: DashboardSummary;
-          metrics: DashboardMetrics;
-          recentListings: Property[];
-          appointmentOverview: AppointmentOverview;
-          actionNeeded: ActionNeededItem[];
-          recentNotifications: Notification[];
-          recentActivity: ActivityItem[];
-        }>
+        ApiResponse<
+          Omit<DashboardSnapshot, "actionNeeded"> & { actionNeeded: unknown }
+        >
       >("/developers/me/dashboard")
-      .then((res) => res.data.data),
+      .then((res) => ({
+        ...res.data.data,
+        actionNeeded: z
+          .array(actionNeededSchema)
+          .parse(res.data.data.actionNeeded),
+      })),
 
   getSummary: (): Promise<DashboardSummary> =>
     dashboardService.getDashboard().then((d) => d.summary),
