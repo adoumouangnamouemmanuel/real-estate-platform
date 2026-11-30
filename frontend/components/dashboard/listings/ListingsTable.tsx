@@ -42,6 +42,7 @@ import type { Property } from "@/types";
 const COLUMN_COUNT = 7;
 
 interface ListingsTableProps {
+  view?: "grid" | "table";
   listings: Property[];
   isLoading: boolean;
   isError: boolean;
@@ -130,7 +131,9 @@ function RowActions({
           className={buttonVariants({
             variant: "ghost",
             size: "icon-sm",
-            className: disabled ? "pointer-events-none opacity-50" : undefined,
+            className: disabled
+              ? "pointer-events-none min-h-11 min-w-11 opacity-50"
+              : "min-h-11 min-w-11",
           })}
         >
           <Pencil />
@@ -153,7 +156,11 @@ function RowActions({
               value0: property.title,
             })}
             disabled={disabled}
-            className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+            className={buttonVariants({
+              variant: "ghost",
+              size: "icon-sm",
+              className: "min-h-11 min-w-11",
+            })}
           >
             <MoreHorizontal />
           </DropdownMenuTrigger>
@@ -219,27 +226,27 @@ function ListingCards({
 }) {
   const ui = useUi();
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="workspace-listing-grid grid gap-5 md:grid-cols-2 xl:grid-cols-3">
       {listings.map((property) => (
         <li
           key={property.id}
           data-state={selectedIds.has(property.id) ? "selected" : undefined}
-          className="border-border data-[state=selected]:bg-muted/50 flex gap-3 rounded-lg border p-3"
+          className="workspace-listing-card border-border bg-card data-[state=selected]:ring-primary relative flex min-w-0 flex-col overflow-hidden rounded-3xl border data-[state=selected]:ring-2"
         >
           <Checkbox
             checked={selectedIds.has(property.id)}
             onChange={() => onToggleRow(property.id)}
             aria-label={ui("Select {{value0}}", { value0: property.title })}
-            className="mt-1 shrink-0"
+            className="absolute top-4 left-4 z-10 size-6 bg-white shadow-sm"
           />
 
-          <div className="bg-muted relative size-12 shrink-0 overflow-hidden rounded-md">
+          <div className="bg-muted relative aspect-[4/3] w-full overflow-hidden">
             {property.media[0] ? (
               <Image
                 src={property.media[0].url}
                 alt=""
                 fill
-                sizes="48px"
+                sizes="(max-width: 767px) 100vw, (max-width: 1279px) 40vw, 28vw"
                 className="object-cover"
               />
             ) : (
@@ -249,15 +256,17 @@ function ListingCards({
             )}
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-2 px-5 pt-4">
             <div className="flex flex-wrap items-center gap-2">
               {/* Cards have the vertical room the table row didn't, so titles
                   wrap to a second line instead of truncating mid-word. */}
-              <span className="line-clamp-2 font-medium">{property.title}</span>
+              <span className="line-clamp-2 text-base leading-snug font-semibold">
+                {property.title}
+              </span>
               <PropertyStatusBadge status={property.status} />
             </div>
             <span className="text-muted-foreground truncate text-sm">
-              {property.city}, {property.region}
+              {[property.city, property.region].filter(Boolean).join(", ")}
             </span>
             <span className="flex flex-wrap items-center gap-x-2 text-sm">
               <span className="font-medium">
@@ -279,7 +288,7 @@ function ListingCards({
             </span>
           </div>
 
-          <div className="shrink-0">
+          <div className="border-border mx-5 mt-4 flex items-center justify-end border-t py-3">
             <RowActions
               property={property}
               onStatusChange={onStatusChange}
@@ -304,6 +313,7 @@ function ListingCards({
  * names exist exactly once in the DOM.
  */
 export function ListingsTable({
+  view = "table",
   listings,
   isLoading,
   isError,
@@ -330,6 +340,29 @@ export function ListingsTable({
   }
 
   if (isLoading) {
+    if (isMobile || view === "grid") {
+      return (
+        <div
+          aria-busy="true"
+          aria-label={ui("Loading properties")}
+          className="grid gap-5 md:grid-cols-2 xl:grid-cols-3"
+        >
+          {Array.from({ length: 6 }, (_, index) => (
+            <div
+              key={index}
+              className="border-border bg-card overflow-hidden rounded-3xl border"
+            >
+              <Skeleton className="aspect-[4/3] w-full rounded-none" />
+              <div className="space-y-3 p-5">
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
     return <ListingsTableSkeleton />;
   }
 
@@ -360,7 +393,7 @@ export function ListingsTable({
     listings.length > 0 && listings.every((item) => selectedIds.has(item.id));
   const someSelected = listings.some((item) => selectedIds.has(item.id));
 
-  if (isMobile) {
+  if (isMobile || view === "grid") {
     return (
       <div className="flex flex-col gap-3">
         {/* Visible text matches SelectAllCheckbox's own aria-label verbatim so
