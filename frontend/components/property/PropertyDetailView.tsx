@@ -19,6 +19,7 @@ import { FavoriteButton } from "@/components/property/FavoriteButton";
 import { PropertyAmenities } from "@/components/property/PropertyAmenities";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { PropertyLocation } from "@/components/property/PropertyLocation";
+import { PropertySpecifications } from "@/components/property/PropertySpecifications";
 import { PropertyMediaGallery } from "@/components/property/PropertyMediaGallery";
 import { hasDemoPhotos } from "@/lib/demoImagery";
 import { ROUTES } from "@/constants/routes";
@@ -179,6 +180,11 @@ export function PropertyDetailView({
               <PropertyAmenities amenities={property.amenities} />
             </section>
           )}
+          <PropertySpecifications
+            details={property.details}
+            category={property.category}
+            listingType={property.listingType}
+          />
           <section id="property-location" className="scroll-mt-28 py-8">
             <h2 className="mb-5 text-xl font-semibold tracking-tight">
               <UiText text="Location" />
