@@ -19,7 +19,7 @@ test("a client cannot enter the developer dashboard", async ({ page }) => {
 test("admin and developer navigation remain separate", async ({ page }) => {
   await login(page, "admin@example.test");
   await expect(
-    page.getByRole("heading", { name: "Lumavok administration" }),
+    page.getByRole("heading", { name: "Administration", exact: true }),
   ).toBeVisible();
   await page.goto("/listings");
   await expect(page).toHaveURL(/forbidden/);
