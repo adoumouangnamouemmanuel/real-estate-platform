@@ -51,10 +51,10 @@ test("the developer dashboard loads server aggregates and survives refresh", asy
   await expect(
     page.locator('[role="alert"]:not(#__next-route-announcer__)'),
   ).toHaveCount(0);
-  await expect(page.getByText(/pending viewing requests$/)).toBeVisible();
+  await expect(page.getByText(/^\d+ pending viewing requests/)).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText(/pending viewing requests$/)).toBeVisible();
+  await expect(page.getByText(/^\d+ pending viewing requests/)).toBeVisible();
   await expect(page.locator('main [role="alert"]')).toHaveCount(0);
 });
 test("a developer can return to the public marketplace without signing out", async ({
