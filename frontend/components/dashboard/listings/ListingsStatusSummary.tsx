@@ -28,7 +28,7 @@ export function ListingsStatusSummary({
 
   if (isLoading || !counts) {
     return (
-      <div className="flex flex-wrap gap-2">
+      <div className="workspace-status-grid grid auto-cols-[minmax(8rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-1 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-3 sm:overflow-visible xl:grid-cols-6">
         {LISTING_STATUS_OPTIONS.map((option) => (
           <Skeleton key={option.value} className="h-7 w-24 rounded-full" />
         ))}
@@ -40,7 +40,7 @@ export function ListingsStatusSummary({
     <div
       role="group"
       aria-label={ui("Filter by status")}
-      className="flex flex-wrap gap-2"
+      className="workspace-status-grid grid auto-cols-[minmax(8rem,1fr)] grid-flow-col gap-3 overflow-x-auto pb-1 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-3 sm:overflow-visible xl:grid-cols-6"
     >
       {LISTING_STATUS_OPTIONS.map((option) => {
         const isActive = activeStatus === option.value;
@@ -52,7 +52,7 @@ export function ListingsStatusSummary({
             aria-pressed={isActive}
             onClick={() => onSelectStatus(isActive ? undefined : option.value)}
             className={cn(
-              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+              "flex min-h-20 flex-col items-start justify-between gap-3 rounded-2xl border p-4 text-left text-sm font-medium transition-colors",
               isActive
                 ? "bg-primary text-primary-foreground border-primary"
                 : "border-border bg-background hover:bg-muted",
@@ -61,7 +61,7 @@ export function ListingsStatusSummary({
             <UiText text={option.label} />{" "}
             <span
               className={cn(
-                "tabular-nums",
+                "text-2xl font-semibold tabular-nums",
                 isActive
                   ? "text-primary-foreground/80"
                   : "text-muted-foreground",
