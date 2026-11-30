@@ -1,4 +1,7 @@
 "use client";
+import { getFormValidationMessage } from "@/lib/validation/form";
+import { UiText, useUi } from "@/components/common/UiText";
+
 import { useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { getErrorMessage } from "@/lib/errors";
@@ -7,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useQuery } from "@tanstack/react-query";
 import { platformService } from "@/services/platform.service";
 export function ViewingRequestForm({ propertyId }: { propertyId: string }) {
+  const ui = useUi();
   const capabilities = useQuery({
     queryKey: ["platform-capabilities"],
     queryFn: platformService.getCapabilities,
@@ -17,37 +21,55 @@ export function ViewingRequestForm({ propertyId }: { propertyId: string }) {
   const [state, setState] = useState<"idle" | "pending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
   if (capabilities.isPending)
-    return <p role="status">Checking viewing availability…</p>;
+    return (
+      <p role="status">
+        <UiText text={"Checking viewing availability…"} />
+      </p>
+    );
   if (capabilities.isError)
     return (
       <p role="alert">
-        Could not check viewing availability.{" "}
-        <Button onClick={() => void capabilities.refetch()}>Retry</Button>
+        <UiText text={"Could not check viewing availability."} />{" "}
+        <Button onClick={() => void capabilities.refetch()}>
+          <UiText text={"Retry"} />
+        </Button>
       </p>
     );
   if (!capabilities.data.viewingRequests)
     return (
       <p>
-        Viewing requests are temporarily unavailable. Use an available provider
-        contact option.
+        <UiText
+          text={
+            "Viewing requests are temporarily unavailable. Use an available provider contact option."
+          }
+        />
       </p>
     );
   if (state === "sent")
     return (
       <p role="status">
-        Viewing requested. Check your email for acknowledgment and a private
-        management link. The provider must still confirm the visit.
+        <UiText
+          text={
+            "Viewing requested. Check your email for acknowledgment and a private management link. The provider must still confirm the visit."
+          }
+        />
       </p>
     );
   return (
     <form
       method="post"
+      noValidate
       className="flex flex-col gap-3"
       onChange={() => {
         key.current = null;
       }}
       onSubmit={async (event) => {
         event.preventDefault();
+        const validation = getFormValidationMessage(event.currentTarget);
+        if (validation) {
+          setError(validation);
+          return;
+        }
         const data = new FormData(event.currentTarget);
         setState("pending");
         setError(null);
@@ -74,30 +96,43 @@ export function ViewingRequestForm({ propertyId }: { propertyId: string }) {
         }
       }}
     >
-      <h3 className="font-semibold">Request a viewing</h3>
+      <h3 className="font-semibold">
+        <UiText text={"Request a viewing"} />
+      </h3>
       <label>
-        Your name
+        <UiText text={"Your name"} />
         <Input name="clientName" required maxLength={100} autoComplete="name" />
       </label>
       <label>
-        Email
+        <UiText text={"Email"} />
         <Input name="clientEmail" type="email" required autoComplete="email" />
       </label>
       <label>
-        Preferred date and time
+        <UiText text={"Preferred date and time"} />
         <Input name="scheduledFor" type="datetime-local" required />
       </label>
       <p className="text-muted-foreground text-sm">
-        Choose a time in your device&apos;s local time zone. A request does not
-        reserve a time slot.
+        <UiText
+          text={
+            "Choose a time in your device's local time zone. A request does not reserve a time slot."
+          }
+        />
       </p>
       <label className="text-sm">
-        <input name="consent" type="checkbox" required /> I agree that Lumavok
-        may use these details to manage this viewing.
+        <input name="consent" type="checkbox" required />
+        <UiText
+          text={
+            " I agree that Lumavok may use these details to manage this viewing."
+          }
+        />
       </label>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">
+          <UiText text={error} />
+        </p>
+      )}
       <Button type="submit" disabled={state === "pending"}>
-        {state === "pending" ? "Sending request…" : "Request viewing"}
+        {state === "pending" ? ui("Sending request…") : ui("Request viewing")}
       </Button>
     </form>
   );
