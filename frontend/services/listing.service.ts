@@ -11,10 +11,7 @@ import type {
 const DEFAULT_PAGE_SIZE = 10;
 
 export type ListingSort =
-  | "updated_desc"
-  | "price_asc"
-  | "price_desc"
-  | "title_asc";
+  "updated_desc" | "price_asc" | "price_desc" | "title_asc";
 
 export interface ListingFilters {
   q?: string;
@@ -98,6 +95,8 @@ export type ListingPatch = Partial<
     | "title"
     | "description"
     | "price"
+    | "currency"
+    | "feesDescription"
     | "listingType"
     | "category"
     | "city"
@@ -113,7 +112,7 @@ export type ListingPatch = Partial<
     | "buildingSizeSqm"
     | "media"
   >
->;
+> & { rentPeriod?: "DAY" | "WEEK" | "MONTH" | "YEAR" | "" };
 
 export const listingService = {
   getListings: ({
@@ -129,10 +128,9 @@ export const listingService = {
     if (filters.sort) params.sort = filters.sort;
 
     return api
-      .get<ApiResponse<PaginatedResult<Property>>>(
-        "/developers/me/listings",
-        { params },
-      )
+      .get<ApiResponse<PaginatedResult<Property>>>("/developers/me/listings", {
+        params,
+      })
       .then((res) => res.data.data);
   },
 
