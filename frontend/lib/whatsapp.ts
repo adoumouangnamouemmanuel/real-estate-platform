@@ -1,7 +1,7 @@
+import { api } from "@/lib/api";
+import type { ApiResponse } from "@/types";
 import { APP_NAME } from "@/constants/config";
 import type { ListingType } from "@/types";
-
-const MOCK_LATENCY_MS = 400;
 
 export interface WhatsAppLinkResponse {
   deeplink: string;
@@ -28,23 +28,12 @@ export function buildDeveloperWhatsAppMessage(developer: {
   return `Hi, I'd like to know more about listings from ${developer.name} on ${APP_NAME}.`;
 }
 
-/**
- * Simulates GET /whatsapp-link — deeplink is fetched, not embedded in HTML, per
- * docs/ARCHITECTURE.md §8's number-masking design. Domain-agnostic (property and developer
- * contact CTAs both build a message, then call this) so the click-to-fetch flow lives in one
- * place instead of once per domain. Since no real number exists yet, the mock omits it entirely
- * rather than fabricating one.
- */
-export function getWhatsAppLink(
-  message: string,
+export async function getWhatsAppLink(
+  endpoint: string,
 ): Promise<WhatsAppLinkResponse> {
-  return new Promise((resolve) => {
-    setTimeout(
-      () =>
-        resolve({
-          deeplink: `https://wa.me/?text=${encodeURIComponent(message)}`,
-        }),
-      MOCK_LATENCY_MS,
-    );
-  });
+  const response = await api.get<ApiResponse<WhatsAppLinkResponse>>(endpoint);
+  const link = response.data.data.deeplink;
+  if (!/^https:\/\/wa\.me\/[1-9]\d{7,14}\?/.test(link))
+    throw new Error("Invalid contact link");
+  return { deeplink: link };
 }
