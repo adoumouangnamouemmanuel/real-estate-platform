@@ -1,4 +1,5 @@
 "use client";
+import { useUi } from "@/components/common/UiText";
 
 import {
   keepPreviousData,
@@ -36,6 +37,7 @@ function useInvalidateListings() {
 }
 
 export function useUpdateListingStatus() {
+  const ui = useUi();
   const invalidate = useInvalidateListings();
 
   return useMutation({
@@ -43,26 +45,28 @@ export function useUpdateListingStatus() {
       listingService.updateListingStatus(id, status),
     onSuccess: (listing) => {
       invalidate();
-      toast.success(`"${listing.title}" updated.`);
+      toast.success(ui('"{{title}}" updated.', { title: listing.title }));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
 export function useDeleteListing() {
+  const ui = useUi();
   const invalidate = useInvalidateListings();
 
   return useMutation({
     mutationFn: (id: string) => listingService.deleteListing(id),
     onSuccess: () => {
       invalidate();
-      toast.success("Listing deleted.");
+      toast.success(ui("Listing deleted."));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
 export function useBulkUpdateListingStatus() {
+  const ui = useUi();
   const invalidate = useInvalidateListings();
 
   return useMutation({
@@ -71,10 +75,15 @@ export function useBulkUpdateListingStatus() {
     onSuccess: ({ updated, skipped }) => {
       invalidate();
       if (skipped.length === 0) {
-        toast.success(`${updated.length} listing(s) updated.`);
+        toast.success(
+          ui("{{count}} listing(s) updated.", { count: updated.length }),
+        );
       } else {
         toast.warning(
-          `${updated.length} updated, ${skipped.length} skipped (not eligible for that status).`,
+          ui(
+            "{{updated}} updated, {{skipped}} skipped (not eligible for that status).",
+            { updated: updated.length, skipped: skipped.length },
+          ),
         );
       }
     },
@@ -83,6 +92,7 @@ export function useBulkUpdateListingStatus() {
 }
 
 export function useBulkDeleteListings() {
+  const ui = useUi();
   const invalidate = useInvalidateListings();
 
   return useMutation({
@@ -90,10 +100,15 @@ export function useBulkDeleteListings() {
     onSuccess: ({ deleted, skipped }) => {
       invalidate();
       if (skipped.length === 0) {
-        toast.success(`${deleted.length} listing(s) deleted.`);
+        toast.success(
+          ui("{{count}} listing(s) deleted.", { count: deleted.length }),
+        );
       } else {
         toast.warning(
-          `${deleted.length} deleted, ${skipped.length} skipped (not eligible for deletion).`,
+          ui(
+            "{{deleted}} deleted, {{skipped}} skipped (not eligible for deletion).",
+            { deleted: deleted.length, skipped: skipped.length },
+          ),
         );
       }
     },
