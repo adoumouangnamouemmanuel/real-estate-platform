@@ -1,6 +1,6 @@
 # Lumavok Real State production reconciliation
 
-Recorded 30 November 2026. Lumavok is the company; Lumavok Real State is the project. This report distinguishes completed database operations from deployment preparation.
+Recorded 30 November 2026. Lumavok is the company; Lumavok Real State is the project. This report records the database reconciliation, subsequent production deployments and their verification boundaries.
 
 ## Completed production operations
 
@@ -8,7 +8,7 @@ Recorded 30 November 2026. Lumavok is the company; Lumavok Real State is the pro
 - Rehearsed the exact inspected August schema upgrade and account transfer against that restore. Regression tests cover schema preservation, notification status, access restrictions and rollback on a late reset failure.
 - Applied the reviewed forward reconciliation, proved Prisma schema parity, recorded the equivalent November foundation with Prisma resolve, and applied the Data API boundary migration. Retained all six original migration rows, including the three explicitly rolled-back attempts; the ledger now contains eight rows. Missing historical August SQL was not fabricated.
 - Reused the existing identity for `emmanuel.ouangnamou@gmail.com`, set its role to ADMIN and the password configured privately by the owner, invalidated its sessions, transferred every listing to its ownership profile, and removed the other three application accounts in one transaction. This operation concerns the application's public user table, not Supabase dashboard members or Supabase Auth identities.
-- Confirmed the configured password matches in memory without printing it or its hash. Confirmed zero refresh-token records remain.
+- Confirmed the configured password matches in memory without printing it or its hash. Zero refresh-token records remained immediately after the reset. Later browser smoke checks created and revoked their own sessions; the final check found zero active refresh tokens.
 - Compared all retained listing scalar content against the restored snapshot, excluding the deliberately changed ownership, favorite count and update timestamp. All nine listings match. All eight media records match exactly. IDs, slugs, original status and pricing were preserved.
 - Confirmed all 22 public application tables have RLS enabled and neither `anon` nor `authenticated` has direct SELECT/INSERT/UPDATE/DELETE privileges. The backend owner connection remains usable.
 - Uploaded a synthetic image using the real Supabase storage key, fetched its public URL, verified the checksum and deleted it. No synthetic object was retained.
@@ -24,11 +24,24 @@ Recorded 30 November 2026. Lumavok is the company; Lumavok Real State is the pro
 
 The reset deliberately cleared account-linked favorites and ratings and recalculated favorite counts. It removed inherited contact/verification claims from the surviving ownership profile. ADMIN does not inherit provider write permissions. The private pending profile prevents unreviewed records becoming public advertisements; the administrator portfolio supports inspection.
 
-## Prepared release changes
+## Deployed release
 
 The backend now has a Vercel Express entry without persistent listener/timers, Supabase image storage, bounded maintenance with a protected cron endpoint, optional email capabilities, and a read-only owned-listings administrator portfolio. The frontend uses a same-origin API proxy so refresh cookies remain on the web host. Its signed client-address forwarding preserves rate-limit identity across both Vercel projects. Uploads are capped at 3 MB for this hosting target.
 
-Neither project was deployed or pushed as part of this work. The supplied endpoints returned HTTP 500 at initial inspection; a successful local build does not establish that their current deployments are healthy. Configure and deploy using [the Vercel/Supabase runbook](VERCEL_SUPABASE_DEPLOYMENT.md), then perform its user acceptance checklist.
+Both projects were configured, built, promoted and checked on 30 November 2026:
+
+| Project  | Production URL                            | Deployment                         |
+| -------- | ----------------------------------------- | ---------------------------------- |
+| Backend  | https://realstate-platform-api.vercel.app | `dpl_BbZ5PMTxeLr2YyQPavehUz96gi2E` |
+| Frontend | https://apparts.lumavok.com               | `dpl_282uvC22okxZTDHpR8W5YPh6W85P` |
+
+Both use Node 24 and the Ireland function region. Seventeen backend and five frontend production variables were configured. Backend credentials and the shared proxy/cron secrets use Vercel's sensitive variable type; ADMIN_PASSWORD was excluded. Independent proxy/cron secrets were generated and retained only in ignored local operator configuration. No production database migration was run by the builds.
+
+The first backend build omitted TypeScript because production npm installation excluded development tools; both projects now explicitly install build dependencies. Vercel's second TypeScript compilation then rejected Helmet's dual-module default declarations, despite a successful normal build. The final backend entry is checked ESM in `backend/index.mjs` importing `dist/app.js`; the application still compiles with TypeScript and is not deployed with unchecked TypeScript errors. The compiled API's Helmet security headers were verified locally and the public backend subsequently passed readiness.
+
+The native CLI dry run initially included Git-ignored local credentials and backups. Explicit root `.vercelignore` rules were added and both source manifests were verified before any upload. Private files were never uploaded in this release workflow.
+
+Every source commit contains one file, as requested. Deployments were made through the authenticated CLI from local committed sources. No Git push or merge was performed; the linked Git production branch remains `master`. Follow [the release runbook](VERCEL_SUPABASE_DEPLOYMENT.md) for future deployments and complete its provider-flow acceptance checklist.
 
 ## Verification evidence
 
@@ -38,15 +51,21 @@ Neither project was deployed or pushed as part of this work. The supplied endpoi
 - Backend `npm run test:integration`: 47 tests passed against isolated Docker PostgreSQL and Mailpit. A sandboxed rerun could not reach the loopback database; rerunning with approved local network access passed.
 - Frontend full unit/integration suite: 647 tests passed across 113 files. Frontend type checking, lint and production build passed. The final proxy configuration validation also has focused regression coverage.
 - Approved production backup restore, exact-schema rehearsal, live schema parity, live account/data checks and real storage round trip passed.
+- Both remote Vercel builds completed successfully and their production domains were promoted. Public backend health/readiness returned JSON HTTP 200. The frontend-host API proxy returned HTTP 200 with email capabilities false and the 3 MB upload limit.
+- Live Chromium verified administrator sign-in, the nine-record portfolio, an HttpOnly/Secure/SameSite=Strict refresh cookie scoped to the web host, token rotation and portfolio restoration after reload, logout/cookie removal, protected-route redirection and the mobile login layout without horizontal overflow.
+- Live recovery returned 503 while mail was disabled. Maintenance returned 401 without its secret and processed a bounded batch with the configured secret. The login HTML and all 20 referenced client scripts contained none of the configured administrator password, service key, JWT, refresh, proxy or cron secrets.
+- The Supabase uploads bucket now enforces 3 MB and image/webp. A subsequent upload/public-read/checksum/delete passed and the synthetic object was removed.
+- Vercel confirmed the enabled daily `0 3 * * *` maintenance cron belongs to the promoted backend deployment.
+- Final read-only database checks: one administrator, one ownership profile, nine listings, eight media records and zero active refresh tokens.
 
-Hosted sign-in/cookie behavior, Vercel invocation lifecycle, live frontend/backend connectivity and deployed mobile/user flows remain unverified until deployment. Previous Chromium results from the P0 baseline are not evidence for this new hosted configuration.
+Complete provider onboarding/approval/publication, WhatsApp contact and mail delivery/recovery/viewing flows remain acceptance work. The nine preserved records are intentionally not public while their profile is pending. The browser smoke checks did not create additional providers or replace missing images. Previous Chromium results from the P0 baseline are not evidence for these untested hosted flows.
 
 ## Remaining data and operational work
 
 1. All eight preserved Cloudinary image URLs returned HTTP 404 when fetched on 30 November 2026. The Supabase uploads bucket was initially empty. The images are unavailable at the saved addresses; this does not establish whether a separate Cloudinary backup exists. Recover the original files or supply replacements before re-uploading them. No listing or media reference was discarded.
 2. Review each listing's currency, rental period, fees, contact consent and provider approval before publication. The source inspection found three invalid WhatsApp numbers, one nonpositive draft price and one draft without media. No missing business facts were invented.
-3. Configure Vercel roots, Node 24, outside-root backend sources and all environment variables in the runbook. Set the shared server-only API proxy secret and independent cron secret. Do not deploy ADMIN_PASSWORD or any service key as a public variable.
-4. Configure the public uploads bucket to a 3 MB file limit and image/webp MIME restriction; anonymous writes must remain denied. The real storage test establishes key access and the round trip, not this outstanding bucket hardening.
+3. Review and push/merge the local branch through the normal repository process when authorized. The Vercel-linked `master` branch has not received these commits; a later deployment of its old code could replace this CLI release.
+4. Retain the verified deployment exclusions, server-only credentials and bucket restrictions. Rotate secrets through a deliberate configuration/redeployment process, preserving the matching proxy secret in both projects.
 5. Keep MAIL_ENABLED=false. Password recovery and new viewing requests remain unavailable until SMTP, mail encryption and frequent retry scheduling are configured and tested. Hobby's daily cron is insufficient for short-lived recovery retries.
 6. Establish encrypted off-host backup retention, monitoring and an operator incident/recovery process. The approved local backup is a rollback checkpoint, not a complete production backup service.
 
@@ -58,7 +77,9 @@ The reset transaction would have rolled back on any preservation failure. It com
 
 ### Created
 
-- `backend/index.ts` — export the Vercel Express application and bounded post-response work.
+- `.vercelignore` — exclude credentials, private backups and local artifacts from CLI uploads.
+- `backend/index.mjs` — export the compiled API as the Vercel Express application with bounded post-response work.
+- `frontend/vercel.json` — install frontend build tools explicitly and configure the Ireland function region.
 - `backend/src/middleware/clientAddress.ts` — verify signed proxy client addressing.
 - `backend/src/modules/admin/pilot-reset.service.ts` — transactionally transfer listings and reset application accounts with preservation checks.
 - `backend/src/modules/uploads/storage.ts` — store and remove validated images using local files or Supabase.
@@ -112,4 +133,4 @@ The reset transaction would have rolled back on any preservation failure. It com
 - `frontend/package-lock.json` — align lockfile engine metadata.
 - `frontend/package.json` — declare Node 24 for the hosted runtime.
 
-No tracked files were moved, renamed or deleted. Sensitive backup files and local rehearsal tools are ignored and are excluded from this source change inventory.
+The initial `backend/index.ts` deployment entry was replaced by `backend/index.mjs` in separate deletion/creation commits to preserve the requested one-file commit rule. Sensitive backup files and local rehearsal tools are ignored and are excluded from this source change inventory.
