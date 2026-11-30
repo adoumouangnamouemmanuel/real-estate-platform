@@ -3,4 +3,5 @@
 /node_modules/
 /infrastructure/.env
 /infrastructure/backups/
+.vercel/
 database-details.txt
