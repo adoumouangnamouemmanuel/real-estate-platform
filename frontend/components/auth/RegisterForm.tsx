@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,6 +19,7 @@ import { withPasswordMatchResolver } from "@/lib/validation/withPasswordMatchRes
 import { authService } from "@/services";
 
 export function RegisterForm() {
+  const ui = useUi();
   const router = useRouter();
   const { setAuth } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
@@ -55,27 +57,31 @@ export function RegisterForm() {
       noValidate
       className="flex flex-col gap-4"
     >
-      <FormField label="Account type" htmlFor="register-role">
+      <FormField label={ui("Account type")} htmlFor="register-role">
         <select
           id="register-role"
           className="border-input rounded-md border p-2"
           {...register("role")}
         >
-          <option value="USER">Property seeker</option>
-          <option value="PROPERTY_DEVELOPER">Developer or agent</option>
+          <option value="USER">
+            <UiText text={"Property seeker"} />
+          </option>
+          <option value="PROPERTY_DEVELOPER">
+            <UiText text={"Developer or agent"} />
+          </option>
         </select>
       </FormField>
       {role === "PROPERTY_DEVELOPER" && (
         <>
           <FormField
-            label="Business name"
+            label={ui("Business name")}
             htmlFor="register-business"
             error={errors.businessName?.message}
           >
             <Input id="register-business" {...register("businessName")} />
           </FormField>
           <FormField
-            label="City of operation"
+            label={ui("City of operation")}
             htmlFor="register-city"
             error={errors.city?.message}
           >
@@ -84,14 +90,16 @@ export function RegisterForm() {
               className="border-input rounded-md border p-2"
               {...register("city")}
             >
-              <option value="">Choose a city</option>
+              <option value="">
+                <UiText text={"Choose a city"} />
+              </option>
               {CITIES.map((city) => (
                 <option key={city}>{city}</option>
               ))}
             </select>
           </FormField>
           <FormField
-            label="WhatsApp number with country code"
+            label={ui("WhatsApp number with country code")}
             htmlFor="register-phone"
             error={errors.whatsappNumber?.message}
           >
@@ -103,20 +111,25 @@ export function RegisterForm() {
             />
           </FormField>
           <label>
-            <input type="checkbox" {...register("contactConsent")} /> I agree to
-            receive property inquiries on this number.
+            <input type="checkbox" {...register("contactConsent")} />
+            <UiText
+              text={" I agree to receive property inquiries on this number."}
+            />
           </label>
           {errors.contactConsent && (
             <p role="alert">{errors.contactConsent.message}</p>
           )}
           <p className="text-muted-foreground text-sm">
-            You can prepare drafts immediately. Lumavok reviews your provider
-            application before listings can be published.
+            <UiText
+              text={
+                "You can prepare drafts immediately. Lumavok reviews your provider application before listings can be published."
+              }
+            />
           </p>
         </>
       )}
       <FormField
-        label="Full name"
+        label={ui("Full name")}
         htmlFor="register-name"
         error={errors.fullName?.message}
       >
@@ -129,7 +142,7 @@ export function RegisterForm() {
       </FormField>
 
       <FormField
-        label="Email"
+        label={ui("Email")}
         htmlFor="register-email"
         error={errors.email?.message}
       >
@@ -143,7 +156,7 @@ export function RegisterForm() {
       </FormField>
 
       <FormField
-        label="Password"
+        label={ui("Password")}
         htmlFor="register-password"
         error={errors.password?.message}
       >
@@ -156,7 +169,7 @@ export function RegisterForm() {
       </FormField>
 
       <FormField
-        label="Confirm password"
+        label={ui("Confirm password")}
         htmlFor="register-confirm-password"
         error={errors.confirmPassword?.message}
       >
@@ -187,7 +200,11 @@ export function RegisterForm() {
             }
             {...register("acceptTerms")}
           />
-          <span>I agree to the Terms of Service and Privacy Policy.</span>
+          <span>
+            <UiText
+              text={"I agree to the Terms of Service and Privacy Policy."}
+            />
+          </span>
         </label>
         {errors.acceptTerms?.message && (
           <p
@@ -202,12 +219,12 @@ export function RegisterForm() {
 
       {formError && (
         <p role="alert" className="text-destructive text-sm">
-          {formError}
+          <UiText text={formError} />
         </p>
       )}
 
       <Button type="submit" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? "Creating account…" : "Create account"}
+        {isSubmitting ? ui("Creating account…") : ui("Create account")}
       </Button>
     </form>
   );
