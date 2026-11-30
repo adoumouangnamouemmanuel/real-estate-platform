@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -25,6 +26,7 @@ interface ResetPasswordFormProps {
 type TokenStatus = "checking" | "valid" | "invalid" | "expired" | "error";
 
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
+  const ui = useUi();
   const router = useRouter();
   const [tokenStatus, setTokenStatus] = useState<TokenStatus>("checking");
   const [formError, setFormError] = useState<string | null>(null);
@@ -77,14 +79,16 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   if (tokenStatus === "error")
     return (
       <div role="alert">
-        <p>Could not check this reset link. Please try again.</p>
+        <p>
+          <UiText text={"Could not check this reset link. Please try again."} />
+        </p>
         <Button
           onClick={() => {
             setTokenStatus("checking");
             setAttempt((value) => value + 1);
           }}
         >
-          Retry
+          <UiText text={"Retry"} />
         </Button>
       </div>
     );
@@ -104,7 +108,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       className="flex flex-col gap-4"
     >
       <FormField
-        label="New password"
+        label={ui("New password")}
         htmlFor="reset-password"
         error={errors.password?.message}
       >
@@ -117,7 +121,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       </FormField>
 
       <FormField
-        label="Confirm new password"
+        label={ui("Confirm new password")}
         htmlFor="reset-confirm-password"
         error={errors.confirmPassword?.message}
       >
@@ -131,12 +135,12 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 
       {formError && (
         <p role="alert" className="text-destructive text-sm">
-          {formError}
+          <UiText text={formError} />
         </p>
       )}
 
       <Button type="submit" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? "Resetting…" : "Reset password"}
+        {isSubmitting ? ui("Resetting…") : ui("Reset password")}
       </Button>
     </form>
   );
