@@ -1,6 +1,11 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -24,19 +29,26 @@ const LanguageContext = createContext<LanguageContextType | undefined>(
  * the user's language preference to localStorage.
  */
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("fr");
   const { i18n, t } = useTranslation("common");
+  const language = useSyncExternalStore(
+    (callback) => {
+      i18n.on("languageChanged", callback);
+      return () => {
+        i18n.off("languageChanged", callback);
+      };
+    },
+    (): Language => (i18n.language === "en" ? "en" : "fr"),
+    (): Language => "fr",
+  );
 
   // Load stored language on mount
   useEffect(() => {
     const stored = getStoredLanguage();
-    setLanguageState(stored);
     i18n.changeLanguage(stored);
     document.documentElement.lang = stored;
   }, [i18n]);
 
   const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
     setStoredLanguage(lang);
     i18n.changeLanguage(lang);
     document.documentElement.lang = lang;
