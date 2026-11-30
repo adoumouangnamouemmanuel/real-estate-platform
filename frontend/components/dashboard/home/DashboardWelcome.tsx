@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,6 +29,7 @@ function firstName(fullName: string): string {
  * identity and context.
  */
 export function DashboardWelcome() {
+  const ui = useUi();
   const { user } = useAuth();
   const { data: summary } = useDashboardSummary();
 
@@ -39,19 +41,21 @@ export function DashboardWelcome() {
       aria-labelledby="dashboard-welcome-heading"
       className="flex flex-col gap-1"
     >
-      <p className="text-muted-foreground text-sm">{formatFullDate(now)}</p>
+      <p className="text-muted-foreground text-sm">
+        {formatFullDate(now, ui.language)}
+      </p>
       <h1 id="dashboard-welcome-heading" className="text-dashboard-title">
-        {greeting(now.getHours())}
+        {ui(greeting(now.getHours()))}
         {name ? `, ${name}` : ""}
       </h1>
       <div className="text-muted-foreground text-sm">
         {summary ? (
           <p>
-            Here&apos;s what&apos;s happening at{" "}
+            <UiText text={"Here's what's happening at"} />{" "}
             <span className="text-foreground font-medium">
               {summary.companyName}
             </span>{" "}
-            today.
+            <UiText text={"today."} />
           </p>
         ) : (
           <Skeleton className="h-5 w-64" />
