@@ -12,7 +12,7 @@ import { useUploadQueue } from "@/hooks/useUploadQueue";
 import type { ListingFormValues } from "@/lib/validation/listing";
 
 const MAX_IMAGES = 10;
-const MAX_FILE_SIZE_MB = 10;
+const MAX_FILE_SIZE_MB = Number(process.env.NEXT_PUBLIC_UPLOAD_MAX_MB ?? 10);
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 function validateFiles(files: File[], currentCount: number): File[] {
