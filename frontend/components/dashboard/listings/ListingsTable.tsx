@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -70,6 +71,7 @@ function SelectAllCheckbox({
   indeterminate: boolean;
   onChange: () => void;
 }) {
+  const ui = useUi();
   return (
     <input
       type="checkbox"
@@ -78,7 +80,7 @@ function SelectAllCheckbox({
       }}
       checked={checked}
       onChange={onChange}
-      aria-label="Select all listings on this page"
+      aria-label={ui("Select all listings on this page")}
       className="border-border accent-primary focus-visible:ring-ring/50 size-4 shrink-0 rounded-sm border focus-visible:ring-3 focus-visible:outline-none"
     />
   );
@@ -95,6 +97,7 @@ function RowActions({
   onDeleteRequest: (property: Property) => void;
   disabled: boolean;
 }) {
+  const ui = useUi();
   const canEdit = isFeatureEnabled("DASHBOARD_PROPERTY_EDITOR");
   const transitions = getAvailableTransitions(property.status);
   const deletable = canDeleteListing(property.status);
@@ -113,8 +116,8 @@ function RowActions({
       {canEdit ? (
         <Link
           href={ROUTES.EDIT_LISTING(property.id)}
-          aria-label={`Edit ${property.title}`}
-          title="Edit listing"
+          aria-label={ui("Edit {{value0}}", { value0: property.title })}
+          title={ui("Edit listing")}
           aria-disabled={disabled}
           tabIndex={disabled ? -1 : undefined}
           onClick={(event) => {
@@ -137,8 +140,8 @@ function RowActions({
           variant="ghost"
           size="icon-sm"
           disabled
-          aria-label={`Edit ${property.title}`}
-          title="Edit listing (soon)"
+          aria-label={ui("Edit {{value0}}", { value0: property.title })}
+          title={ui("Edit listing (soon)")}
         >
           <Pencil />
         </Button>
@@ -146,7 +149,9 @@ function RowActions({
       {hasMenuActions && (
         <DropdownMenu>
           <DropdownMenuTrigger
-            aria-label={`Actions for ${property.title}`}
+            aria-label={ui("Actions for {{value0}}", {
+              value0: property.title,
+            })}
             disabled={disabled}
             className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
           >
@@ -157,7 +162,7 @@ function RowActions({
               <DropdownMenuItem
                 render={<Link href={ROUTES.PROPERTY_DETAIL(property.slug)} />}
               >
-                View listing
+                <UiText text={"View listing"} />
               </DropdownMenuItem>
             )}
             {viewable && transitions.length > 0 && <DropdownMenuSeparator />}
@@ -166,7 +171,7 @@ function RowActions({
                 key={transition.target}
                 onClick={() => onStatusChange(property, transition)}
               >
-                {transition.label}
+                <UiText text={transition.label} />
               </DropdownMenuItem>
             ))}
             {deletable && (
@@ -178,7 +183,7 @@ function RowActions({
                   variant="destructive"
                   onClick={() => onDeleteRequest(property)}
                 >
-                  Delete
+                  <UiText text={"Delete"} />
                 </DropdownMenuItem>
               </>
             )}
@@ -212,6 +217,7 @@ function ListingCards({
   onDeleteRequest: (property: Property) => void;
   pendingIds: Set<string>;
 }) {
+  const ui = useUi();
   return (
     <ul className="flex flex-col gap-2">
       {listings.map((property) => (
@@ -223,7 +229,7 @@ function ListingCards({
           <Checkbox
             checked={selectedIds.has(property.id)}
             onChange={() => onToggleRow(property.id)}
-            aria-label={`Select ${property.title}`}
+            aria-label={ui("Select {{value0}}", { value0: property.title })}
             className="mt-1 shrink-0"
           />
 
@@ -256,17 +262,19 @@ function ListingCards({
             <span className="flex flex-wrap items-center gap-x-2 text-sm">
               <span className="font-medium">
                 {property.currency
-                  ? formatPrice(property.price, property.currency)
-                  : "Currency not set"}
+                  ? formatPrice(property.price, property.currency, ui.language)
+                  : ui("Currency not set")}
               </span>
               <span className="text-muted-foreground">
-                {property.listingType === "SALE" ? "For Sale" : "For Rent"}
+                {property.listingType === "SALE"
+                  ? ui("For Sale")
+                  : ui("For Rent")}
               </span>
             </span>
             <span className="text-muted-foreground text-xs">
-              Updated{" "}
+              <UiText text={"Updated"} />{" "}
               {property.updatedAt
-                ? formatRelativeTime(property.updatedAt)
+                ? formatRelativeTime(property.updatedAt, undefined, ui.language)
                 : "—"}
             </span>
           </div>
@@ -309,12 +317,13 @@ export function ListingsTable({
   hasActiveFilters,
   onClearFilters,
 }: ListingsTableProps) {
+  const ui = useUi();
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
 
   if (isError) {
     return (
       <ErrorState
-        title="Couldn't load your properties."
+        title={ui("Couldn't load your properties.")}
         description={getErrorMessage(error)}
       />
     );
@@ -327,22 +336,22 @@ export function ListingsTable({
   if (listings.length === 0) {
     return hasActiveFilters ? (
       <EmptyState
-        title="No listings match your filters"
-        description="Try adjusting or clearing your search and filters."
+        title={ui("No listings match your filters")}
+        description={ui("Try adjusting or clearing your search and filters.")}
         action={
           <button
             type="button"
             onClick={onClearFilters}
             className="text-primary text-sm font-medium hover:underline"
           >
-            Clear filters
+            <UiText text={"Clear filters"} />
           </button>
         }
       />
     ) : (
       <EmptyState
-        title="No properties yet"
-        description="Properties you add will appear here."
+        title={ui("No properties yet")}
+        description={ui("Properties you add will appear here.")}
       />
     );
   }
@@ -362,7 +371,7 @@ export function ListingsTable({
             indeterminate={someSelected && !allSelected}
             onChange={onToggleAll}
           />
-          Select all listings on this page
+          <UiText text={"Select all listings on this page"} />
         </label>
         <ListingCards
           listings={listings}
@@ -387,13 +396,25 @@ export function ListingsTable({
               onChange={onToggleAll}
             />
           </TableHead>
-          <TableHead>Property</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>Price</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Last updated</TableHead>
+          <TableHead>
+            <UiText text={"Property"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Type"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Price"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Status"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Last updated"} />
+          </TableHead>
           <TableHead className="px-4 text-right">
-            <span className="sr-only">Actions</span>
+            <span className="sr-only">
+              <UiText text={"Actions"} />
+            </span>
           </TableHead>
         </TableRow>
       </TableHeader>
@@ -407,7 +428,7 @@ export function ListingsTable({
               <Checkbox
                 checked={selectedIds.has(property.id)}
                 onChange={() => onToggleRow(property.id)}
-                aria-label={`Select ${property.title}`}
+                aria-label={ui("Select {{value0}}", { value0: property.title })}
               />
             </TableCell>
             <TableCell>
@@ -438,19 +459,21 @@ export function ListingsTable({
               </div>
             </TableCell>
             <TableCell className="text-muted-foreground">
-              {property.listingType === "SALE" ? "For Sale" : "For Rent"}
+              {property.listingType === "SALE"
+                ? ui("For Sale")
+                : ui("For Rent")}
             </TableCell>
             <TableCell>
               {property.currency
-                ? formatPrice(property.price, property.currency)
-                : "Currency not set"}
+                ? formatPrice(property.price, property.currency, ui.language)
+                : ui("Currency not set")}
             </TableCell>
             <TableCell>
               <PropertyStatusBadge status={property.status} />
             </TableCell>
             <TableCell className="text-muted-foreground">
               {property.updatedAt
-                ? formatRelativeTime(property.updatedAt)
+                ? formatRelativeTime(property.updatedAt, undefined, ui.language)
                 : "—"}
             </TableCell>
             <TableCell className="px-4 text-right">
@@ -474,22 +497,36 @@ function ListingsTableSkeleton() {
       <TableHeader>
         <TableRow>
           <TableHead className="w-10 px-4">
-            <span className="sr-only">Select</span>
+            <span className="sr-only">
+              <UiText text={"Select"} />
+            </span>
           </TableHead>
-          <TableHead>Property</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>Price</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Last updated</TableHead>
+          <TableHead>
+            <UiText text={"Property"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Type"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Price"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Status"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Last updated"} />
+          </TableHead>
           <TableHead className="px-4">
-            <span className="sr-only">Actions</span>
+            <span className="sr-only">
+              <UiText text={"Actions"} />
+            </span>
           </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody role="status" aria-live="polite">
         <TableRow className="hover:bg-transparent">
           <TableCell colSpan={COLUMN_COUNT} className="sr-only">
-            Loading properties…
+            <UiText text={"Loading properties…"} />
           </TableCell>
         </TableRow>
         {Array.from({ length: 6 }).map((_, index) => (
