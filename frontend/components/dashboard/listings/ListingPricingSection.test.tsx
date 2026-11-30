@@ -30,9 +30,9 @@ describe("ListingPricingSection", () => {
     expect(screen.getByLabelText("Price")).toBeInTheDocument();
   });
 
-  it("labels the field 'Monthly rent' when Rent is chosen", () => {
+  it("labels the field 'Rent' when Rent is chosen", () => {
     render(<Harness listingType="RENT" />);
-    expect(screen.getByLabelText("Monthly rent")).toBeInTheDocument();
+    expect(screen.getByLabelText("Rent")).toBeInTheDocument();
   });
 
   it("accepts a numeric price", async () => {
