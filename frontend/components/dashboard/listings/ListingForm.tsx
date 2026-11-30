@@ -357,14 +357,49 @@ function ListingFormInner({
 
       <form
         onSubmit={(event) => event.preventDefault()}
-        className="flex flex-1 flex-col gap-6 pb-4 [&_[data-slot=card]]:overflow-visible"
+        className="workspace-editor flex flex-1 flex-col gap-6 pb-4 [&_[data-slot=card]]:overflow-visible"
       >
-        <ListingBasicsSection />
-        <ListingLocationSection />
-        <ListingPricingSection />
-        <ListingMeasurementsSection />
-        <ListingAmenitiesSection />
-        <MediaUploader />
+        <nav
+          aria-label={ui("Listing sections")}
+          className="workspace-editor-nav flex gap-2 overflow-x-auto pb-2"
+        >
+          {[
+            "Basics",
+            "Location",
+            "Pricing",
+            "Measurements",
+            "Amenities",
+            "Photos",
+          ].map((label, index) => (
+            <a
+              key={label}
+              href={`#listing-section-${index}`}
+              className="border-border bg-background hover:border-primary shrink-0 rounded-full border px-4 py-2.5 text-sm font-medium"
+            >
+              {ui(label)}
+            </a>
+          ))}
+        </nav>
+        <div className="workspace-editor-grid grid min-w-0 gap-6 xl:grid-cols-2">
+          <div id="listing-section-0" className="scroll-mt-28">
+            <ListingBasicsSection />
+          </div>
+          <div id="listing-section-1" className="scroll-mt-28">
+            <ListingLocationSection />
+          </div>
+          <div id="listing-section-2" className="scroll-mt-28">
+            <ListingPricingSection />
+          </div>
+          <div id="listing-section-3" className="scroll-mt-28">
+            <ListingMeasurementsSection />
+          </div>
+          <div id="listing-section-4" className="scroll-mt-28 xl:col-span-2">
+            <ListingAmenitiesSection />
+          </div>
+          <div id="listing-section-5" className="scroll-mt-28 xl:col-span-2">
+            <MediaUploader />
+          </div>
+        </div>
       </form>
 
       <ListingPublishBarConnected
