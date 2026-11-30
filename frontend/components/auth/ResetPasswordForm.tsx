@@ -22,27 +22,33 @@ interface ResetPasswordFormProps {
   token: string;
 }
 
-type TokenStatus = "checking" | "valid" | "invalid" | "expired";
+type TokenStatus = "checking" | "valid" | "invalid" | "expired" | "error";
 
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const router = useRouter();
   const [tokenStatus, setTokenStatus] = useState<TokenStatus>("checking");
   const [formError, setFormError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
 
-    authService.validateResetToken(token).then((result) => {
-      if (cancelled) return;
-      setTokenStatus(
-        result.valid ? "valid" : result.expired ? "expired" : "invalid",
-      );
-    });
+    authService
+      .validateResetToken(token)
+      .then((result) => {
+        if (cancelled) return;
+        setTokenStatus(
+          result.valid ? "valid" : result.expired ? "expired" : "invalid",
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setTokenStatus("error");
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
 
   const {
     register,
@@ -68,6 +74,20 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   if (tokenStatus === "checking") {
     return <Loading />;
   }
+  if (tokenStatus === "error")
+    return (
+      <div role="alert">
+        <p>Could not check this reset link. Please try again.</p>
+        <Button
+          onClick={() => {
+            setTokenStatus("checking");
+            setAttempt((value) => value + 1);
+          }}
+        >
+          Retry
+        </Button>
+      </div>
+    );
 
   if (tokenStatus === "invalid" || tokenStatus === "expired") {
     return <InvalidResetLink reason={tokenStatus} />;
