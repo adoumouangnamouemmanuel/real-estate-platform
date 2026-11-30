@@ -8,6 +8,14 @@ import { NotFoundError } from "../../utils/errors.js";
 import { parsePagination, paginateResult } from "../../utils/pagination.js";
 import type { AuthenticatedRequest } from "../../types/index.js";
 import { getListings } from "../listings/listing.service.js";
+import {
+  getAdminSummary,
+  getAdminListing,
+  getAdminProvider,
+  listAdminListings,
+  listAdminProviders,
+} from "./admin.service.js";
+import { PropertyStatus } from "@prisma/client";
 const router = Router();
 router.use(authenticate, authorize("ADMIN"));
 const paging = z.object({
@@ -15,6 +23,44 @@ const paging = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).optional(),
 });
 const reason = z.string().trim().min(5).max(1000);
+const searchPaging = paging.extend({
+  q: z.string().trim().max(100).optional(),
+});
+router.get("/summary", async (_req, res, next) => {
+  try {
+    sendSuccess(res, await getAdminSummary());
+  } catch (error) {
+    next(error);
+  }
+});
+router.get(
+  "/listings",
+  validate(
+    searchPaging.extend({ status: z.enum(PropertyStatus).optional() }),
+    "query",
+  ),
+  async (_req, res, next) => {
+    try {
+      sendSuccess(res, await listAdminListings(res.locals.query));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+router.get("/listings/:id", async (req, res, next) => {
+  try {
+    sendSuccess(res, await getAdminListing(String(req.params.id)));
+  } catch (error) {
+    next(error);
+  }
+});
+router.get("/developers/:id", async (req, res, next) => {
+  try {
+    sendSuccess(res, await getAdminProvider(String(req.params.id)));
+  } catch (error) {
+    next(error);
+  }
+});
 router.get("/portfolio", validate(paging, "query"), async (req, res, next) => {
   try {
     const owner = (req as AuthenticatedRequest).user.developerId;
@@ -30,27 +76,15 @@ router.get("/portfolio", validate(paging, "query"), async (req, res, next) => {
 });
 router.get(
   "/developers",
-  validate(paging, "query"),
+  validate(
+    searchPaging.extend({
+      status: z.enum(["PENDING", "APPROVED", "SUSPENDED"]).optional(),
+    }),
+    "query",
+  ),
   async (_req, res, next) => {
     try {
-      const { skip, take, page, pageSize } = parsePagination(res.locals.query);
-      const [items, total] = await Promise.all([
-        prisma.propertyDeveloper.findMany({
-          skip,
-          take,
-          orderBy: { createdAt: "desc" },
-          select: {
-            id: true,
-            businessName: true,
-            city: true,
-            approvalStatus: true,
-            isVerified: true,
-            verifiedSince: true,
-          },
-        }),
-        prisma.propertyDeveloper.count(),
-      ]);
-      sendSuccess(res, paginateResult(items, total, page, pageSize));
+      sendSuccess(res, await listAdminProviders(res.locals.query));
     } catch (e) {
       next(e);
     }
@@ -78,8 +112,14 @@ router.patch(
       const result = await prisma.$transaction(async (tx) => {
         const provider = await tx.propertyDeveloper.findUnique({
           where: { id },
+          include: { user: { select: { role: true } } },
         });
-        if (!provider) throw new NotFoundError();
+        if (
+          !provider ||
+          provider.deletedAt ||
+          provider.user.role !== "PROPERTY_DEVELOPER"
+        )
+          throw new NotFoundError();
         const updated = await tx.propertyDeveloper.update({
           where: { id },
           data: {
