@@ -53,6 +53,8 @@ function makeDraft(overrides: Partial<Property> = {}): Property {
     title: "My Listing",
     description: "",
     price: 0,
+    currency: "GHS",
+    feesDescription: "No additional fees",
     listingType: "SALE",
     category: "apartment",
     city: "",
@@ -254,6 +256,11 @@ describe("Property Editor (ListingForm, all flows composed)", () => {
       screen.getByLabelText("Price"),
       String(completeDraft.price),
     );
+    await user.selectOptions(screen.getByLabelText("Currency"), "GHS");
+    await user.type(
+      screen.getByLabelText("Additional fees and payment terms"),
+      "No additional fees",
+    );
     fireEvent.change(screen.getByLabelText("Add photos"), {
       target: { files: [makePhotoFile()] },
     });
@@ -350,4 +357,23 @@ describe("Property Editor (ListingForm, all flows composed)", () => {
     await user.click(screen.getByRole("button", { name: "Leave" }));
     expect(push).toHaveBeenCalledWith("/listings");
   });
+});
+
+vi.mock("@/services/feature.service", async (original) => {
+  const actual = await original<typeof import("@/services/feature.service")>();
+  const { MOCK_FEATURES } = await import("@/services/mocks/features.mock");
+  return {
+    ...actual,
+    featureService: {
+      getFeatures: vi.fn(async (category?: string) =>
+        MOCK_FEATURES.filter(
+          (f) =>
+            !category ||
+            f.propertyCategories.includes(
+              category as import("@/constants/categories").PropertyCategory,
+            ),
+        ),
+      ),
+    },
+  };
 });
