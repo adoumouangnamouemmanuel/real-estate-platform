@@ -12,6 +12,13 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// Keep the database package's default client for seeds and generate the API's
+// existing runtime location explicitly so clean checkouts do not rely on a local cache.
+generator backendClient {
+  provider = "prisma-client-js"
+  output   = "../../backend/node_modules/.prisma/client"
+}
+
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
@@ -33,6 +40,7 @@ enum PropertyCategory {
   HOUSE
   LAND
   COMMERCIAL
+  OFFICE
 }
 
 enum ListingType {
@@ -60,6 +68,9 @@ enum TransactionType {
 }
 
 enum NotificationType {
+  // Retain historical event types; never destroy existing notification meaning.
+  PROPERTY_LIKED
+  PROPERTY_VIEWED_MILESTONE
   APPOINTMENT_REQUESTED
   APPOINTMENT_CONFIRMED
   APPOINTMENT_CANCELLED
@@ -110,6 +121,9 @@ model User {
   role         Role
   createdAt    DateTime @default(now()) @map("created_at")
   fullName     String?  @map("full_name")
+  disabledAt   DateTime? @map("disabled_at")
+  sessionVersion Int @default(0) @map("session_version")
+  passwordResets PasswordReset[]
 
   clientAppointments Appointment[] @relation("AppointmentClient")
   developerProfile   PropertyDeveloper?
@@ -149,6 +163,9 @@ model PropertyDeveloper {
   createdAt             DateTime  @default(now()) @map("created_at")
   updatedAt             DateTime  @updatedAt @map("updated_at")
   deletedAt             DateTime? @map("deleted_at") // soft delete
+  approvalStatus        String @default("APPROVED") @map("approval_status")
+  contactConsent        Boolean @default(false) @map("contact_consent")
+  verifiedBy            String? @map("verified_by")
 
   user          User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   properties    Property[]
@@ -175,8 +192,11 @@ model Property {
   category            PropertyCategory
   listingType         ListingType      @map("listing_type")
   price               Decimal          @db.Decimal(15, 2)
+  currency            String?          @db.VarChar(3)
+  rentPeriod          String?          @map("rent_period")
+  feesDescription     String?          @map("fees_description")
   address             String
-  cityId              String           @map("city_id")
+  cityId              String?          @map("city_id")
   districtId          String?          @map("district_id")
   bedrooms            Int?
   bathrooms           Int?
@@ -194,7 +214,7 @@ model Property {
   deletedAt           DateTime?        @map("deleted_at") // soft delete
 
   developer  PropertyDeveloper  @relation(fields: [propertyDeveloperId], references: [id])
-  cityRef    City               @relation(fields: [cityId], references: [id])
+  cityRef    City?              @relation(fields: [cityId], references: [id])
   district   District?          @relation(fields: [districtId], references: [id])
   features   PropertyFeature[]
   media      PropertyMedia[]
@@ -257,6 +277,7 @@ model Feature {
   featureName String   @unique @map("feature_name")
   category    String?
   iconName    String?  @map("icon_name")
+  propertyCategories String[] @default([]) @map("property_categories")
   createdAt   DateTime @default(now()) @map("created_at")
 
   properties PropertyFeature[]
@@ -357,6 +378,7 @@ model Notification {
   title               String
   message             String
   metadata            Json?
+  isRead              Boolean @default(false) @map("is_read")
   readAt              DateTime?          @map("read_at")
   createdAt           DateTime           @default(now()) @map("created_at")
   status              NotificationStatus @default(UNREAD)
@@ -366,6 +388,7 @@ model Notification {
 
   @@index([propertyDeveloperId], map: "idx_notification_developer")
   @@index([propertyDeveloperId, status], map: "idx_notification_status")
+  @@index([propertyDeveloperId, isRead], map: "idx_notification_read")
   @@map("notification")
 }
 
@@ -422,7 +445,13 @@ model Appointment {
   id                   String            @id @default(cuid())
   propertyId           String            @map("property_id")
   propertyDeveloperId  String            @map("property_developer_id")
-  clientUserId         String            @map("client_user_id")
+  clientUserId         String?           @map("client_user_id")
+  clientEmail          String?           @map("client_email")
+  requestFingerprint   String?           @map("request_fingerprint")
+  requestKey           String?           @unique @map("request_key")
+  managementHash       String?           @unique @map("management_hash")
+  managementExpiresAt  DateTime?         @map("management_expires_at")
+  version              Int @default(0)
   clientName           String            @map("client_name")
   scheduledFor         DateTime          @map("scheduled_for")
   previousScheduledFor DateTime?         @map("previous_scheduled_for")
@@ -430,7 +459,7 @@ model Appointment {
   createdAt            DateTime          @default(now()) @map("created_at")
   updatedAt            DateTime          @updatedAt @map("updated_at")
 
-  client   User              @relation("AppointmentClient", fields: [clientUserId], references: [id])
+  client   User?             @relation("AppointmentClient", fields: [clientUserId], references: [id])
   developer PropertyDeveloper @relation(fields: [propertyDeveloperId], references: [id], onDelete: Cascade)
   property  Property          @relation(fields: [propertyId], references: [id])
   history   AppointmentHistory[]
@@ -475,4 +504,55 @@ model RefreshToken {
   @@index([userId], map: "idx_token_user")
   @@index([tokenHash], map: "idx_token_hash")
   @@map("refresh_token")
+}
+
+model PasswordReset {
+  id String @id @default(cuid())
+  userId String @map("user_id")
+  tokenHash String @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@map("password_reset")
+}
+
+model Upload {
+  id String @id @default(cuid())
+  ownerId String @map("owner_id")
+  storageKey String @unique @map("storage_key")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([ownerId])
+  @@map("upload")
+}
+
+model MailOutbox {
+  id String @id @default(cuid())
+  recipient String
+  subject String
+  body String
+  attempts Int @default(0)
+  availableAt DateTime @default(now()) @map("available_at")
+  deliveredAt DateTime? @map("delivered_at")
+  expiresAt DateTime @map("expires_at")
+  @@index([deliveredAt, availableAt])
+  @@map("mail_outbox")
+}
+
+model AuditEvent {
+  id String @id @default(cuid())
+  actorId String @map("actor_id")
+  action String
+  targetId String @map("target_id")
+  reason String
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([targetId, createdAt])
+  @@map("audit_event")
+}
+
+model RateLimit {
+  key String @id
+  count Int @default(1)
+  expiresAt DateTime @map("expires_at")
+  @@map("rate_limit")
 }
