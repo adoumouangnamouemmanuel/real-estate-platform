@@ -1,3 +1,5 @@
+"use client";
+import { UiText, useUi } from "@/components/common/UiText";
 import { ViewingRequestForm } from "@/components/property/ViewingRequestForm";
 import { ReportIssue } from "@/components/common/ReportIssue";
 import { ArrowLeft, Bath, Bed, Ruler } from "lucide-react";
@@ -18,6 +20,7 @@ import { isFeatureEnabled } from "@/constants/features";
 import { formatPrice } from "@/lib/formatters";
 import { getPrimaryMeasurement } from "@/lib/propertyMeasurements";
 import { formatPropertyLocation } from "@/lib/propertyLocation";
+import { rankSimilarProperties } from "@/lib/similarProperties";
 import type { ScoredProperty } from "@/lib/similarProperties";
 import { buildWhatsAppMessage } from "@/lib/whatsapp";
 import type { PropertyDetail } from "@/types";
@@ -31,6 +34,16 @@ export function PropertyDetailView({
   property,
   relatedProperties,
 }: PropertyDetailViewProps) {
+  const ui = useUi();
+  const displayedRelated =
+    ui.language === "fr"
+      ? rankSimilarProperties(
+          property,
+          relatedProperties,
+          relatedProperties.length,
+          ui.language,
+        )
+      : relatedProperties;
   const measurement = getPrimaryMeasurement(property);
   const hasKeyFacts =
     property.bedrooms !== undefined ||
@@ -44,7 +57,7 @@ export function PropertyDetailView({
         className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mb-2 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm transition-colors outline-none focus-visible:ring-3"
       >
         <ArrowLeft className="size-4" aria-hidden />
-        Back to properties
+        <UiText text={"Back to properties"} />
       </Link>
 
       {/*
@@ -96,13 +109,13 @@ export function PropertyDetailView({
                 20px — smaller than a section heading. Raised to the display
                 face so it reads as a headline figure, not body copy. */}
             <p className="font-display text-3xl leading-none font-semibold tracking-tight">
-              {formatPrice(property.price, property.currency)}
+              {formatPrice(property.price, property.currency, ui.language)}
               {property.listingType === "RENT" && (
                 <span className="text-muted-foreground text-sm font-normal">
                   {" "}
                   {property.rentPeriod
-                    ? `/ ${property.rentPeriod.toLowerCase()}`
-                    : "Rental period not provided"}
+                    ? ui("/ {{period}}", { period: ui(property.rentPeriod) })
+                    : ui("Rental period not provided")}
                 </span>
               )}
             </p>
@@ -112,19 +125,21 @@ export function PropertyDetailView({
                 {property.bedrooms !== undefined && (
                   <span className="flex items-center gap-1.5">
                     <Bed className="size-4" aria-hidden />
-                    {property.bedrooms} Bedrooms
+                    {property.bedrooms}
+                    <UiText text={" Bedrooms"} />
                   </span>
                 )}
                 {property.bathrooms !== undefined && (
                   <span className="flex items-center gap-1.5">
                     <Bath className="size-4" aria-hidden />
-                    {property.bathrooms} Bathrooms
+                    {property.bathrooms}
+                    <UiText text={" Bathrooms"} />
                   </span>
                 )}
                 {measurement && (
                   <span className="flex items-center gap-1.5">
                     <Ruler className="size-4" aria-hidden />
-                    {measurement.label}: {measurement.value} m²
+                    <UiText text={measurement.label} />: {measurement.value} m²
                   </span>
                 )}
               </div>
@@ -141,7 +156,9 @@ export function PropertyDetailView({
           </div>
 
           <div className="flex flex-col gap-3">
-            <h2 className="text-subsection-title">Contact</h2>
+            <h2 className="text-subsection-title">
+              <UiText text={"Contact"} />
+            </h2>
             <DeveloperInfoCard developer={property.developer} />
             <ViewingRequestForm propertyId={property.id} />
             <ReportIssue targetId={property.id} targetType="PROPERTY" />
@@ -160,9 +177,14 @@ export function PropertyDetailView({
 
         <div className="flex flex-col gap-8 lg:col-span-2 lg:row-start-2">
           <MotionReveal as="section" className="flex flex-col gap-2">
-            <h2 className="text-subsection-title">Description</h2>
+            <h2 className="text-subsection-title">
+              <UiText text={"Description"} />
+            </h2>
             {property.feesDescription && (
-              <p>Fees and terms: {property.feesDescription}</p>
+              <p>
+                <UiText text={"Fees and terms: "} />
+                {property.feesDescription}
+              </p>
             )}
             <p className="text-muted-foreground text-sm leading-relaxed">
               {property.description}
@@ -171,13 +193,17 @@ export function PropertyDetailView({
 
           {property.amenities.length > 0 && (
             <MotionReveal as="section" className="flex flex-col gap-2">
-              <h2 className="text-subsection-title">Amenities</h2>
+              <h2 className="text-subsection-title">
+                <UiText text={"Amenities"} />
+              </h2>
               <PropertyAmenities amenities={property.amenities} />
             </MotionReveal>
           )}
 
           <MotionReveal as="section" className="flex flex-col gap-2">
-            <h2 className="text-subsection-title">Location</h2>
+            <h2 className="text-subsection-title">
+              <UiText text={"Location"} />
+            </h2>
             <PropertyLocation property={property} />
           </MotionReveal>
         </div>
@@ -185,12 +211,14 @@ export function PropertyDetailView({
 
       {relatedProperties.length > 0 && (
         <MotionReveal as="section" className="flex flex-col gap-4">
-          <h2 className="text-subsection-title">Similar properties</h2>
+          <h2 className="text-subsection-title">
+            <UiText text={"Similar properties"} />
+          </h2>
           <MotionReveal
             stagger
             className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
           >
-            {relatedProperties.map((item) => (
+            {displayedRelated.map((item) => (
               <MotionRevealItem key={item.id}>
                 <PropertyCard
                   property={item}
