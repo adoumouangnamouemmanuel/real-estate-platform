@@ -7,6 +7,7 @@ import { sendSuccess } from "../../utils/response.js";
 import { NotFoundError } from "../../utils/errors.js";
 import { parsePagination, paginateResult } from "../../utils/pagination.js";
 import type { AuthenticatedRequest } from "../../types/index.js";
+import { getListings } from "../listings/listing.service.js";
 const router = Router();
 router.use(authenticate, authorize("ADMIN"));
 const paging = z.object({
@@ -14,6 +15,19 @@ const paging = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).optional(),
 });
 const reason = z.string().trim().min(5).max(1000);
+router.get("/portfolio", validate(paging, "query"), async (req, res, next) => {
+  try {
+    const owner = (req as AuthenticatedRequest).user.developerId;
+    if (!owner) {
+      const { page, pageSize } = parsePagination(res.locals.query);
+      sendSuccess(res, paginateResult([], 0, page, pageSize));
+      return;
+    }
+    sendSuccess(res, await getListings(owner, res.locals.query));
+  } catch (error) {
+    next(error);
+  }
+});
 router.get(
   "/developers",
   validate(paging, "query"),
