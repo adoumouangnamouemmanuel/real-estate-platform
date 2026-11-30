@@ -598,3 +598,155 @@ html {
     font-size: 0.875rem;
   }
 }
+
+/* Provider workspace: scoped so the public marketplace and admin keep their own shells. */
+.developer-workspace {
+  --workspace-header-h: 5rem;
+  --dashboard-mobile-nav-h: calc(5.5rem + env(safe-area-inset-bottom));
+  background: color-mix(in oklch, var(--muted) 42%, var(--background));
+}
+.developer-workspace .workspace-content {
+  width: 100%;
+  max-width: 1440px;
+  padding-top: 2rem;
+  padding-inline: clamp(1rem, 3vw, 3rem);
+}
+.developer-workspace .text-dashboard-title {
+  font-family: var(--font-sans);
+  font-size: clamp(1.6rem, 2.5vw, 2.25rem);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.developer-workspace .workspace-sidebar > nav {
+  position: sticky;
+  top: var(--workspace-header-h);
+  max-height: calc(100dvh - var(--workspace-header-h));
+  overflow-y: auto;
+  align-self: flex-start;
+}
+.developer-workspace .workspace-section,
+.developer-workspace .workspace-stat {
+  min-width: 0;
+  border-radius: 1.5rem;
+  box-shadow: 0 2px 6px color-mix(in oklch, var(--foreground) 3%, transparent);
+}
+.developer-workspace .workspace-stat {
+  min-width: 0;
+}
+.developer-workspace .workspace-stat [data-slot="card-content"] {
+  flex-wrap: wrap;
+}
+.developer-workspace .workspace-section [data-slot="card-header"],
+.developer-workspace .workspace-section [data-slot="card-content"] {
+  min-width: 0;
+}
+.developer-workspace
+  :is(button, a, input[type="checkbox"], select):not(:disabled):not(
+    [aria-disabled="true"]
+  ) {
+  cursor: pointer;
+}
+.developer-workspace :is(button:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+.developer-workspace [data-slot="button"] {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 12px;
+  white-space: normal;
+}
+.workspace-dialog [data-slot="button"] {
+  min-height: 44px;
+  border-radius: 12px;
+  white-space: normal;
+}
+:is(.developer-workspace, .workspace-dialog)
+  [data-slot="button"].text-destructive {
+  color: color-mix(in oklch, var(--destructive) 70%, var(--foreground));
+}
+.workspace-dialog input {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 1rem;
+}
+.developer-workspace
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    select,
+    textarea
+  ) {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  padding-inline: 14px;
+  font-size: 1rem;
+}
+.developer-workspace textarea {
+  min-height: 140px;
+  padding-block: 12px;
+}
+.developer-workspace .workspace-filters > *,
+.developer-workspace .workspace-editor-grid > * {
+  min-width: 0;
+}
+.developer-workspace .workspace-filters label {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.developer-workspace .workspace-filters > button {
+  align-self: end;
+}
+.developer-workspace table {
+  background: var(--card);
+}
+.developer-workspace th {
+  padding-block: 16px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.developer-workspace td {
+  padding-block: 18px;
+}
+.developer-workspace [data-slot="table-container"] {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.developer-workspace .workspace-listing-card [data-slot="button"] {
+  min-width: 44px;
+}
+.developer-workspace .workspace-editor-nav a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.developer-workspace .workspace-publish-bar > div {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+@media (max-width: 767px) {
+  .developer-workspace .workspace-topbar > div {
+    min-height: 72px;
+  }
+  .developer-workspace .workspace-content {
+    padding-top: 1.5rem;
+  }
+  .developer-workspace .workspace-section [data-slot="card-header"],
+  .developer-workspace .workspace-section [data-slot="card-content"] {
+    padding-inline: 20px;
+  }
+  .developer-workspace .workspace-publish-bar {
+    gap: 8px;
+    padding: 12px;
+  }
+}
+@media (prefers-contrast: more) {
+  .developer-workspace .workspace-sidebar a[aria-current="page"] {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+}

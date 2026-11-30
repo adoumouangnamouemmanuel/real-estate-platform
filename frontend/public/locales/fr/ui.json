@@ -1011,5 +1011,15 @@
   "Properties in {{collection}}": "Biens dans {{collection}}",
   "Commercial spaces": "Locaux commerciaux",
   "Offices for your team": "Des bureaux pour votre équipe",
-  "Enter a valid non-negative price.": "Saisissez un prix valide supérieur ou égal à zéro."
+  "Enter a valid non-negative price.": "Saisissez un prix valide supérieur ou égal à zéro.",
+  "Developer workspace": "Espace prestataire",
+  "View marketplace": "Voir le marché immobilier",
+  "Listing view": "Affichage des annonces",
+  "Photo grid": "Grille de photos",
+  "Table view": "Vue en tableau",
+  "Listing sections": "Sections de l’annonce",
+  "Your portfolio, in perspective. Choose a period to explore viewing activity.": "Votre portefeuille en perspective. Choisissez une période pour explorer l’activité des visites.",
+  "Measurements": "Dimensions",
+  "Loading properties": "Chargement des biens",
+  "Dashboard statistics": "Statistiques du tableau de bord"
 }

@@ -1,6 +1,8 @@
 "use client";
 import { UiText, useUi } from "@/components/common/UiText";
 
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import {
   APPOINTMENT_PAGE_SIZE_OPTIONS,
@@ -29,6 +31,7 @@ export function AppointmentsFilterBar({
   onApply,
 }: AppointmentsFilterBarProps) {
   const ui = useUi();
+  const [showFilters, setShowFilters] = useState(false);
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -40,7 +43,7 @@ export function AppointmentsFilterBar({
     <form
       key={filters.q ?? ""}
       onSubmit={handleSubmit}
-      className="border-border flex flex-wrap items-end gap-3 rounded-lg border p-4"
+      className="workspace-filters border-border bg-card grid grid-cols-1 items-end gap-4 rounded-3xl border p-5 sm:grid-cols-2 xl:grid-cols-4"
     >
       <div className="flex flex-col gap-1">
         <label
@@ -59,115 +62,131 @@ export function AppointmentsFilterBar({
         />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="appointment-filter-status"
-          className="text-muted-foreground text-xs"
-        >
-          <UiText text={"Status"} />
-        </label>
-        <select
-          id="appointment-filter-status"
-          value={filters.status ?? ""}
-          onChange={(event) =>
-            onApply({
-              status: (event.target.value ||
-                undefined) as GetAppointmentsParams["status"],
-            })
-          }
-          className={SELECT_CLASSNAME}
-        >
-          <option value="">
-            <UiText text={"All statuses"} />
-          </option>
-          {APPOINTMENT_STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
+      <div
+        id="appointment-advanced-filters"
+        className={showFilters ? "contents" : "hidden md:contents"}
+      >
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="appointment-filter-status"
+            className="text-muted-foreground text-xs"
+          >
+            <UiText text={"Status"} />
+          </label>
+          <select
+            id="appointment-filter-status"
+            value={filters.status ?? ""}
+            onChange={(event) =>
+              onApply({
+                status: (event.target.value ||
+                  undefined) as GetAppointmentsParams["status"],
+              })
+            }
+            className={SELECT_CLASSNAME}
+          >
+            <option value="">
+              <UiText text={"All statuses"} />
             </option>
-          ))}
-        </select>
-      </div>
+            {APPOINTMENT_STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                <UiText text={option.label} />
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="appointment-filter-timeframe"
-          className="text-muted-foreground text-xs"
-        >
-          <UiText text={"When"} />
-        </label>
-        <select
-          id="appointment-filter-timeframe"
-          value={filters.timeframe ?? ""}
-          onChange={(event) =>
-            onApply({
-              timeframe: (event.target.value ||
-                undefined) as GetAppointmentsParams["timeframe"],
-            })
-          }
-          className={SELECT_CLASSNAME}
-        >
-          <option value="">
-            <UiText text={"Any time"} />
-          </option>
-          {APPOINTMENT_TIMEFRAME_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="appointment-filter-timeframe"
+            className="text-muted-foreground text-xs"
+          >
+            <UiText text={"When"} />
+          </label>
+          <select
+            id="appointment-filter-timeframe"
+            value={filters.timeframe ?? ""}
+            onChange={(event) =>
+              onApply({
+                timeframe: (event.target.value ||
+                  undefined) as GetAppointmentsParams["timeframe"],
+              })
+            }
+            className={SELECT_CLASSNAME}
+          >
+            <option value="">
+              <UiText text={"Any time"} />
             </option>
-          ))}
-        </select>
-      </div>
+            {APPOINTMENT_TIMEFRAME_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                <UiText text={option.label} />
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="appointment-filter-sort"
-          className="text-muted-foreground text-xs"
-        >
-          <UiText text={"Sort by"} />
-        </label>
-        <select
-          id="appointment-filter-sort"
-          value={filters.sort ?? "date_asc"}
-          onChange={(event) =>
-            onApply({
-              sort: event.target.value as GetAppointmentsParams["sort"],
-            })
-          }
-          className={SELECT_CLASSNAME}
-        >
-          {APPOINTMENT_SORT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
-            </option>
-          ))}
-        </select>
-      </div>
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="appointment-filter-sort"
+            className="text-muted-foreground text-xs"
+          >
+            <UiText text={"Sort by"} />
+          </label>
+          <select
+            id="appointment-filter-sort"
+            value={filters.sort ?? "date_asc"}
+            onChange={(event) =>
+              onApply({
+                sort: event.target.value as GetAppointmentsParams["sort"],
+              })
+            }
+            className={SELECT_CLASSNAME}
+          >
+            {APPOINTMENT_SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                <UiText text={option.label} />
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="appointment-filter-page-size"
-          className="text-muted-foreground text-xs"
-        >
-          <UiText text={"Rows per page"} />
-        </label>
-        <select
-          id="appointment-filter-page-size"
-          value={filters.pageSize ?? APPOINTMENT_PAGE_SIZE_OPTIONS[0]}
-          onChange={(event) =>
-            onApply({ pageSize: Number(event.target.value) })
-          }
-          className={SELECT_CLASSNAME}
-        >
-          {APPOINTMENT_PAGE_SIZE_OPTIONS.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="appointment-filter-page-size"
+            className="text-muted-foreground text-xs"
+          >
+            <UiText text={"Rows per page"} />
+          </label>
+          <select
+            id="appointment-filter-page-size"
+            value={filters.pageSize ?? APPOINTMENT_PAGE_SIZE_OPTIONS[0]}
+            onChange={(event) =>
+              onApply({ pageSize: Number(event.target.value) })
+            }
+            className={SELECT_CLASSNAME}
+          >
+            {APPOINTMENT_PAGE_SIZE_OPTIONS.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
-
-      <Button type="submit" size="sm">
-        <UiText text={"Apply"} />
-      </Button>
+      <div className="flex gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="flex-1 md:hidden"
+          aria-expanded={showFilters}
+          aria-controls="appointment-advanced-filters"
+          onClick={() => setShowFilters((value) => !value)}
+        >
+          <UiText text="Filters" />
+        </Button>
+        <Button type="submit" size="sm" className="flex-1">
+          <UiText text="Apply" />
+        </Button>
+      </div>
     </form>
   );
 }

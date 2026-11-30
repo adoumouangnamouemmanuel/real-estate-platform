@@ -49,7 +49,7 @@ export function StatCard({
 
   if (isLoading) {
     return (
-      <Card>
+      <Card className="workspace-stat">
         <CardContent className="flex flex-col gap-2">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-7 w-16" />
@@ -60,13 +60,13 @@ export function StatCard({
   }
 
   return (
-    <Card>
+    <Card className="workspace-stat">
       <CardContent className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-2">
           <span className="text-muted-foreground text-sm font-medium">
             <UiText text={label} />
           </span>
-          <span className="text-2xl font-semibold tracking-tight">
+          <span className="text-3xl font-semibold tracking-tight tabular-nums">
             <AnimatedNumber value={value} format={format} />
           </span>
           {hint && (
@@ -77,7 +77,10 @@ export function StatCard({
         </div>
         <div className="flex flex-col items-end gap-2">
           {Icon && (
-            <Icon className="text-muted-foreground size-5" aria-hidden />
+            <Icon
+              className="bg-primary/8 text-primary size-10 rounded-xl p-2.5"
+              aria-hidden
+            />
           )}
           {trendIsReadable && trend ? (
             <Sparkline

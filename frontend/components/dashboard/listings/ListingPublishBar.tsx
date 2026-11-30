@@ -161,7 +161,7 @@ export function ListingPublishBar({
 }: ListingPublishBarProps) {
   const ui = useUi();
   return (
-    <div className="bg-background/95 border-border bottom-dashboard-mobile-nav sticky z-10 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 backdrop-blur-sm md:bottom-0">
+    <div className="workspace-publish-bar bg-background border-border bottom-dashboard-mobile-nav sticky z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 shadow-sm md:bottom-0">
       <div className="flex items-center gap-3">
         <Button type="button" variant="ghost" size="sm" onClick={onBack}>
           <UiText text={"Back to My Properties"} />

@@ -103,11 +103,14 @@ export function AppointmentFunnelChart({
       ) : (
         <div className="flex flex-col gap-3">
           {funnel.stages.map((stage) => (
-            <div key={stage.status} className="flex items-center gap-3">
-              <span className="text-muted-foreground w-28 shrink-0 text-sm">
+            <div
+              key={stage.status}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:flex"
+            >
+              <span className="text-muted-foreground text-sm sm:w-28 sm:shrink-0">
                 <UiText text={APPOINTMENT_STATUS_LABEL[stage.status]} />
               </span>
-              <div className="bg-muted h-6 flex-1 overflow-hidden rounded-md">
+              <div className="bg-muted col-span-2 row-start-2 h-3 min-w-0 flex-1 overflow-hidden rounded-full sm:h-6">
                 <motion.div
                   aria-hidden
                   className="bg-primary h-full rounded-md"
@@ -116,7 +119,7 @@ export function AppointmentFunnelChart({
                   transition={{ duration: DURATION_SLOW, ease: EASE_CINEMATIC }}
                 />
               </div>
-              <span className="w-8 shrink-0 text-right text-sm tabular-nums">
+              <span className="col-start-2 row-start-1 shrink-0 text-right text-sm tabular-nums sm:w-8">
                 {stage.count}
               </span>
             </div>

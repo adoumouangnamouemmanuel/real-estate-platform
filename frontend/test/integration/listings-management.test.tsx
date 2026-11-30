@@ -65,6 +65,38 @@ describe("My Properties (ListingsView, all flows composed)", () => {
     svc.getListings.mockResolvedValue(paginated());
   });
 
+  it("preserves selection when switching between photo grid and table", async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<ListingsView filters={defaultFilters} />);
+    await screen.findByText("Draft Listing");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("checkbox", { name: "Select Draft Listing" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Table view" }));
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "Select Draft Listing" }),
+    ).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Photo grid" }));
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "Select Draft Listing" }),
+    ).toBeChecked();
+    expect(
+      screen.getAllByRole("checkbox", { name: "Select Draft Listing" }),
+    ).toHaveLength(1);
+    const filtersToggle = screen.getByRole("button", { name: "Filters" });
+    expect(filtersToggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(filtersToggle);
+    expect(filtersToggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("checkbox", { name: "Select Draft Listing" }),
+    ).toBeChecked();
+    await user.click(filtersToggle);
+    expect(filtersToggle).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("renders the portfolio once it resolves", async () => {
     renderWithQueryClient(<ListingsView filters={defaultFilters} />);
 

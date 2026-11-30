@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useUi } from "@/components/common/UiText";
 
 import { cn } from "@/lib/utils";
 
@@ -18,10 +21,14 @@ interface SwipeableStatRowProps {
  * plain SVG instead of a charting dependency.
  */
 export function SwipeableStatRow({ items, className }: SwipeableStatRowProps) {
+  const ui = useUi();
   return (
     <div
+      role="region"
+      aria-label={ui("Dashboard statistics")}
+      tabIndex={0}
       className={cn(
-        "flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1",
+        "focus-visible:ring-ring/50 flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-2xl pb-1 outline-none focus-visible:ring-3",
         "sm:grid sm:snap-none sm:grid-cols-2 sm:overflow-visible sm:pb-0",
         "lg:grid-cols-4",
         className,

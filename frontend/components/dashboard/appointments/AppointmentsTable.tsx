@@ -173,7 +173,11 @@ function RowActions({
             value0: appointment.clientName,
           })}
           disabled={disabled}
-          className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+          className={buttonVariants({
+            variant: "ghost",
+            size: "icon-sm",
+            className: "min-h-11 min-w-11",
+          })}
         >
           <MoreHorizontal />
         </DropdownMenuTrigger>
@@ -243,7 +247,7 @@ function AppointmentCards({
                   data-state={
                     selectedIds.has(appointment.id) ? "selected" : undefined
                   }
-                  className="border-border data-[state=selected]:bg-muted/50 flex gap-3 rounded-lg border p-3"
+                  className="workspace-appointment-card border-border bg-card data-[state=selected]:ring-primary grid grid-cols-[auto_minmax(0,1fr)] gap-4 rounded-3xl border p-5 data-[state=selected]:ring-2"
                 >
                   <Checkbox
                     checked={selectedIds.has(appointment.id)}
@@ -290,7 +294,14 @@ function AppointmentCards({
                     </span>
                   </div>
 
-                  <div className="shrink-0">
+                  <div className="border-border col-span-2 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onViewDetails(appointment)}
+                    >
+                      {ui("View details")}
+                    </Button>
                     <RowActions
                       appointment={appointment}
                       onAction={onAction}

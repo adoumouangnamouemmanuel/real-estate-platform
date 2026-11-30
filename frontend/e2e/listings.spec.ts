@@ -3,7 +3,18 @@ test("a provider sees only their own listings", async ({ page }) => {
   await login(page);
   await page.goto("/listings");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("table")).toBeVisible();
+  const tableView = page.getByRole("button", {
+    name: "Table view",
+    exact: true,
+  });
+  if (await tableView.isVisible()) {
+    await tableView.click();
+    await expect(page.getByRole("table")).toBeVisible();
+  } else {
+    await expect(
+      page.getByRole("checkbox", { name: "Select all listings on this page" }),
+    ).toBeVisible();
+  }
   await expect(
     page.locator('[role="alert"]:not(#__next-route-announcer__)'),
   ).toHaveCount(0);

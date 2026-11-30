@@ -48,7 +48,7 @@ export function DeleteListingDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="workspace-dialog">
         <DialogHeader>
           <DialogTitle>
             <UiText text={"Delete listing"} />

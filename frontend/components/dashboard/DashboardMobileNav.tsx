@@ -57,7 +57,7 @@ export function DashboardMobileNav() {
   return (
     <nav
       aria-label={ui("Dashboard")}
-      className="border-border bg-background min-h-dashboard-mobile-nav fixed inset-x-0 bottom-0 z-40 flex border-t md:hidden"
+      className="workspace-mobile-nav border-border bg-background min-h-dashboard-mobile-nav fixed inset-x-0 bottom-0 z-40 flex items-start border-t px-2 pt-2 pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {primaryItems.map((item) => {
         const Icon = item.icon;
@@ -69,7 +69,7 @@ export function DashboardMobileNav() {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.68rem] font-medium",
+              "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-start gap-1 rounded-xl px-1 py-2 text-center text-[0.68rem] font-medium",
               active ? "text-primary" : "text-muted-foreground",
             )}
           >
@@ -82,7 +82,7 @@ export function DashboardMobileNav() {
       <Drawer open={moreOpen} onOpenChange={setMoreOpen}>
         <DrawerTrigger
           className={cn(
-            "flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.68rem] font-medium",
+            "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-start gap-1 rounded-xl px-1 py-2 text-center text-[0.68rem] font-medium",
             moreIsActive ? "text-primary" : "text-muted-foreground",
           )}
         >

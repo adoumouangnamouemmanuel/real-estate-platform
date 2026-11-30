@@ -36,12 +36,12 @@ export function DashboardSection({
   contentClassName,
 }: DashboardSectionProps) {
   return (
-    <Card className={cn("h-full", className)}>
-      <CardHeader className="flex-row items-start justify-between gap-3">
+    <Card className={cn("workspace-section h-full", className)}>
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
           {Icon && (
             <Icon
-              className="text-muted-foreground mt-0.5 size-4.5 shrink-0"
+              className="bg-primary/8 text-primary size-10 shrink-0 rounded-xl p-2.5"
               aria-hidden
             />
           )}

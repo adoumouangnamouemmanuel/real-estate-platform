@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { LayoutGrid, List } from "lucide-react";
+import { useUi } from "@/components/common/UiText";
+import { Button } from "@/components/ui/button";
 
 import { FilterChips } from "@/components/common/FilterChips";
 import { Pagination } from "@/components/common/Pagination";
@@ -35,6 +38,8 @@ interface ListingsViewProps {
  * delete paths.
  */
 export function ListingsView({ filters }: ListingsViewProps) {
+  const ui = useUi();
+  const [view, setView] = useState<"grid" | "table">("grid");
   const { data, isLoading, isError, error } = useListings(filters);
   const updateParams = useFilterNavigation<GetListingsParams>();
 
@@ -148,7 +153,30 @@ export function ListingsView({ filters }: ListingsViewProps) {
         isPending={bulkUpdateStatus.isPending || bulkDelete.isPending}
       />
 
+      <div
+        role="group"
+        aria-label={ui("Listing view")}
+        className="hidden items-center justify-end gap-1 md:flex"
+      >
+        <Button
+          variant={view === "grid" ? "secondary" : "ghost"}
+          aria-pressed={view === "grid"}
+          onClick={() => setView("grid")}
+        >
+          <LayoutGrid aria-hidden />
+          {ui("Photo grid")}
+        </Button>
+        <Button
+          variant={view === "table" ? "secondary" : "ghost"}
+          aria-pressed={view === "table"}
+          onClick={() => setView("table")}
+        >
+          <List aria-hidden />
+          {ui("Table view")}
+        </Button>
+      </div>
       <ListingsTable
+        view={view}
         listings={data?.items ?? []}
         isLoading={isLoading}
         isError={isError}

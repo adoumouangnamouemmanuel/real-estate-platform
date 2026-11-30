@@ -30,19 +30,32 @@ test("a complete listing publishes from the actual editor with a decoded upload 
   await expect(
     page.getByRole("button", { name: "Retry", exact: true }),
   ).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBe(true);
   await page
     .getByRole("button", { name: /publish/i })
     .first()
     .click();
   await expect(page).toHaveURL(/\/listings$/);
-  await expect(page.getByRole("row").filter({ hasText: title })).toContainText(
-    "Active",
+  const tableView = page.getByRole("button", {
+    name: "Table view",
+    exact: true,
+  });
+  const mobile = (page.viewportSize()?.width ?? 1280) < 768;
+  if (!mobile) await tableView.click();
+  const listing = page
+    .locator("main")
+    .getByRole(mobile ? "listitem" : "row")
+    .filter({ hasText: title });
+  await expect(listing).toContainText("Active");
+  await expect(listing.locator("img").first()).toHaveJSProperty(
+    "naturalWidth",
+    8,
   );
-  await expect(
-    page.getByRole("row").filter({ hasText: title }).locator("img").first(),
-  ).toHaveJSProperty("naturalWidth", 8);
   await page.reload();
-  await expect(page.getByRole("row").filter({ hasText: title })).toContainText(
-    "Active",
-  );
+  if (!mobile) await tableView.click();
+  await expect(listing).toContainText("Active");
 });

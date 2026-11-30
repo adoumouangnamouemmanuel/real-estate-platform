@@ -39,7 +39,7 @@ export function DashboardWelcome() {
   return (
     <section
       aria-labelledby="dashboard-welcome-heading"
-      className="flex flex-col gap-1"
+      className="workspace-welcome border-border bg-card flex flex-col gap-3 rounded-3xl border p-6 sm:p-8"
     >
       <p className="text-muted-foreground text-sm">
         {formatFullDate(now, ui.language)}

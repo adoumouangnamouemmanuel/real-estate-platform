@@ -41,13 +41,12 @@ export function AnalyticsView({ period }: AnalyticsViewProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <ActionNeededList
-        items={data?.actionNeeded ?? []}
-        isLoading={isLoading}
-        emptyDescription="You're caught up on appointments and drafts."
-      />
-
-      <div className="flex justify-end">
+      <div className="workspace-analytics-toolbar border-border bg-card flex flex-wrap items-center justify-between gap-4 rounded-3xl border p-5">
+        <p className="text-muted-foreground max-w-prose text-sm">
+          {ui(
+            "Your portfolio, in perspective. Choose a period to explore viewing activity.",
+          )}
+        </p>
         <AnalyticsPeriodSelector
           period={period}
           onChange={(next) => updateParams({ period: next })}
@@ -68,6 +67,11 @@ export function AnalyticsView({ period }: AnalyticsViewProps) {
           isLoading={isLoading}
         />
       </MotionReveal>
+      <ActionNeededList
+        items={data?.actionNeeded ?? []}
+        isLoading={isLoading}
+        emptyDescription="You're caught up on appointments and drafts."
+      />
     </div>
   );
 }

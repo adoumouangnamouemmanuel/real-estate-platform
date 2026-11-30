@@ -1,6 +1,8 @@
 "use client";
 import { UiText, useUi } from "@/components/common/UiText";
 
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { PROPERTY_CATEGORIES } from "@/constants/categories";
 import {
@@ -31,6 +33,7 @@ export function ListingsFilterBar({
   onApply,
 }: ListingsFilterBarProps) {
   const ui = useUi();
+  const [showFilters, setShowFilters] = useState(false);
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -42,7 +45,7 @@ export function ListingsFilterBar({
     <form
       key={filters.q ?? ""}
       onSubmit={handleSubmit}
-      className="border-border flex flex-wrap items-end gap-3 rounded-lg border p-4"
+      className="workspace-filters border-border bg-card grid grid-cols-1 items-end gap-4 rounded-3xl border p-5 sm:grid-cols-2 xl:grid-cols-4"
     >
       <div className="flex flex-col gap-1">
         <label
@@ -61,145 +64,161 @@ export function ListingsFilterBar({
         />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="listing-filter-status"
-          className="text-muted-foreground text-xs"
-        >
-          <UiText text={"Status"} />
-        </label>
-        <select
-          id="listing-filter-status"
-          value={filters.status ?? ""}
-          onChange={(event) =>
-            onApply({
-              status: (event.target.value ||
-                undefined) as GetListingsParams["status"],
-            })
-          }
-          className={SELECT_CLASSNAME}
-        >
-          <option value="">
-            <UiText text={"All statuses"} />
-          </option>
-          {LISTING_STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
+      <div
+        id="listing-advanced-filters"
+        className={showFilters ? "contents" : "hidden md:contents"}
+      >
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="listing-filter-status"
+            className="text-muted-foreground text-xs"
+          >
+            <UiText text={"Status"} />
+          </label>
+          <select
+            id="listing-filter-status"
+            value={filters.status ?? ""}
+            onChange={(event) =>
+              onApply({
+                status: (event.target.value ||
+                  undefined) as GetListingsParams["status"],
+              })
+            }
+            className={SELECT_CLASSNAME}
+          >
+            <option value="">
+              <UiText text={"All statuses"} />
             </option>
-          ))}
-        </select>
-      </div>
+            {LISTING_STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                <UiText text={option.label} />
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="listing-filter-category"
-          className="text-muted-foreground text-xs"
-        >
-          <UiText text={"Category"} />
-        </label>
-        <select
-          id="listing-filter-category"
-          value={filters.category ?? ""}
-          onChange={(event) =>
-            onApply({
-              category: (event.target.value ||
-                undefined) as GetListingsParams["category"],
-            })
-          }
-          className={SELECT_CLASSNAME}
-        >
-          <option value="">
-            <UiText text={"All categories"} />
-          </option>
-          {PROPERTY_CATEGORIES.map((category) => (
-            <option key={category.value} value={category.value}>
-              <UiText text={category.label} />
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="listing-filter-category"
+            className="text-muted-foreground text-xs"
+          >
+            <UiText text={"Category"} />
+          </label>
+          <select
+            id="listing-filter-category"
+            value={filters.category ?? ""}
+            onChange={(event) =>
+              onApply({
+                category: (event.target.value ||
+                  undefined) as GetListingsParams["category"],
+              })
+            }
+            className={SELECT_CLASSNAME}
+          >
+            <option value="">
+              <UiText text={"All categories"} />
             </option>
-          ))}
-        </select>
-      </div>
+            {PROPERTY_CATEGORIES.map((category) => (
+              <option key={category.value} value={category.value}>
+                <UiText text={category.label} />
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="listing-filter-type"
-          className="text-muted-foreground text-xs"
-        >
-          <UiText text={"Listing type"} />
-        </label>
-        <select
-          id="listing-filter-type"
-          value={filters.listingType ?? ""}
-          onChange={(event) =>
-            onApply({
-              listingType: (event.target.value || undefined) as
-                ListingType | undefined,
-            })
-          }
-          className={SELECT_CLASSNAME}
-        >
-          <option value="">
-            <UiText text={"Sale & Rent"} />
-          </option>
-          <option value="SALE">
-            <UiText text={"For Sale"} />
-          </option>
-          <option value="RENT">
-            <UiText text={"For Rent"} />
-          </option>
-        </select>
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="listing-filter-sort"
-          className="text-muted-foreground text-xs"
-        >
-          <UiText text={"Sort by"} />
-        </label>
-        <select
-          id="listing-filter-sort"
-          value={filters.sort ?? "updated_desc"}
-          onChange={(event) =>
-            onApply({
-              sort: event.target.value as GetListingsParams["sort"],
-            })
-          }
-          className={SELECT_CLASSNAME}
-        >
-          {LISTING_SORT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="listing-filter-type"
+            className="text-muted-foreground text-xs"
+          >
+            <UiText text={"Listing type"} />
+          </label>
+          <select
+            id="listing-filter-type"
+            value={filters.listingType ?? ""}
+            onChange={(event) =>
+              onApply({
+                listingType: (event.target.value || undefined) as
+                  ListingType | undefined,
+              })
+            }
+            className={SELECT_CLASSNAME}
+          >
+            <option value="">
+              <UiText text={"Sale & Rent"} />
             </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="listing-filter-page-size"
-          className="text-muted-foreground text-xs"
-        >
-          <UiText text={"Rows per page"} />
-        </label>
-        <select
-          id="listing-filter-page-size"
-          value={filters.pageSize ?? LISTING_PAGE_SIZE_OPTIONS[0]}
-          onChange={(event) =>
-            onApply({ pageSize: Number(event.target.value) })
-          }
-          className={SELECT_CLASSNAME}
-        >
-          {LISTING_PAGE_SIZE_OPTIONS.map((size) => (
-            <option key={size} value={size}>
-              {size}
+            <option value="SALE">
+              <UiText text={"For Sale"} />
             </option>
-          ))}
-        </select>
-      </div>
+            <option value="RENT">
+              <UiText text={"For Rent"} />
+            </option>
+          </select>
+        </div>
 
-      <Button type="submit" size="sm">
-        <UiText text={"Apply"} />
-      </Button>
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="listing-filter-sort"
+            className="text-muted-foreground text-xs"
+          >
+            <UiText text={"Sort by"} />
+          </label>
+          <select
+            id="listing-filter-sort"
+            value={filters.sort ?? "updated_desc"}
+            onChange={(event) =>
+              onApply({
+                sort: event.target.value as GetListingsParams["sort"],
+              })
+            }
+            className={SELECT_CLASSNAME}
+          >
+            {LISTING_SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                <UiText text={option.label} />
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="listing-filter-page-size"
+            className="text-muted-foreground text-xs"
+          >
+            <UiText text={"Rows per page"} />
+          </label>
+          <select
+            id="listing-filter-page-size"
+            value={filters.pageSize ?? LISTING_PAGE_SIZE_OPTIONS[0]}
+            onChange={(event) =>
+              onApply({ pageSize: Number(event.target.value) })
+            }
+            className={SELECT_CLASSNAME}
+          >
+            {LISTING_PAGE_SIZE_OPTIONS.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="flex-1 md:hidden"
+          aria-expanded={showFilters}
+          aria-controls="listing-advanced-filters"
+          onClick={() => setShowFilters((value) => !value)}
+        >
+          <UiText text="Filters" />
+        </Button>
+        <Button type="submit" size="sm" className="flex-1">
+          <UiText text="Apply" />
+        </Button>
+      </div>
     </form>
   );
 }
