@@ -115,11 +115,15 @@ test("a provider registers pending and an administrator records approval", async
   await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("menuitem", { name: "Log out" }).click();
   await login(page, "admin@example.test");
+  await page.getByRole("button", { name: "Providers", exact: true }).click();
   const row = page.getByRole("article").filter({ hasText: business });
-  await expect(row).toContainText("PENDING");
+  await expect(row).toContainText("Pending review");
+  await row.getByRole("button", { name: "Approve", exact: true }).click();
   await page
-    .getByLabel(/reason/i)
+    .getByLabel("Decision reason")
     .fill("Reviewed synthetic provider application");
-  await row.getByRole("button", { name: "APPROVED", exact: true }).click();
-  await expect(row).toContainText("APPROVED");
+  await page
+    .getByRole("button", { name: "Confirm decision", exact: true })
+    .click();
+  await expect(row).toContainText("Approved");
 });
