@@ -5,6 +5,7 @@ import { PropertyCard } from "@/components/property/PropertyCard";
 import { PropertyCardSkeleton } from "@/components/property/PropertyCardSkeleton";
 import { getErrorMessage } from "@/lib/errors";
 import type { Property } from "@/types";
+import { Button } from "@/components/ui/button";
 
 interface PropertyGridProps {
   properties: Property[];
@@ -13,6 +14,7 @@ interface PropertyGridProps {
   error?: unknown;
   skeletonCount?: number;
   emptyDescription?: string;
+  onRetry?: () => void;
 }
 
 const GRID_CLASSNAME = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4";
@@ -23,6 +25,7 @@ export function PropertyGrid({
   isLoading,
   isError,
   error,
+  onRetry,
   skeletonCount = 8,
   emptyDescription = "Try adjusting your search or check back later.",
 }: PropertyGridProps) {
@@ -31,6 +34,7 @@ export function PropertyGrid({
       <ErrorState
         title="Couldn't load properties"
         description={getErrorMessage(error)}
+        action={onRetry && <Button onClick={onRetry}>Retry</Button>}
       />
     );
   }
