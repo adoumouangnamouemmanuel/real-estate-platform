@@ -7,6 +7,7 @@ const rawSession = z.object({
     email: z.string(),
     role: z.enum(["USER", "PROPERTY_DEVELOPER", "DEVELOPER", "ADMIN"]),
     developerId: z.string().optional(),
+    avatarUrl: z.string().optional(),
   }),
 });
 export function parseAuthSession(value: unknown) {
