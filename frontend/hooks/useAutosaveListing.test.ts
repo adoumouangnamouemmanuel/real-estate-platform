@@ -40,6 +40,40 @@ function useHarness(
 }
 
 describe("useAutosaveListing", () => {
+  it("keeps edits made during an in-flight save dirty and saves them next", async () => {
+    let resolveSave!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      resolveSave = resolve;
+    });
+    const onSave = vi
+      .fn()
+      .mockReturnValueOnce(pending)
+      .mockResolvedValue(undefined);
+    const { result } = renderHook(() => useHarness(onSave));
+    act(() =>
+      result.current.form.setValue("title", "First snapshot", {
+        shouldDirty: true,
+      }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    act(() =>
+      result.current.form.setValue("title", "Newer edit", {
+        shouldDirty: true,
+      }),
+    );
+    await act(async () => {
+      resolveSave();
+      await pending;
+    });
+    expect(result.current.form.getValues("title")).toBe("Newer edit");
+    expect(result.current.form.getFieldState("title").isDirty).toBe(true);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(onSave).toHaveBeenLastCalledWith({ title: "Newer edit" });
+  });
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
