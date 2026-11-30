@@ -182,6 +182,7 @@ export function createApp(
           select: {
             id: true,
             name: true,
+            countryCode: true,
             districts: {
               where: { isActive: true },
               select: { id: true, name: true },
