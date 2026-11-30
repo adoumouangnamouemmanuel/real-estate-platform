@@ -22,6 +22,18 @@ const schema = z
     PUBLIC_WEB_URL: z.url().default("http://localhost:3000"),
     PUBLIC_API_URL: z.url().default("http://localhost:4000"),
     UPLOAD_DIR: z.string().default("uploads"),
+    STORAGE_DRIVER: z.enum(["local", "supabase"]).default("local"),
+    SUPABASE_URL: z.url().optional(),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional(),
+    SUPABASE_STORAGE_BUCKET: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9_-]{0,62}$/)
+      .default("uploads"),
+    MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(10).default(10),
+    MAIL_ENABLED: z.enum(["true", "false"]).default("true"),
+    MAIL_RETRY_SCHEDULER: z.enum(["none", "external"]).default("none"),
+    CRON_SECRET: z.string().min(32).optional(),
+    API_PROXY_SECRET: z.string().min(32).optional(),
     TRUSTED_PROXY_IP: z
       .string()
       .refine(
@@ -60,10 +72,45 @@ const schema = z
             message: "HTTPS required in production",
           });
       }
-      if (!env.SMTP_HOST || !env.MAIL_ENCRYPTION_KEY)
+      if (
+        env.MAIL_ENABLED === "true" &&
+        (!env.SMTP_HOST || !env.MAIL_ENCRYPTION_KEY)
+      )
         context.addIssue({
           code: "custom",
           message: "Production requires SMTP and mail encryption configuration",
+        });
+      if (
+        env.STORAGE_DRIVER === "supabase" &&
+        (!env.SUPABASE_URL?.startsWith("https://") ||
+          !env.SUPABASE_SERVICE_ROLE_KEY)
+      )
+        context.addIssue({
+          code: "custom",
+          message:
+            "Supabase storage requires HTTPS URL and a server-only service key",
+        });
+      if (
+        process.env.VERCEL === "1" &&
+        (env.STORAGE_DRIVER !== "supabase" ||
+          env.MAX_UPLOAD_MB > 3 ||
+          !env.CRON_SECRET ||
+          !env.API_PROXY_SECRET)
+      )
+        context.addIssue({
+          code: "custom",
+          message:
+            "Vercel requires durable storage, uploads at most 3 MB, and maintenance/proxy secrets",
+        });
+      if (
+        process.env.VERCEL === "1" &&
+        env.MAIL_ENABLED === "true" &&
+        env.MAIL_RETRY_SCHEDULER !== "external"
+      )
+        context.addIssue({
+          code: "custom",
+          message:
+            "Vercel email delivery requires a frequent external retry scheduler",
         });
     }
   });
