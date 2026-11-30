@@ -17,6 +17,7 @@ export interface JwtPayload {
   userId: string;
   role: "USER" | "PROPERTY_DEVELOPER" | "ADMIN";
   developerId?: string;
+  version?: number;
   iat: number;
   exp: number;
 }
