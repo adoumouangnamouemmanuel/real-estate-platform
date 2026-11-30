@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
@@ -87,16 +87,45 @@ jobs:
     needs: detect-workspaces
     if: needs.detect-workspaces.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: lumavok_test
+          POSTGRES_PASSWORD: synthetic-ci-password
+          POSTGRES_DB: lumavok_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lumavok_test -d lumavok_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        ports:
+          - 15433:1025
+          - 15434:8025
+    env:
+      TEST_DATABASE_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
+      DATABASE_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
+      DIRECT_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         working-directory: frontend
         run: npm ci
+      - name: Install API and database dependencies
+        run: npm ci --prefix backend && npm ci --prefix database/full-database-design
+      - name: Generate Prisma clients
+        working-directory: backend
+        run: npm run db:generate
       # Chromium only, on every PR, for fast feedback. The full cross-browser +
       # responsive matrix (playwright.config.ts) is intended for local/nightly runs.
       - name: Install Playwright Chromium
@@ -117,24 +146,70 @@ jobs:
     needs: detect-workspaces
     if: needs.detect-workspaces.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: lumavok_test
+          POSTGRES_PASSWORD: synthetic-ci-password
+          POSTGRES_DB: lumavok_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lumavok_test -d lumavok_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        ports:
+          - 15433:1025
+          - 15434:8025
+    env:
+      TEST_DATABASE_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
+      DATABASE_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
+      DIRECT_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Install dependencies
         working-directory: backend
         run: npm ci
-      - name: Lint
+      - name: Install database workspace dependencies
+        working-directory: database/full-database-design
+        run: npm ci
+      - name: Validate schema
         working-directory: backend
-        run: |
-          if node -e "const pkg = require('./package.json'); process.exit(pkg.scripts && pkg.scripts.lint ? 0 : 1)"; then npm run lint; else echo "No lint script found; skipping."; fi
-      - name: Test
+        run: npm run db:validate
+      - name: Generate backend Prisma client
         working-directory: backend
-        run: |
-          if node -e "const pkg = require('./package.json'); process.exit(pkg.scripts && pkg.scripts.test ? 0 : 1)"; then npm run test; else echo "No test script found; skipping."; fi
+        run: npm run db:generate
+      - name: Type check application and tests
+        working-directory: backend
+        run: npm run typecheck && npm run typecheck:tests
+      - name: Test database safety guards
+        working-directory: backend
+        run: npm test
+      - name: Real API and PostgreSQL integration baseline
+        working-directory: backend
+        run: npm run test:integration
+      - name: Verify isolated backup restore
+        working-directory: backend
+        env:
+          TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: npm run test:restore
+      - name: Build
+        working-directory: backend
+        run: npm run build
+      - name: Check migration parity
+        if: ${{ !cancelled() }}
+        working-directory: backend
+        run: npm run test:migrations
 
   root-check:
     needs: detect-workspaces
@@ -144,7 +219,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - name: Install root dependencies
         run: npm ci
