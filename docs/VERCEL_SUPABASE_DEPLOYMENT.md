@@ -4,7 +4,7 @@ Lumavok is the company. This is the production target-specific runbook for `appa
 
 ## Release state and boundaries
 
-The supplied web and API endpoints returned HTTP 500 during the initial inspection on 30 November 2026. Code/configuration preparation is separate from deployment: no push or live Vercel release is implied by this document. See the production reconciliation report for the actual database operations and verification results.
+The supplied web and API endpoints returned HTTP 500 during initial inspection on 30 November 2026. Both projects have since been configured, deployed and promoted through the authenticated Vercel CLI. Public API health/readiness, the web-host proxy, administrator sign-in/portfolio, refresh rotation, logout and mobile login checks passed. See the [production reconciliation report](PRODUCTION_RECONCILIATION_REPORT.md) for deployment identifiers and remaining acceptance work. Commits remain local; no Git push was performed.
 
 The selected account model is one administrator using `emmanuel.ouangnamou@gmail.com`, owning the preserved listings through a private pending ownership profile. ADMIN does not inherit provider permissions. The administrator console exposes owned records for inspection. Provider publication/editing remains a separate permission boundary. Existing currencies, rental periods, contacts, verification claims and fees must be reviewed; missing values are not invented to make listings public.
 
@@ -22,7 +22,11 @@ The additional Data API boundary migration enables RLS and revokes direct anon/a
 
 Use Node 24 for both projects. Set Root Directory to `backend` and `frontend` respectively. Enable inclusion of source files outside the backend root because Prisma schema/migrations and database workspace dependencies live in `database/full-database-design`.
 
-The backend uses the Express export in `backend/index.ts`, not the persistent listener/interval entry in `src/server.ts`. `backend/vercel.json` runs `npm run vercel-build`, pins the region near the Ireland database, bounds function duration, and schedules daily protected maintenance. Do not run production migrations as a build step: a preview build must never mutate production.
+The backend uses the Express export in `backend/index.mjs`, which imports the checked build output in `dist/app.js`; the persistent listener/interval entry remains `src/server.ts`. Vercel's second TypeScript compiler rejected Helmet's dual-module declarations even though the normal TypeScript build passed. Serving the compiled ESM output avoids that conflicting compilation without skipping application type checking. `npm run typecheck` builds the API and checks the JavaScript entry against its generated declarations.
+
+Both Vercel configurations explicitly use `npm ci --include=dev`: TypeScript and other build tools must be installed even with NODE_ENV=production. `backend/vercel.json` runs `npm run vercel-build`, pins the region near the Ireland database, bounds function duration, and schedules daily protected maintenance. Do not run production migrations as a build step: a preview build must never mutate production.
+
+Keep the root `.vercelignore` in place. The native CLI dry run included Git-ignored environment files and local backups until explicit Vercel exclusions were added. Before any CLI upload, run a non-uploading dry run from the repository root with the intended project ID and inspect every source path. The two release manifests were verified to exclude credentials, private backups and local tooling while retaining the shared Prisma schema. A Git ignore rule alone was insufficient in this CLI workflow.
 
 ### Backend production environment
 
@@ -73,7 +77,7 @@ These additions have no dedicated HTTP rate limiter. Portfolio access requires a
 
 The existing public `uploads` bucket was empty at inspection; eight legacy photo references pointed to Cloudinary. All eight saved Cloudinary URLs returned HTTP 404 on 30 November 2026. Recover originals/backups or provide replacement photos; preserving references does not migrate or recover their contents. New uploads are decoded, bounded and converted to WebP on the backend, then stored in Supabase with owner metadata. Public read URLs are used for property photographs; private identity/verification documents do not belong in this bucket.
 
-Configure the bucket through Supabase Storage settings with a 3 MB file limit and `image/webp` MIME restriction. Anonymous writes must remain denied. The backend uses its server key; database credentials are not storage API credentials. Do not modify `storage.objects` directly to create/delete files.
+The bucket was configured and verified through the Storage API on 30 November 2026 with a 3 MB file limit and `image/webp` MIME restriction. A subsequent synthetic upload/read/checksum/delete passed. Retain these settings and deny anonymous writes. The backend uses its server key; database credentials are not storage API credentials. Do not modify `storage.objects` directly to create/delete files.
 
 The 3 MB app limit leaves headroom below Vercel Hobby's default 4.5 MB request limit. Larger uploads require a separately designed direct signed-upload/validation workflow; the prior 10 MB local limit is not promised on this hosting target.
 
