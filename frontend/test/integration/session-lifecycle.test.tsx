@@ -1,3 +1,4 @@
+import axios, { AxiosError, AxiosHeaders } from "axios";
 import i18n from "@/lib/i18n";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { NavbarAuthSection } from "@/components/layout/NavbarAuthSection";
 import { useAuthBootstrap } from "@/hooks/useAuthBootstrap";
-import { authService } from "@/services";
 import { useAuthStore } from "@/store/authStore";
 
 const replace = vi.fn();
@@ -14,12 +14,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace }),
 }));
 
-vi.mock("@/services", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/services")>();
-  return { ...actual, authService: { refresh: vi.fn() } };
-});
-
-const refresh = vi.mocked(authService.refresh);
+const refresh = vi.spyOn(axios, "post");
 
 /** Mirrors app/providers.tsx calling useAuthBootstrap once at the app root. */
 function AppRoot({ children }: { children: React.ReactNode }) {
@@ -37,18 +32,24 @@ describe("Session lifecycle (real store + real hooks, no mocked selectors)", () 
       accessToken: null,
       isAuthenticated: false,
       isBootstrapping: true,
+      bootstrapError: false,
+      authRevision: 0,
     });
   });
 
   it("restores a session end-to-end: bootstrap resolves, Navbar updates, protected content renders", async () => {
     refresh.mockResolvedValue({
-      user: {
-        id: "u1",
-        fullName: "Ama Boateng",
-        email: "demo@byte.africa",
-        role: "DEVELOPER",
+      data: {
+        data: {
+          user: {
+            id: "u1",
+            fullName: "Ama Boateng",
+            email: "demo@byte.africa",
+            role: "DEVELOPER",
+          },
+          accessToken: "restored-token",
+        },
       },
-      accessToken: "restored-token",
     });
 
     render(
@@ -74,7 +75,21 @@ describe("Session lifecycle (real store + real hooks, no mocked selectors)", () 
   });
 
   it("leaves the user anonymous when the refresh cookie is invalid/absent — no crash, no infinite spinner", async () => {
-    refresh.mockRejectedValue(new Error("No refresh cookie"));
+    refresh.mockRejectedValue(
+      new AxiosError(
+        "No refresh cookie",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 401,
+          statusText: "Unauthorized",
+          data: {},
+          headers: new AxiosHeaders(),
+          config: { headers: new AxiosHeaders() },
+        },
+      ),
+    );
 
     render(
       <AppRoot>
@@ -92,13 +107,17 @@ describe("Session lifecycle (real store + real hooks, no mocked selectors)", () 
 
   it("clears the session on logout after a successful restore", async () => {
     refresh.mockResolvedValue({
-      user: {
-        id: "u1",
-        fullName: "Ama Boateng",
-        email: "demo@byte.africa",
-        role: "USER",
+      data: {
+        data: {
+          user: {
+            id: "u1",
+            fullName: "Ama Boateng",
+            email: "demo@byte.africa",
+            role: "USER",
+          },
+          accessToken: "restored-token",
+        },
       },
-      accessToken: "restored-token",
     });
 
     render(
