@@ -1,3 +1,5 @@
+import { getServerUi } from "@/lib/server-locale";
+import { UiText } from "@/components/common/UiText";
 import {
   ArrowRight,
   BadgeCheck,
@@ -65,6 +67,7 @@ const RAIL =
 const RAIL_ITEM = "min-w-[78%] snap-start sm:min-w-0";
 
 export default async function Home() {
+  const ui = await getServerUi();
   // One fetch, one pool. Previously this made two requests and each section
   // sliced the results independently, so the same property could headline three
   // different sections — 15 card slots rendered only 10 distinct properties.
@@ -128,10 +131,14 @@ export default async function Home() {
             as="h1"
             className="font-display max-w-2xl text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl"
           >
-            Find your next home across African markets.
+            <UiText text={"Find your next home across African markets."} />
           </MotionRevealItem>
           <MotionRevealItem as="p" className="max-w-xl text-white/85">
-            Browse real listings from real developers — no account required.
+            <UiText
+              text={
+                "Browse real listings from real developers — no account required."
+              }
+            />
           </MotionRevealItem>
           <MotionRevealItem className="flex w-full max-w-xl justify-center">
             <SearchBar variant="glass" />
@@ -156,7 +163,7 @@ export default async function Home() {
                 "gap-2 bg-white text-neutral-900 hover:bg-white/90 focus-visible:ring-white/50",
               )}
             >
-              Browse properties
+              <UiText text={"Browse properties"} />
               <ArrowRight className="size-4" aria-hidden />
             </Link>
           </MotionRevealItem>
@@ -164,7 +171,9 @@ export default async function Home() {
       </section>
 
       <section className="container-page page-section flex flex-col gap-6">
-        <h2 className="text-section-title">Explore by category</h2>
+        <h2 className="text-section-title">
+          <UiText text={"Explore by category"} />
+        </h2>
         <MotionReveal
           stagger
           className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
@@ -213,12 +222,14 @@ export default async function Home() {
           className="container-page page-section flex flex-col gap-6"
         >
           <div className="flex items-end justify-between gap-4">
-            <h2 className="text-section-title">Latest listings</h2>
+            <h2 className="text-section-title">
+              <UiText text={"Latest listings"} />
+            </h2>
             <Link
               href={ROUTES.PROPERTIES}
               className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 text-sm transition-colors"
             >
-              View all
+              <UiText text={"View all"} />
               <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </div>
@@ -238,17 +249,19 @@ export default async function Home() {
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <TrendingUp className="text-brand-gold size-5" aria-hidden />
-              <h2 className="text-section-title">Trending now</h2>
+              <h2 className="text-section-title">
+                <UiText text={"Trending now"} />
+              </h2>
             </div>
             <p className="text-muted-foreground text-sm">
-              The properties buyers are saving the most.
+              <UiText text={"The properties buyers are saving the most."} />
             </p>
           </div>
           <div
             className={`${RAIL} sm:grid-cols-3`}
             tabIndex={0}
             role="group"
-            aria-label="Trending properties"
+            aria-label={ui("Trending properties")}
           >
             {trending.map((property) => (
               <div key={property.id} className={RAIL_ITEM}>
@@ -264,12 +277,14 @@ export default async function Home() {
           as="section"
           className="container-page page-section flex flex-col gap-6"
         >
-          <h2 className="text-section-title">Land opportunities</h2>
+          <h2 className="text-section-title">
+            <UiText text={"Land opportunities"} />
+          </h2>
           <div
             className={`${RAIL} sm:grid-cols-3`}
             tabIndex={0}
             role="group"
-            aria-label="Land opportunities"
+            aria-label={ui("Land opportunities")}
           >
             {landOpportunities.map((property) => (
               <div key={property.id} className={RAIL_ITEM}>
@@ -312,17 +327,20 @@ export default async function Home() {
         className="container-page page-section flex flex-col items-center gap-4 text-center"
       >
         <h2 className="text-section-title">
-          Ready to find your next property?
+          <UiText text={"Ready to find your next property?"} />
         </h2>
         <p className="text-muted-foreground max-w-md">
-          Browse listings across Ghana&apos;s biggest markets — houses,
-          apartments, land, and commercial space.
+          <UiText
+            text={
+              "Browse listings across Ghana's biggest markets — houses, apartments, land, and commercial space."
+            }
+          />
         </p>
         <Link
           href={ROUTES.PROPERTIES}
           className={buttonVariants({ size: "lg" })}
         >
-          Browse Properties
+          <UiText text={"Browse Properties"} />
         </Link>
       </MotionReveal>
     </div>
