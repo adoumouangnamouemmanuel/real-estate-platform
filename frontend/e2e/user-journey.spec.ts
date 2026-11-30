@@ -27,14 +27,14 @@ test("a guest requests a viewing, receives an actual email, and cancels through 
   expect(token).toBeTruthy();
   await page.goto(`/viewings/manage?token=${token}`);
   await expect(
-    page.getByText("Status: REQUESTED", { exact: true }),
+    page.getByText("Status: Requested", { exact: true }),
   ).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByRole("button", { name: "Cancel viewing", exact: true })
     .click();
   await expect(
-    page.getByText("Status: CANCELLED", { exact: true }),
+    page.getByText("Status: Cancelled", { exact: true }),
   ).toBeVisible();
 });
 test("contact opens the actual provider link with a usable popup fallback", async ({

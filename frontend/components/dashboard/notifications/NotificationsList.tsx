@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 
@@ -39,6 +40,7 @@ function NotificationCard({
   onMarkAsRead: (id: string) => void;
   isPending: boolean;
 }) {
+  const ui = useUi();
   const Icon = NOTIFICATION_ICON[notification.type];
   const category: NotificationCategory =
     NOTIFICATION_CATEGORY[notification.type];
@@ -68,21 +70,25 @@ function NotificationCard({
                 className="bg-primary size-2 shrink-0 rounded-full"
                 aria-hidden
               />
-              <span className="sr-only">Unread: </span>
+              <span className="sr-only">
+                <UiText text={"Unread: "} />
+              </span>
             </>
           )}
-          <span className="text-sm font-medium">{notification.title}</span>
+          <span className="text-sm font-medium">{ui(notification.title)}</span>
           <NotificationCategoryBadge category={category} />
         </span>
         <span className="text-muted-foreground line-clamp-2 text-sm">
-          {notification.body}
+          {notification.type.startsWith("APPOINTMENT_")
+            ? ui(notification.body)
+            : notification.body}
         </span>
         <time
           dateTime={notification.createdAt}
-          title={formatDateTime(notification.createdAt)}
+          title={formatDateTime(notification.createdAt, ui.language)}
           className="text-muted-foreground text-xs"
         >
-          {formatRelativeTime(notification.createdAt)}
+          {formatRelativeTime(notification.createdAt, undefined, ui.language)}
         </time>
       </button>
 
@@ -92,7 +98,7 @@ function NotificationCard({
             href={notification.link}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            View
+            <UiText text={"View"} />
           </Link>
         )}
         {isUnread && (
@@ -102,7 +108,7 @@ function NotificationCard({
             disabled={isPending}
             onClick={() => onMarkAsRead(notification.id)}
           >
-            Mark as read
+            <UiText text={"Mark as read"} />
           </Button>
         )}
       </div>
@@ -113,7 +119,9 @@ function NotificationCard({
 function NotificationsListSkeleton() {
   return (
     <ul role="status" aria-live="polite" className="flex flex-col gap-2">
-      <span className="sr-only">Loading notifications…</span>
+      <span className="sr-only">
+        <UiText text={"Loading notifications…"} />
+      </span>
       {Array.from({ length: 6 }).map((_, index) => (
         <li key={index}>
           <Skeleton className="h-20 w-full" aria-hidden />
@@ -141,10 +149,11 @@ export function NotificationsList({
   hasActiveFilters,
   onClearFilters,
 }: NotificationsListProps) {
+  const ui = useUi();
   if (isError) {
     return (
       <ErrorState
-        title="Couldn't load your notifications."
+        title={ui("Couldn't load your notifications.")}
         description={getErrorMessage(error)}
       />
     );
@@ -157,22 +166,22 @@ export function NotificationsList({
   if (notifications.length === 0) {
     return hasActiveFilters ? (
       <EmptyState
-        title="No notifications match your filters"
-        description="Try adjusting or clearing your filters."
+        title={ui("No notifications match your filters")}
+        description={ui("Try adjusting or clearing your filters.")}
         action={
           <button
             type="button"
             onClick={onClearFilters}
             className="text-primary text-sm font-medium hover:underline"
           >
-            Clear filters
+            <UiText text={"Clear filters"} />
           </button>
         }
       />
     ) : (
       <EmptyState
-        title="You're all caught up"
-        description="New notifications will show up here."
+        title={ui("You're all caught up")}
+        description={ui("New notifications will show up here.")}
       />
     );
   }

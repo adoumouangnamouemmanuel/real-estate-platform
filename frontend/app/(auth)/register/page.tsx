@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { getServerUi } from "@/lib/server-locale";
+import { UiText } from "@/components/common/UiText";
 import Link from "next/link";
 
 import { AuthCard } from "@/components/auth/AuthCard";
@@ -6,10 +7,13 @@ import { RegisterForm } from "@/components/auth/RegisterForm";
 import { APP_NAME } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
 
-export const metadata: Metadata = {
-  title: `Create an account | ${APP_NAME}`,
-  description: `Create a free ${APP_NAME} account.`,
-};
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return {
+    title: ui("Create an account") + " | " + APP_NAME,
+    description: ui("Create a free {{brand}} account.", { brand: APP_NAME }),
+  };
+}
 
 export default function RegisterPage() {
   return (
@@ -18,12 +22,12 @@ export default function RegisterPage() {
       description="Browse and save properties across African markets"
       footer={
         <>
-          Already have an account?{" "}
+          <UiText text={"Already have an account?"} />{" "}
           <Link
             href={ROUTES.LOGIN}
             className="font-medium text-white underline underline-offset-2 hover:text-white/80"
           >
-            Sign in
+            <UiText text={"Sign in"} />
           </Link>
         </>
       }

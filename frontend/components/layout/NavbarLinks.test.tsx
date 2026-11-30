@@ -1,10 +1,17 @@
+import i18n from "@/lib/i18n";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NavbarLinks } from "./NavbarLinks";
 
 const usePathname = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ usePathname }));
+
+beforeEach(async () => {
+  document.cookie = "lumavok-language=fr; Path=/";
+  localStorage.setItem("preferred-language", "fr");
+  await i18n.changeLanguage("fr");
+});
 
 describe("NavbarLinks", () => {
   it("renders every public destination, including Saved", () => {

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { getServerUi } from "@/lib/server-locale";
 
 import { DashboardPageContainer } from "@/components/dashboard/DashboardPageContainer";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
@@ -9,10 +9,15 @@ import {
   type RawNotificationSearchParams,
 } from "@/lib/notificationFilters";
 
-export const metadata: Metadata = {
-  title: `Notifications | ${APP_NAME}`,
-  description: "Review your latest updates across appointments and listings.",
-};
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return {
+    title: ui("Notifications") + " | " + APP_NAME,
+    description: ui(
+      "Review your latest updates across appointments and listings.",
+    ),
+  };
+}
 
 interface NotificationsPageProps {
   searchParams: Promise<RawNotificationSearchParams>;

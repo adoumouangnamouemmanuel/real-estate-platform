@@ -1,4 +1,5 @@
 "use client";
+import { useUi } from "@/components/common/UiText";
 
 import { ActionNeededList } from "@/components/dashboard/ActionNeededList";
 import { AnalyticsPeriodSelector } from "@/components/dashboard/analytics/AnalyticsPeriodSelector";
@@ -25,13 +26,14 @@ interface AnalyticsViewProps {
  * for data that's already computed together.
  */
 export function AnalyticsView({ period }: AnalyticsViewProps) {
+  const ui = useUi();
   const { data, isLoading, isError, error } = useAnalyticsSnapshot(period);
   const updateParams = useFilterNavigation<{ period: AnalyticsPeriod }>();
 
   if (isError) {
     return (
       <ErrorState
-        title="Couldn't load your analytics."
+        title={ui("Couldn't load your analytics.")}
         description={getErrorMessage(error)}
       />
     );

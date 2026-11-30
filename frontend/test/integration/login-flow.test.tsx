@@ -1,3 +1,4 @@
+import { LanguageProvider } from "@/components/common/LanguageContext";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,12 +25,14 @@ const login = vi.mocked(authService.login);
 /** Mirrors app/(auth)/login/page.tsx's actual composition, since the async page itself can't be unit-tested. */
 function LoginPage() {
   return (
-    <AuthCard
-      title="Welcome back"
-      description={`Sign in to your ${APP_NAME} account`}
-    >
-      <LoginForm />
-    </AuthCard>
+    <LanguageProvider initialLanguage="en">
+      <AuthCard
+        title="Welcome back"
+        description={`Sign in to your ${APP_NAME} account`}
+      >
+        <LoginForm />
+      </AuthCard>
+    </LanguageProvider>
   );
 }
 

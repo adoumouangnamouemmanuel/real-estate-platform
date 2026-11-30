@@ -1,4 +1,5 @@
 "use client";
+import { UiText } from "@/components/common/UiText";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -33,15 +34,19 @@ export function NavigationGuardDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Leave without saving?</DialogTitle>
-          <DialogDescription>{message}</DialogDescription>
+          <DialogTitle>
+            <UiText text={"Leave without saving?"} />
+          </DialogTitle>
+          <DialogDescription>
+            <UiText text={message} />
+          </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>
-            Stay
+            <UiText text={"Stay"} />
           </Button>
           <Button variant="destructive" onClick={onConfirm}>
-            Leave
+            <UiText text={"Leave"} />
           </Button>
         </DialogFooter>
       </DialogContent>

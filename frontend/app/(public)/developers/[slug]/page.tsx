@@ -1,3 +1,4 @@
+import { getServerUi } from "@/lib/server-locale";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -12,6 +13,7 @@ interface DeveloperProfilePageProps {
 export async function generateMetadata({
   params,
 }: DeveloperProfilePageProps): Promise<Metadata> {
+  const ui = await getServerUi();
   const { slug } = await params;
 
   try {
@@ -21,7 +23,7 @@ export async function generateMetadata({
       description: developer.bio,
     };
   } catch {
-    return { title: `Developer not found | ${APP_NAME}` };
+    return { title: ui("Developer not found") + " | " + APP_NAME };
   }
 }
 

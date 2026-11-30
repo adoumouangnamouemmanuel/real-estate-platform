@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +35,7 @@ const INPUT_CLASSNAME = `${CONTROL_BASE} w-28`;
  * from elsewhere (e.g. a FilterChip removal), without needing an effect to re-sync local state.
  */
 export function FilterPanel({ filters, onApply }: FilterPanelProps) {
+  const ui = useUi();
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -56,14 +58,14 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
     >
       <div className="flex flex-col gap-1">
         <label htmlFor="filter-q" className="text-muted-foreground text-xs">
-          Keyword
+          <UiText text={"Keyword"} />
         </label>
         <input
           id="filter-q"
           name="q"
           type="text"
           defaultValue={filters.q ?? ""}
-          placeholder="Title, city, address…"
+          placeholder={ui("Title, city, address…")}
           className={`${INPUT_CLASSNAME} w-48`}
         />
       </div>
@@ -73,7 +75,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           htmlFor="filter-category"
           className="text-muted-foreground text-xs"
         >
-          Category
+          <UiText text={"Category"} />
         </label>
         <select
           id="filter-category"
@@ -86,10 +88,12 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">All categories</option>
+          <option value="">
+            <UiText text={"All categories"} />
+          </option>
           {PROPERTY_CATEGORIES.map((category) => (
             <option key={category.value} value={category.value}>
-              {category.label}
+              <UiText text={category.label} />
             </option>
           ))}
         </select>
@@ -103,7 +107,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           htmlFor="filter-listing-type"
           className="text-muted-foreground text-xs"
         >
-          Listing type
+          <UiText text={"Listing type"} />
         </label>
         <select
           id="filter-listing-type"
@@ -116,10 +120,12 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">Sale &amp; Rent</option>
+          <option value="">
+            <UiText text={"Sale & Rent"} />
+          </option>
           {LISTING_TYPE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              <UiText text={option.label} />
             </option>
           ))}
         </select>
@@ -127,7 +133,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
 
       <div className="flex flex-col gap-1">
         <label htmlFor="filter-city" className="text-muted-foreground text-xs">
-          Location
+          <UiText text={"Location"} />
         </label>
         <select
           id="filter-city"
@@ -137,7 +143,9 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">All locations</option>
+          <option value="">
+            <UiText text={"All locations"} />
+          </option>
           {CITIES.map((city) => (
             <option key={city} value={city}>
               {city}
@@ -151,7 +159,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           htmlFor="filter-min-price"
           className="text-muted-foreground text-xs"
         >
-          Min price
+          <UiText text={"Min price"} />
         </label>
         <input
           id="filter-min-price"
@@ -169,7 +177,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           htmlFor="filter-max-price"
           className="text-muted-foreground text-xs"
         >
-          Max price
+          <UiText text={"Max price"} />
         </label>
         <input
           id="filter-max-price"
@@ -188,7 +196,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
             htmlFor="filter-bedrooms"
             className="text-muted-foreground text-xs"
           >
-            Bedrooms
+            <UiText text={"Bedrooms"} />
           </label>
           <select
             id="filter-bedrooms"
@@ -202,7 +210,9 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
             }
             className={SELECT_CLASSNAME}
           >
-            <option value="">Any</option>
+            <option value="">
+              <UiText text={"Any"} />
+            </option>
             {BEDROOM_OPTIONS.map((count) => (
               <option key={count} value={count}>
                 {count}+
@@ -213,7 +223,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
       )}
 
       <Button type="submit" size="lg">
-        Apply
+        <UiText text={"Apply"} />
       </Button>
     </form>
   );

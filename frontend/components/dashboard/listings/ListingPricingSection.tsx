@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
@@ -9,6 +10,7 @@ import type { ListingFormValues } from "@/lib/validation/listing";
 
 /** Price, labeled per Sale vs. Rent (chosen in Basics) so "price" always reads unambiguously. */
 export function ListingPricingSection() {
+  const ui = useUi();
   const {
     register,
     control,
@@ -19,7 +21,7 @@ export function ListingPricingSection() {
   const label = listingType === "RENT" ? "Rent" : "Price";
 
   return (
-    <DashboardSection title="Pricing" description="What it costs.">
+    <DashboardSection title={ui("Pricing")} description={ui("What it costs.")}>
       <FormField
         label={label}
         htmlFor="listing-price"
@@ -40,7 +42,7 @@ export function ListingPricingSection() {
         />
       </FormField>
       <FormField
-        label="Currency"
+        label={ui("Currency")}
         htmlFor="listing-currency"
         error={errors.currency?.message}
       >
@@ -49,7 +51,9 @@ export function ListingPricingSection() {
           className="border-input rounded-md border p-2"
           {...register("currency")}
         >
-          <option value="">Choose currency</option>
+          <option value="">
+            <UiText text={"Choose currency"} />
+          </option>
           {["GHS", "XOF", "XAF", "NGN", "KES", "ZAR", "USD", "EUR", "GBP"].map(
             (currency) => (
               <option key={currency}>{currency}</option>
@@ -58,26 +62,32 @@ export function ListingPricingSection() {
         </select>
       </FormField>
       {listingType === "RENT" && (
-        <FormField label="Rental period" htmlFor="listing-period">
+        <FormField label={ui("Rental period")} htmlFor="listing-period">
           <select
             id="listing-period"
             className="border-input rounded-md border p-2"
             {...register("rentPeriod")}
           >
-            <option value="">Choose period</option>
+            <option value="">
+              <UiText text={"Choose period"} />
+            </option>
             {["DAY", "WEEK", "MONTH", "YEAR"].map((period) => (
-              <option key={period}>{period}</option>
+              <option key={period} value={period}>
+                {ui(period)}
+              </option>
             ))}
           </select>
         </FormField>
       )}
       <FormField
-        label="Additional fees and payment terms"
+        label={ui("Additional fees and payment terms")}
         htmlFor="listing-fees"
       >
         <Input
           id="listing-fees"
-          placeholder="Disclose fees, or state that there are no additional fees."
+          placeholder={ui(
+            "Disclose fees, or state that there are no additional fees.",
+          )}
           {...register("feesDescription")}
         />
       </FormField>

@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 import { ExternalLink, LogOut } from "lucide-react";
@@ -26,6 +27,7 @@ function initials(fullName: string): string {
 
 /** The dashboard TopBar's account menu — name, role, and the two account-level actions. */
 export function DashboardUserMenu() {
+  const ui = useUi();
   const { user, logout } = useAuth();
 
   if (!user) return null;
@@ -33,7 +35,9 @@ export function DashboardUserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`Account menu for ${user.fullName}`}
+        aria-label={ui("Account menu for {{value0}}", {
+          value0: user.fullName,
+        })}
         // The resting hairline ring stays, but `ring-inset` had to go: an inset
         // focus ring would be drawn *inside* the avatar's solid primary circle,
         // where a teal-on-teal ring is effectively invisible. Rendering it
@@ -60,11 +64,11 @@ export function DashboardUserMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href={ROUTES.HOME} />}>
           <ExternalLink />
-          View public site
+          <UiText text={"View public site"} />
         </DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onClick={() => logout()}>
           <LogOut />
-          Log out
+          <UiText text={"Log out"} />
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

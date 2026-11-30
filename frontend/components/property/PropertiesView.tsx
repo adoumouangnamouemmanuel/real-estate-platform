@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { Info } from "lucide-react";
 
@@ -40,6 +41,7 @@ export function PropertiesView({
   lede,
   emptyDescription,
 }: PropertiesViewProps) {
+  const ui = useUi();
   const { data, isLoading, isError, error, refetch } = useProperties(filters);
   const updateParams = useFilterNavigation<GetPropertiesParams>();
 
@@ -58,7 +60,7 @@ export function PropertiesView({
       <div className="container-page page-section flex flex-col gap-6">
         <FilterPanel filters={filters} onApply={handleFilterChange} />
         <FilterChips
-          chips={buildPropertyFilterChips(filters)}
+          chips={buildPropertyFilterChips(filters, ui.language)}
           onRemove={handleRemoveFilter}
         />
 
@@ -76,10 +78,10 @@ export function PropertiesView({
             {data ? (
               <>
                 <AnimatedNumber value={data.total} />
-                {data.total === 1 ? " listing" : " listings"}
+                {data.total === 1 ? ui(" listing") : ui(" listings")}
               </>
             ) : (
-              "Loading listings"
+              ui("Loading listings")
             )}
           </p>
           <SortSelect
@@ -92,23 +94,27 @@ export function PropertiesView({
           <p className="text-muted-foreground border-border flex items-start gap-2 border-l-2 py-1 pl-3 text-sm">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              Sale prices and monthly rents are being ordered together.{" "}
+              <UiText
+                text={
+                  "Sale prices and monthly rents are being ordered together."
+                }
+              />{" "}
               <button
                 type="button"
                 onClick={() => handleFilterChange({ listingType: "SALE" })}
                 className="text-foreground focus-visible:ring-ring/50 rounded-sm underline underline-offset-2 outline-none focus-visible:ring-3"
               >
-                Show sales only
+                <UiText text={"Show sales only"} />
               </button>{" "}
-              or{" "}
+              <UiText text={"or"} />{" "}
               <button
                 type="button"
                 onClick={() => handleFilterChange({ listingType: "RENT" })}
                 className="text-foreground focus-visible:ring-ring/50 rounded-sm underline underline-offset-2 outline-none focus-visible:ring-3"
               >
-                rentals only
+                <UiText text={"rentals only"} />
               </button>{" "}
-              to compare like with like.
+              <UiText text={"to compare like with like."} />
             </span>
           </p>
         )}

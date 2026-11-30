@@ -1,6 +1,7 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { localizedResolver } from "@/lib/validation/localizedResolver";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -26,6 +27,7 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ redirectTo }: LoginFormProps) {
+  const ui = useUi();
   const router = useRouter();
   const { setAuth } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
+  } = useForm<LoginValues>({ resolver: localizedResolver(loginSchema) });
 
   async function onSubmit(values: LoginValues) {
     setFormError(null);
@@ -70,7 +72,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       className="flex flex-col gap-4"
     >
       <FormField
-        label="Email"
+        label={ui("Email")}
         htmlFor="login-email"
         error={errors.email?.message}
       >
@@ -84,7 +86,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       </FormField>
 
       <FormField
-        label="Password"
+        label={ui("Password")}
         htmlFor="login-password"
         error={errors.password?.message}
       >
@@ -101,18 +103,18 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
           href={ROUTES.FORGOT_PASSWORD}
           className="text-primary text-sm hover:underline"
         >
-          Forgot password?
+          <UiText text={"Forgot password?"} />
         </Link>
       </div>
 
       {formError && (
         <p role="alert" className="text-destructive text-sm">
-          {formError}
+          <UiText text={formError} />
         </p>
       )}
 
       <Button type="submit" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? "Signing in…" : "Sign in"}
+        {isSubmitting ? ui("Signing in…") : ui("Sign in")}
       </Button>
     </form>
   );

@@ -1,4 +1,6 @@
 "use client";
+import { useUi } from "@/components/common/UiText";
+import { intlLocale, type Language } from "@/lib/locale";
 
 import {
   Building2,
@@ -28,10 +30,20 @@ const STAT_ICON: Record<string, LucideIcon> = {
 function formatStatValue(
   value: number,
   format: AnalyticsStat["format"],
+  language: Language,
 ): string {
-  if (format === "percent") return `${value}%`;
-  if (format === "hours") return `${value}h`;
-  return formatCompactNumber(value);
+  if (format === "percent")
+    return new Intl.NumberFormat(intlLocale(language), {
+      style: "percent",
+      maximumFractionDigits: 1,
+    }).format(value / 100);
+  if (format === "hours")
+    return new Intl.NumberFormat(intlLocale(language), {
+      style: "unit",
+      unit: "hour",
+      unitDisplay: "short",
+    }).format(value);
+  return formatCompactNumber(value, language);
 }
 
 interface AnalyticsStatsRowProps {
@@ -49,6 +61,7 @@ export function AnalyticsStatsRow({
   stats,
   isLoading,
 }: AnalyticsStatsRowProps) {
+  const ui = useUi();
   if (isLoading) {
     return (
       <SwipeableStatRow
@@ -68,7 +81,7 @@ export function AnalyticsStatsRow({
           <StatCard
             label={stat.label}
             value={stat.value}
-            format={(value) => formatStatValue(value, stat.format)}
+            format={(value) => formatStatValue(value, stat.format, ui.language)}
             hint={stat.hint}
             trend={stat.trend}
             icon={STAT_ICON[stat.key]}

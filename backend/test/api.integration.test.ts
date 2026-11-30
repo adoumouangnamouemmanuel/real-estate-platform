@@ -498,7 +498,20 @@ test("dashboard and analytics return the aggregate keys consumed by frontend ser
       period: z.literal("30d"),
       generatedAt: z.string(),
       stats: z.array(z.unknown()),
-      portfolio: z.object({}),
+      portfolio: z.object({
+        byCategory: z.array(
+          z.object({
+            category: z.enum([
+              "house",
+              "apartment",
+              "land",
+              "commercial",
+              "office",
+            ]),
+            count: z.number(),
+          }),
+        ),
+      }),
       funnel: z.object({}),
     }),
   ).parse(analytics.body);

@@ -7,7 +7,7 @@ export default function AdminLayout({
 }>) {
   return (
     <RequireAuth role="ADMIN">
-      <main className="flex flex-1 flex-col">{children}</main>
+      <div className="flex flex-1 flex-col">{children}</div>
     </RequireAuth>
   );
 }

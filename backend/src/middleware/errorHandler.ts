@@ -2,19 +2,28 @@ import type { Request, Response, NextFunction } from "express";
 import { ApiError } from "../utils/errors.js";
 import type { ApiError as ApiErrorType } from "../types/index.js";
 
+import { requestLanguage, localizeError } from "../utils/locale.js";
 export function errorHandler(
   err: Error,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction,
 ): void {
+  const language = requestLanguage(req);
+  const message = (text: string) => localizeError(text, language);
+  res.setHeader("Content-Language", language);
+  res.vary("Accept-Language");
   if (err instanceof ApiError) {
     const body: ApiErrorType = {
       success: false,
-      message: err.message,
+      message: message(err.message),
     };
     if (err.code) body.code = err.code;
-    if (err.errors) body.errors = err.errors;
+    if (err.errors)
+      body.errors = err.errors.map((issue) => ({
+        ...issue,
+        message: message(issue.message),
+      }));
 
     res.status(err.statusCode).json(body);
     return;
@@ -35,7 +44,7 @@ export function errorHandler(
       )
       .json({
         success: false,
-        message: "Invalid request or upload",
+        message: message("Invalid request or upload"),
         code: "VALIDATION_ERROR",
       });
     return;
@@ -50,7 +59,7 @@ export function errorHandler(
       const field = prismaErr.meta?.target?.[0] ?? "value";
       res.status(409).json({
         success: false,
-        message: `A record with this ${field} already exists.`,
+        message: message(`A record with this ${field} already exists.`),
         code: "CONFLICT",
       });
       return;
@@ -59,7 +68,7 @@ export function errorHandler(
     if (prismaErr.code === "P2025") {
       res.status(404).json({
         success: false,
-        message: "Resource not found.",
+        message: message("Resource not found."),
         code: "NOT_FOUND",
       });
       return;
@@ -75,7 +84,7 @@ export function errorHandler(
   );
   res.status(500).json({
     success: false,
-    message: "An internal server error occurred.",
+    message: message("An internal server error occurred."),
     code: "INTERNAL_ERROR",
   });
 }

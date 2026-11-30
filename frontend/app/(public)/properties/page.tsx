@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { getServerUi } from "@/lib/server-locale";
 
 import { PropertiesView } from "@/components/property/PropertiesView";
 import { APP_NAME } from "@/constants/config";
@@ -7,10 +7,13 @@ import {
   type RawPropertySearchParams,
 } from "@/lib/propertyFilters";
 
-export const metadata: Metadata = {
-  title: `Properties | ${APP_NAME}`,
-  description: "Browse property listings across African markets.",
-};
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return {
+    title: ui("Properties") + " | " + APP_NAME,
+    description: ui("Browse property listings across African markets."),
+  };
+}
 
 interface PropertiesPageProps {
   searchParams: Promise<RawPropertySearchParams>;

@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { MapPin } from "lucide-react";
 import { useFormContext, useWatch } from "react-hook-form";
@@ -18,6 +19,7 @@ const SELECT_CLASSNAME =
 
 /** Where the property is — city, district, region, and the street address buyers/renters see on the detail page. */
 export function ListingLocationSection() {
+  const ui = useUi();
   const {
     control,
     register,
@@ -34,10 +36,13 @@ export function ListingLocationSection() {
   const region = getRegionForCity(city) ?? storedRegion;
 
   return (
-    <DashboardSection title="Location" description="Where the property is.">
+    <DashboardSection
+      title={ui("Location")}
+      description={ui("Where the property is.")}
+    >
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
-          label="City"
+          label={ui("City")}
           htmlFor="listing-city"
           error={errors.city?.message}
         >
@@ -61,7 +66,9 @@ export function ListingLocationSection() {
               },
             })}
           >
-            <option value="">Choose a city…</option>
+            <option value="">
+              <UiText text={"Choose a city…"} />
+            </option>
             {CITIES.map((cityOption) => (
               <option key={cityOption} value={cityOption}>
                 {cityOption}
@@ -71,7 +78,7 @@ export function ListingLocationSection() {
         </FormField>
 
         <FormField
-          label="District"
+          label={ui("District")}
           htmlFor="listing-district"
           error={errors.district?.message}
         >
@@ -84,8 +91,8 @@ export function ListingLocationSection() {
           >
             <option value="">
               {districts.length === 0
-                ? "Choose a city first…"
-                : "Choose a district…"}
+                ? ui("Choose a city first…")
+                : ui("Choose a district…")}
             </option>
             {districts.map((district) => (
               <option key={district} value={district}>
@@ -106,13 +113,17 @@ export function ListingLocationSection() {
           the sole owner of the value; this input is display-only.
         */}
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Region</span>
+          <span className="text-sm font-medium">
+            <UiText text={"Region"} />
+          </span>
           <div className="border-border bg-muted/40 text-muted-foreground flex h-9 items-center gap-2 rounded-md border px-3 text-sm">
             <MapPin className="size-3.5 shrink-0" aria-hidden />
             {region ? (
               <span className="text-foreground">{region}</span>
             ) : (
-              <span>Set from the city</span>
+              <span>
+                <UiText text={"Set from the city"} />
+              </span>
             )}
           </div>
           <input type="hidden" {...register("region")} />
@@ -120,7 +131,7 @@ export function ListingLocationSection() {
 
         <div className="sm:col-span-2">
           <FormField
-            label="Address"
+            label={ui("Address")}
             htmlFor="listing-address"
             error={errors.address?.message}
           >

@@ -1,4 +1,5 @@
 "use client";
+import { useUi } from "@/components/common/UiText";
 
 import { BadgeCheck, Building2, FileText, type LucideIcon } from "lucide-react";
 
@@ -63,13 +64,14 @@ const GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3";
 
 /** The six headline KPI tiles, built on the shared StatCard primitive. */
 export function DashboardKpis() {
+  const ui = useUi();
   const { data, isLoading, isError } = useDashboardMetrics();
 
   if (isError) {
     return (
       <ErrorState
-        title="Couldn't load your metrics."
-        description="Please refresh the page to try again."
+        title={ui("Couldn't load your metrics.")}
+        description={ui("Please refresh the page to try again.")}
       />
     );
   }

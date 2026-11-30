@@ -1,7 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 
 // Initialize i18n for tests
-import "@/lib/i18n";
+import i18n from "@/lib/i18n";
+import { beforeEach } from "vitest";
+beforeEach(async () => {
+  document.cookie = "lumavok-language=en; Path=/";
+  localStorage.setItem("preferred-language", "en");
+  await i18n.changeLanguage("en");
+});
 
 // jsdom doesn't implement matchMedia — components reading prefers-reduced-motion
 // (see hooks/useReducedMotion.ts, used by the motion primitives in components/motion)

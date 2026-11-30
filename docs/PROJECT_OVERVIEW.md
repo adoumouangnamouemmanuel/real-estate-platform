@@ -29,8 +29,9 @@ Lumavok operators use a separate administrator console for provider approval, ve
 | Contact | Provider-specific WhatsApp links from validated consenting contact details, property context, and a fallback link. No conversation or sale is inferred from a click. |
 | Viewings | Guest requests with consent and idempotency, future-date validation, correct provider routing, atomic history/notification/mail intent, provider state management, and expiring email management links for cancellation/rescheduling. |
 | Provider operations | Dashboard totals and bounded previews, paginated appointment/inbox operations, notifications, and operational analytics derived from stored records. |
-| Moderation | Anonymous issue reporting, protected administrator review/actions, suspension and withdrawal, verification assignment with reviewer/date, and transactional audit records. |
-| Delivery tooling | Docker images, Compose services, HTTPS proxy configuration, separate runtime/migration database roles, readiness checks, redacted logs, forward migrations, lookup seeding, snapshot/restore checks, and CI gates. No live deployment is implied. |
+| Localization | French/English public pages, authentication, forms/validation, provider and administrator dashboards, system feedback, metadata, dates and number formatting; persistent cookie-backed language with isolated server rendering. Authored content retains its original language. |
+| Moderation | Anonymous reporting and a responsive administrator workspace with live counts, searchable/paged provider/listing review, protected private inspection, record-specific confirmation/reason dialogs, suspension and withdrawal, verification reviewer/date, and transactional audit records. |
+| Delivery tooling | Docker images, Compose services, HTTPS proxy configuration, separate runtime/migration database roles, readiness checks, redacted logs, forward migrations, lookup seeding, snapshot/restore checks, and CI gates. Vercel/Supabase production deployments are configured; operational acceptance remains separate. |
 
 ## Partial capabilities and release conditions
 
@@ -39,7 +40,7 @@ Lumavok operators use a separate administrator console for provider approval, ve
 - Analytics describe stored portfolio, appointment, and notification activity. Comprehensive real visitor/contact attribution and commercial conversion measurement remain incomplete.
 - Profile/settings editing, advanced notification preferences, and broader self-service provider operations remain limited.
 - Responsive layouts and automated test infrastructure exist. Physical lower-end Android usability, constrained-network budgets, actual SMTP deliverability, production monitoring/alert routing, off-host backup retention, and a server release rehearsal remain release conditions.
-- Deployment is tooling only at the user's request. Domains, secrets, server access, SMTP, operational owners, and a live release have not been provisioned by this work.
+- The frontend and API are deployed to Vercel Hobby, with Supabase database and image uploads. SMTP and retry scheduling remain unconfigured, so recovery and guest viewing requests are disabled in production. Provider-flow acceptance testing and operational monitoring/backup ownership remain release work.
 
 ## Planned enhancements
 

@@ -1,3 +1,4 @@
+import { UiText } from "@/components/common/UiText";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -46,10 +47,12 @@ export function DashboardSection({
           )}
           <div className="flex flex-col gap-0.5">
             <h2 className="font-heading text-base leading-snug font-medium">
-              {title}
+              <UiText text={title} />
             </h2>
             {description && (
-              <p className="text-muted-foreground text-sm">{description}</p>
+              <p className="text-muted-foreground text-sm">
+                <UiText text={description} />
+              </p>
             )}
           </div>
         </div>

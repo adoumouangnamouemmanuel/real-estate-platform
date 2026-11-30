@@ -1,5 +1,6 @@
+import { getServerUi } from "@/lib/server-locale";
+import { UiText } from "@/components/common/UiText";
 import Link from "next/link";
-import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 
 import { DashboardPageContainer } from "@/components/dashboard/DashboardPageContainer";
@@ -14,10 +15,13 @@ import {
   type RawListingSearchParams,
 } from "@/lib/listingFilters";
 
-export const metadata: Metadata = {
-  title: `My Properties | ${APP_NAME}`,
-  description: "Manage your property portfolio.",
-};
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return {
+    title: ui("My Properties") + " | " + APP_NAME,
+    description: ui("Manage your property portfolio."),
+  };
+}
 
 interface ListingsPageProps {
   searchParams: Promise<RawListingSearchParams>;
@@ -44,7 +48,7 @@ export default async function ListingsPage({
           isFeatureEnabled("DASHBOARD_PROPERTY_EDITOR") ? (
             <Link href={ROUTES.NEW_LISTING} className={buttonVariants()}>
               <Plus />
-              Add Property
+              <UiText text={"Add Property"} />
             </Link>
           ) : undefined
         }

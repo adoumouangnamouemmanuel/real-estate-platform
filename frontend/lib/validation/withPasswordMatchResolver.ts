@@ -1,4 +1,4 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { localizedResolver } from "./localizedResolver";
 import type { FieldValues, Resolver } from "react-hook-form";
 import type { ZodType } from "zod";
 
@@ -17,7 +17,7 @@ export function withPasswordMatchResolver<
   // zodResolver's generic overloads want a concrete FieldValues-shaped input type,
   // which a bare type-parameter T can't satisfy structurally even under the
   // `T extends FieldValues` constraint above — the runtime behavior is unaffected.
-  const baseResolver = zodResolver(
+  const baseResolver = localizedResolver(
     schema as ZodType<T, T>,
   ) as unknown as Resolver<T>;
 

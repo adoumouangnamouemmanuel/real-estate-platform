@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { Bath, Bed, Building2, MapPin, Ruler, TrendingUp } from "lucide-react";
 import Image from "next/image";
@@ -36,6 +37,7 @@ export function PropertyCard({
   reason,
   matchTags,
 }: PropertyCardProps) {
+  const ui = useUi();
   const coverImage = property.media[0];
   const measurement = getPrimaryMeasurement(property);
   const favoriteCount = useFavoriteCount(
@@ -84,14 +86,20 @@ export function PropertyCard({
           )}
 
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-            {hasDemoPhotos(property.media) && <Badge>Demo photos</Badge>}
+            {hasDemoPhotos(property.media) && (
+              <Badge>
+                <UiText text={"Demo photos"} />
+              </Badge>
+            )}
             <Badge className="bg-background/90 text-foreground border-0 backdrop-blur-sm">
-              {property.listingType === "SALE" ? "For Sale" : "For Rent"}
+              {property.listingType === "SALE"
+                ? ui("For Sale")
+                : ui("For Rent")}
             </Badge>
             {isPopular && (
               <Badge className="bg-brand-gold text-brand-gold-foreground border-0">
                 <TrendingUp className="size-3" aria-hidden />
-                Popular
+                <UiText text={"Popular"} />
               </Badge>
             )}
           </div>
@@ -114,13 +122,15 @@ export function PropertyCard({
               {property.bedrooms !== undefined && (
                 <span className="flex items-center gap-1">
                   <Bed className="size-3.5" aria-hidden />
-                  {property.bedrooms} bd
+                  {property.bedrooms}
+                  <UiText text={" bd"} />
                 </span>
               )}
               {property.bathrooms !== undefined && (
                 <span className="flex items-center gap-1">
                   <Bath className="size-3.5" aria-hidden />
-                  {property.bathrooms} ba
+                  {property.bathrooms}
+                  <UiText text={" ba"} />
                 </span>
               )}
               {measurement && (
@@ -133,21 +143,21 @@ export function PropertyCard({
           )}
 
           <p className="mt-auto pt-1 text-base font-semibold tracking-tight">
-            {formatPrice(property.price, property.currency)}
+            {formatPrice(property.price, property.currency, ui.language)}
             {property.listingType === "RENT" && (
               <span className="text-muted-foreground text-xs font-normal">
                 {" "}
                 {property.rentPeriod
-                  ? `/ ${property.rentPeriod.toLowerCase()}`
-                  : "Rental period not provided"}
+                  ? ui("/ {{period}}", { period: ui(property.rentPeriod) })
+                  : ui("Rental period not provided")}
               </span>
             )}
           </p>
 
           {matchTags && matchTags.length > 0 ? (
             <p className="text-muted-foreground border-border border-t pt-2 text-xs">
-              {matchTags.join(" · ")}
-              {reason && <span className="sr-only"> — {reason}</span>}
+              {matchTags.map((tag) => ui(tag)).join(" · ")}
+              {reason && <span className="sr-only"> — {ui(reason)}</span>}
             </p>
           ) : (
             reason && (

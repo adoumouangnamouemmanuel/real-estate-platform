@@ -46,7 +46,8 @@ function buildPortfolio(listings: any[]) {
     byCategory: Record<string, number> = {};
   for (const l of listings) {
     byStatus[l.status] = (byStatus[l.status] ?? 0) + 1;
-    byCategory[l.category] = (byCategory[l.category] ?? 0) + 1;
+    const category = String(l.category).toLowerCase();
+    byCategory[category] = (byCategory[category] ?? 0) + 1;
   }
   return {
     totalListings: listings.length,

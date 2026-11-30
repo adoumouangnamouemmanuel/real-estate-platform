@@ -105,7 +105,11 @@ export async function getDeveloperListings(
   ]);
   return paginateResult(rows.map(mapPropertyListItem), total, page, pageSize);
 }
-export async function whatsappLink(id: string, propertyId?: string) {
+export async function whatsappLink(
+  id: string,
+  propertyId?: string,
+  language: "en" | "fr" = "en",
+) {
   const dev = await prisma.propertyDeveloper.findFirst({
     where: { ...visible, id, contactConsent: true },
   });
@@ -117,9 +121,14 @@ export async function whatsappLink(id: string, propertyId?: string) {
       })
     : null;
   if (propertyId && !property) throw new NotFoundError();
-  const message = property
-    ? `Hi, I'm interested in ${property.title}, listed on Lumavok Real State.`
-    : `Hi, I'd like to learn more about ${dev.businessName || "your properties"} on Lumavok Real State.`;
+  const message =
+    language === "fr"
+      ? property
+        ? `Bonjour, votre bien « ${property.title} » publié sur Lumavok Real State m’intéresse.`
+        : `Bonjour, je souhaite en savoir plus sur les annonces de ${dev.businessName || "votre entreprise"} sur Lumavok Real State.`
+      : property
+        ? `Hi, I'm interested in ${property.title}, listed on Lumavok Real State.`
+        : `Hi, I'd like to learn more about ${dev.businessName || "your properties"} on Lumavok Real State.`;
   return {
     deeplink: `https://wa.me/${dev.whatsappNumber.slice(1)}?text=${encodeURIComponent(message)}`,
   };

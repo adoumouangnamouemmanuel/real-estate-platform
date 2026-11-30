@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { getServerUi } from "@/lib/server-locale";
 
 import { AppointmentsView } from "@/components/dashboard/appointments/AppointmentsView";
 import { DashboardPageContainer } from "@/components/dashboard/DashboardPageContainer";
@@ -9,10 +9,13 @@ import {
   type RawAppointmentSearchParams,
 } from "@/lib/appointmentFilters";
 
-export const metadata: Metadata = {
-  title: `Appointments | ${APP_NAME}`,
-  description: "Manage viewing requests and appointments.",
-};
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return {
+    title: ui("Appointments") + " | " + APP_NAME,
+    description: ui("Manage viewing requests and appointments."),
+  };
+}
 
 interface AppointmentsPageProps {
   searchParams: Promise<RawAppointmentSearchParams>;

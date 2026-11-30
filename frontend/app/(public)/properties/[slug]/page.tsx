@@ -1,3 +1,4 @@
+import { getServerUi } from "@/lib/server-locale";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -12,6 +13,7 @@ interface PropertyDetailPageProps {
 export async function generateMetadata({
   params,
 }: PropertyDetailPageProps): Promise<Metadata> {
+  const ui = await getServerUi();
   const { slug } = await params;
 
   try {
@@ -21,7 +23,7 @@ export async function generateMetadata({
       description: property.description,
     };
   } catch {
-    return { title: `Property not found | ${APP_NAME}` };
+    return { title: ui("Property not found") + " | " + APP_NAME };
   }
 }
 

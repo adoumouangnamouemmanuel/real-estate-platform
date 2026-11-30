@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { useRef } from "react";
 import { CircleCheck, CircleAlert } from "lucide-react";
@@ -59,6 +60,7 @@ function PublishReadiness({
 }: {
   readiness: PublishValidationResult;
 }) {
+  const ui = useUi();
   // The menu's own "return focus to the trigger on close" behavior would
   // otherwise race whatever we focus from an item's onClick and win — Base
   // UI's `finalFocus` is the library-supported way to override where focus
@@ -69,7 +71,7 @@ function PublishReadiness({
     return (
       <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <CircleCheck className="text-primary size-3.5" aria-hidden />
-        Ready to publish
+        <UiText text={"Ready to publish"} />
       </span>
     );
   }
@@ -86,7 +88,12 @@ function PublishReadiness({
         })}
       >
         <CircleAlert className="size-3.5" aria-hidden />
-        {count} {count === 1 ? "thing needs" : "things need"} attention
+        {ui(
+          count === 1
+            ? "{{count}} thing needs attention"
+            : "{{count}} things need attention",
+          { count },
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
@@ -114,7 +121,7 @@ function PublishReadiness({
               });
             }}
           >
-            {issue.message}
+            <UiText text={issue.message} />
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -152,11 +159,12 @@ export function ListingPublishBar({
   onDeleteRequest,
   onBack,
 }: ListingPublishBarProps) {
+  const ui = useUi();
   return (
     <div className="bg-background/95 border-border bottom-dashboard-mobile-nav sticky z-10 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 backdrop-blur-sm md:bottom-0">
       <div className="flex items-center gap-3">
         <Button type="button" variant="ghost" size="sm" onClick={onBack}>
-          Back to My Properties
+          <UiText text={"Back to My Properties"} />
         </Button>
         {isDraft ? (
           <span aria-live="polite" className="flex items-center gap-2 text-xs">
@@ -167,7 +175,7 @@ export function ListingPublishBar({
                   : "text-muted-foreground"
               }
             >
-              {AUTOSAVE_LABEL[autosaveStatus]}
+              <UiText text={AUTOSAVE_LABEL[autosaveStatus]} />
             </span>
             {autosaveStatus === "error" && (
               <Button
@@ -176,7 +184,7 @@ export function ListingPublishBar({
                 size="xs"
                 onClick={onRetrySave}
               >
-                Retry
+                <UiText text={"Retry"} />
               </Button>
             )}
           </span>
@@ -188,7 +196,7 @@ export function ListingPublishBar({
             disabled={isSaving}
             onClick={onSaveChanges}
           >
-            {isSaving ? "Saving…" : "Save changes"}
+            {isSaving ? ui("Saving…") : ui("Save changes")}
           </Button>
         )}
       </div>
@@ -202,7 +210,7 @@ export function ListingPublishBar({
             size="sm"
             onClick={onDeleteRequest}
           >
-            Delete
+            <UiText text={"Delete"} />
           </Button>
         )}
         {transitions.map((transition) => (
@@ -213,12 +221,12 @@ export function ListingPublishBar({
             disabled={isTransitioning}
             onClick={() => onStatusTransition(transition)}
           >
-            {transition.label}
+            <UiText text={transition.label} />
           </Button>
         ))}
         {transitions.length === 0 && status === "SOLD" && (
           <span className="text-muted-foreground text-xs">
-            Sold listings can&apos;t be reopened.
+            <UiText text={"Sold listings can't be reopened."} />
           </span>
         )}
       </div>

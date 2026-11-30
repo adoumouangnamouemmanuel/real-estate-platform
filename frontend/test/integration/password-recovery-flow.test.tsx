@@ -1,3 +1,4 @@
+import { LanguageProvider } from "@/components/common/LanguageContext";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,24 +34,28 @@ const resetPassword = vi.mocked(authService.resetPassword);
 /** Mirrors app/(auth)/forgot-password/page.tsx and reset-password/page.tsx's compositions. */
 function ForgotPasswordPage() {
   return (
-    <AuthCard title="Forgot your password?" description="Enter your email">
-      <ForgotPasswordForm />
-    </AuthCard>
+    <LanguageProvider initialLanguage="en">
+      <AuthCard title="Forgot your password?" description="Enter your email">
+        <ForgotPasswordForm />
+      </AuthCard>
+    </LanguageProvider>
   );
 }
 
 function ResetPasswordPage({ token }: { token?: string }) {
   return (
-    <AuthCard
-      title="Reset your password"
-      description="Choose a new password below"
-    >
-      {token ? (
-        <ResetPasswordForm token={token} />
-      ) : (
-        <InvalidResetLink reason="missing" />
-      )}
-    </AuthCard>
+    <LanguageProvider initialLanguage="en">
+      <AuthCard
+        title="Reset your password"
+        description="Choose a new password below"
+      >
+        {token ? (
+          <ResetPasswordForm token={token} />
+        ) : (
+          <InvalidResetLink reason="missing" />
+        )}
+      </AuthCard>
+    </LanguageProvider>
   );
 }
 

@@ -1,3 +1,5 @@
+import { translateUi } from "./ui-text";
+import type { Language } from "./locale";
 import type { FilterChip } from "@/components/common/FilterChips";
 import {
   PROPERTY_CATEGORIES,
@@ -85,6 +87,7 @@ export const BEDROOM_CATEGORIES: PropertyCategory[] = ["house", "apartment"];
 /** Builds the active-filter chip list for FilterChips from the current URL-derived filters. */
 export function buildPropertyFilterChips(
   filters: GetPropertiesParams,
+  language: Language = "en",
 ): FilterChip<keyof GetPropertiesParams>[] {
   const chips: FilterChip<keyof GetPropertiesParams>[] = [];
 
@@ -112,21 +115,27 @@ export function buildPropertyFilterChips(
   if (filters.minPrice !== undefined) {
     chips.push({
       key: "minPrice",
-      label: `Min ${formatPrice(filters.minPrice)}`,
+      label: translateUi("Min {{price}}", language, {
+        price: formatPrice(filters.minPrice, undefined, language),
+      }),
     });
   }
 
   if (filters.maxPrice !== undefined) {
     chips.push({
       key: "maxPrice",
-      label: `Max ${formatPrice(filters.maxPrice)}`,
+      label: translateUi("Max {{price}}", language, {
+        price: formatPrice(filters.maxPrice, undefined, language),
+      }),
     });
   }
 
   if (filters.minBedrooms !== undefined) {
     chips.push({
       key: "minBedrooms",
-      label: `${filters.minBedrooms}+ bedrooms`,
+      label: translateUi("{{count}}+ bedrooms", language, {
+        count: filters.minBedrooms,
+      }),
     });
   }
 

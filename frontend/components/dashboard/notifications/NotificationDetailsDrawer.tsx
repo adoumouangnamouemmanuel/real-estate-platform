@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 
@@ -38,6 +39,7 @@ export function NotificationDetailsDrawer({
   onMarkAsRead,
   isPending,
 }: NotificationDetailsDrawerProps) {
+  const ui = useUi();
   const Icon = notification ? NOTIFICATION_ICON[notification.type] : null;
   const category: NotificationCategory | null = notification
     ? NOTIFICATION_CATEGORY[notification.type]
@@ -53,21 +55,25 @@ export function NotificationDetailsDrawer({
         {notification && Icon && category && (
           <>
             <DrawerHeader>
-              <DrawerTitle>{notification.title}</DrawerTitle>
+              <DrawerTitle>{ui(notification.title)}</DrawerTitle>
               <DrawerDescription>
-                {NOTIFICATION_TYPE_LABEL[notification.type]}
+                <UiText text={NOTIFICATION_TYPE_LABEL[notification.type]} />
               </DrawerDescription>
             </DrawerHeader>
 
             <div className="flex flex-col gap-4 overflow-y-auto p-4">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground text-sm">
-                  {formatDateTime(notification.createdAt)}
+                  {formatDateTime(notification.createdAt, ui.language)}
                 </span>
                 <NotificationCategoryBadge category={category} />
               </div>
 
-              <p className="text-sm">{notification.body}</p>
+              <p className="text-sm">
+                {notification.type.startsWith("APPOINTMENT_")
+                  ? ui(notification.body)
+                  : notification.body}
+              </p>
             </div>
 
             <DrawerFooter className="flex-row flex-wrap justify-end">
@@ -76,7 +82,7 @@ export function NotificationDetailsDrawer({
                   href={notification.link}
                   className={buttonVariants({ variant: "outline", size: "sm" })}
                 >
-                  View details
+                  <UiText text={"View details"} />
                 </Link>
               )}
               {notification.status === "UNREAD" && (
@@ -85,7 +91,7 @@ export function NotificationDetailsDrawer({
                   disabled={isPending}
                   onClick={() => onMarkAsRead(notification.id)}
                 >
-                  Mark as read
+                  <UiText text={"Mark as read"} />
                 </Button>
               )}
             </DrawerFooter>

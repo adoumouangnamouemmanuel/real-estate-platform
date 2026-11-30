@@ -8,6 +8,8 @@ The format follows Keep a Changelog and the project uses a roadmap-driven delive
 
 ### Changed
 
+- **French/English interface and administration (30 November 2026).** Added persistent, request-scoped language across public pages, authentication, forms, validation, provider dashboards, notifications and administrative controls. Added a responsive administration workspace with live counts, searchable/paged reviews, protected inspections, per-action confirmation/reason dialogs, and audited moderation. Normalized analytics category keys and expanded bilingual API/UI/browser regressions. Existing users, passwords, listings and media are preserved; no database migration is required.
+
 - **Stage 6 — Product UX Remediation.** Closed nine gaps found by a live-browser
   product UX audit against the meeting decisions in
   `docs/PRODUCT_BACKEND_RECONCILIATION.md` §2. No backend, ER, API

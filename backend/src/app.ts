@@ -1,3 +1,4 @@
+import { requestLanguage } from "./utils/locale.js";
 import express from "express";
 import { randomUUID } from "node:crypto";
 import cors from "cors";
@@ -210,7 +211,11 @@ export function createApp(
         }
         sendSuccess(
           res,
-          await whatsappLink(property.propertyDeveloperId, property.id),
+          await whatsappLink(
+            property.propertyDeveloperId,
+            property.id,
+            requestLanguage(req),
+          ),
         );
       } catch (e) {
         next(e);
@@ -222,7 +227,14 @@ export function createApp(
     rateLimit("contact", 60),
     async (req, res, next) => {
       try {
-        sendSuccess(res, await whatsappLink(String(req.params.id)));
+        sendSuccess(
+          res,
+          await whatsappLink(
+            String(req.params.id),
+            undefined,
+            requestLanguage(req),
+          ),
+        );
       } catch (e) {
         next(e);
       }

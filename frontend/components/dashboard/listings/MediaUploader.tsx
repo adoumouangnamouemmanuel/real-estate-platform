@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { useEffect, useRef } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
@@ -15,21 +16,36 @@ const MAX_IMAGES = 10;
 const MAX_FILE_SIZE_MB = Number(process.env.NEXT_PUBLIC_UPLOAD_MAX_MB ?? 10);
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-function validateFiles(files: File[], currentCount: number): File[] {
+function validateFiles(
+  files: File[],
+  currentCount: number,
+  ui: ReturnType<typeof useUi>,
+): File[] {
   const accepted: File[] = [];
   let remaining = MAX_IMAGES - currentCount;
 
   for (const file of files) {
     if (remaining <= 0) {
-      toast.error(`You can only have up to ${MAX_IMAGES} photos per listing.`);
+      toast.error(
+        ui("You can only have up to {{count}} photos per listing.", {
+          count: MAX_IMAGES,
+        }),
+      );
       break;
     }
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      toast.error(`${file.name} isn't a supported image format.`);
+      toast.error(
+        ui("{{name}} isn't a supported image format.", { name: file.name }),
+      );
       continue;
     }
     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-      toast.error(`${file.name} is larger than ${MAX_FILE_SIZE_MB} MB.`);
+      toast.error(
+        ui("{{name}} is larger than {{size}} MB.", {
+          name: file.name,
+          size: MAX_FILE_SIZE_MB,
+        }),
+      );
       continue;
     }
     accepted.push(file);
@@ -51,6 +67,7 @@ function validateFiles(files: File[], currentCount: number): File[] {
  * whichever item currently has the lowest `order`.
  */
 export function MediaUploader() {
+  const ui = useUi();
   const {
     control,
     getValues,
@@ -100,7 +117,7 @@ export function MediaUploader() {
   function handleFilesSelected(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
     const currentCount = fields.length + pendingCount;
-    const accepted = validateFiles(Array.from(fileList), currentCount);
+    const accepted = validateFiles(Array.from(fileList), currentCount, ui);
     if (accepted.length > 0) queue.enqueue(accepted);
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -139,19 +156,25 @@ export function MediaUploader() {
 
   return (
     <DashboardSection
-      title="Photos"
-      description={`Up to ${MAX_IMAGES} photos. The first photo is the cover image.`}
+      title={ui("Photos")}
+      description={ui(
+        "Up to {{MAX_IMAGES}} photos. The first photo is the cover image.",
+        { MAX_IMAGES: MAX_IMAGES },
+      )}
     >
       <div className="flex flex-col gap-4">
         {fields.some((item) => item.publicId.startsWith("demo/")) && (
           <p className="text-muted-foreground text-sm">
-            Illustrative demo photos do not show this property. Replace them
-            with your own photos before advertising it.
+            <UiText
+              text={
+                "Illustrative demo photos do not show this property. Replace them with your own photos before advertising it."
+              }
+            />
           </p>
         )}
         {errors.media?.message && (
           <p role="alert" className="text-destructive text-xs">
-            {errors.media.message}
+            <UiText text={errors.media.message} />
           </p>
         )}
 
@@ -165,19 +188,25 @@ export function MediaUploader() {
                 {/* eslint-disable-next-line @next/next/no-img-element -- mock upload URLs aren't real remote hosts next/image can optimize */}
                 <img
                   src={item.url}
-                  alt={position === 0 ? "Cover photo" : `Photo ${position + 1}`}
+                  alt={
+                    position === 0
+                      ? ui("Cover photo")
+                      : ui("Photo {{value0}}", { value0: position + 1 })
+                  }
                   className="h-full w-full object-cover"
                 />
               </div>
               {position === 0 && (
-                <Badge className="absolute top-1.5 left-1.5">Cover</Badge>
+                <Badge className="absolute top-1.5 left-1.5">
+                  <UiText text={"Cover"} />
+                </Badge>
               )}
               <div className="absolute right-1.5 bottom-1.5 flex gap-1">
                 <Button
                   type="button"
                   variant="secondary"
                   size="icon-xs"
-                  aria-label="Move earlier"
+                  aria-label={ui("Move earlier")}
                   disabled={position === 0}
                   onClick={() => moveEarlier(position)}
                 >
@@ -187,7 +216,7 @@ export function MediaUploader() {
                   type="button"
                   variant="secondary"
                   size="icon-xs"
-                  aria-label="Move later"
+                  aria-label={ui("Move later")}
                   disabled={position === sorted.length - 1}
                   onClick={() => moveLater(position)}
                 >
@@ -197,7 +226,7 @@ export function MediaUploader() {
                   type="button"
                   variant="destructive"
                   size="icon-xs"
-                  aria-label="Remove photo"
+                  aria-label={ui("Remove photo")}
                   onClick={() => handleRemove(item.index)}
                 >
                   <X />
@@ -225,7 +254,7 @@ export function MediaUploader() {
                   {item.status === "FAILED" ? (
                     <>
                       <span className="px-2 text-center text-xs">
-                        Upload failed
+                        <UiText text={"Upload failed"} />
                       </span>
                       <Button
                         type="button"
@@ -233,13 +262,13 @@ export function MediaUploader() {
                         size="xs"
                         onClick={() => queue.retry(item.id)}
                       >
-                        Retry
+                        <UiText text={"Retry"} />
                       </Button>
                     </>
                   ) : (
                     <Loader2
                       className="size-5 animate-spin"
-                      aria-label="Uploading"
+                      aria-label={ui("Uploading")}
                     />
                   )}
                 </div>
@@ -248,7 +277,7 @@ export function MediaUploader() {
                     type="button"
                     variant="destructive"
                     size="icon-xs"
-                    aria-label="Remove"
+                    aria-label={ui("Remove")}
                     className="absolute right-1.5 bottom-1.5"
                     onClick={() => queue.remove(item.id)}
                   >
@@ -264,7 +293,7 @@ export function MediaUploader() {
               className="border-border text-muted-foreground hover:border-primary/40 hover:text-foreground flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-xs"
             >
               <Upload className="size-5" aria-hidden />
-              Add photos
+              <UiText text={"Add photos"} />
               <input
                 ref={inputRef}
                 id="listing-media-input"

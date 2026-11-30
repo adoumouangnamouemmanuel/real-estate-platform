@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { useAuthStore } from "@/store/authStore";
 import { Heart, Info } from "lucide-react";
@@ -26,6 +27,7 @@ import { useSavedProperties } from "@/hooks/useProperties";
  * backend doesn't do yet.
  */
 export function SavedPropertiesView() {
+  const ui = useUi();
   const authenticated = useAuthStore((state) => state.isAuthenticated);
   const { properties, savedCount, isLoading, isError, error } =
     useSavedProperties();
@@ -33,16 +35,22 @@ export function SavedPropertiesView() {
   if (!authenticated)
     return (
       <div className="container-page py-8">
-        <h1>Saved Properties</h1>
-        <p>Sign in to save properties to your account.</p>
-        <Link href="/login">Sign in</Link>
+        <h1>
+          <UiText text={"Saved Properties"} />
+        </h1>
+        <p>
+          <UiText text={"Sign in to save properties to your account."} />
+        </p>
+        <Link href="/login">
+          <UiText text={"Sign in"} />
+        </Link>
       </div>
     );
   return (
     <div className="flex flex-1 flex-col">
       <PageHeader
-        eyebrow="Your shortlist"
-        title="Saved Properties"
+        eyebrow={ui("Your shortlist")}
+        title={ui("Saved Properties")}
         meta={
           <p
             className="text-muted-foreground text-sm"
@@ -50,11 +58,13 @@ export function SavedPropertiesView() {
             aria-atomic="true"
           >
             {isLoading ? (
-              "Loading your saved properties"
+              ui("Loading your saved properties")
             ) : (
               <>
                 <AnimatedNumber value={savedCount} />
-                {savedCount === 1 ? " property saved" : " properties saved"}
+                {savedCount === 1
+                  ? ui(" property saved")
+                  : ui(" properties saved")}
               </>
             )}
           </p>
@@ -66,23 +76,28 @@ export function SavedPropertiesView() {
           <p className="text-muted-foreground border-border flex items-start gap-2 border-l-2 py-1 pl-3 text-sm">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              Saved properties are linked to your account and available when you
-              sign in.
+              <UiText
+                text={
+                  "Saved properties are linked to your account and available when you sign in."
+                }
+              />
             </span>
           </p>
         )}
 
         {!isLoading && !isError && savedCount === 0 ? (
           <EmptyState
-            title="Nothing saved yet"
-            description="Use the heart on any listing to keep it here while you compare."
+            title={ui("Nothing saved yet")}
+            description={ui(
+              "Use the heart on any listing to keep it here while you compare.",
+            )}
             action={
               <Link
                 href={ROUTES.PROPERTIES}
                 className={buttonVariants({ className: "mt-2 gap-2" })}
               >
                 <Heart className="size-4" aria-hidden />
-                Browse properties
+                <UiText text={"Browse properties"} />
               </Link>
             }
           />

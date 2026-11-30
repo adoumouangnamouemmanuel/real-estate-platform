@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { getServerUi } from "@/lib/server-locale";
+import { UiText } from "@/components/common/UiText";
 import Link from "next/link";
 
 import { AuthCard } from "@/components/auth/AuthCard";
@@ -6,10 +7,15 @@ import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { APP_NAME } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
 
-export const metadata: Metadata = {
-  title: `Forgot password | ${APP_NAME}`,
-  description: `Reset your ${APP_NAME} account password.`,
-};
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return {
+    title: ui("Forgot password") + " | " + APP_NAME,
+    description: ui("Reset your {{brand}} account password.", {
+      brand: APP_NAME,
+    }),
+  };
+}
 
 export default function ForgotPasswordPage() {
   return (
@@ -21,7 +27,7 @@ export default function ForgotPasswordPage() {
           href={ROUTES.LOGIN}
           className="font-medium text-white underline underline-offset-2 hover:text-white/80"
         >
-          Back to sign in
+          <UiText text={"Back to sign in"} />
         </Link>
       }
     >

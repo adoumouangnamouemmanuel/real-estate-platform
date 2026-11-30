@@ -1,3 +1,4 @@
+import { LanguageProvider } from "@/components/common/LanguageContext";
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +11,7 @@ import { renderWithQueryClient } from "@/test/renderWithQueryClient";
 const replace = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace }),
+  useRouter: () => ({ replace, refresh: vi.fn() }),
   usePathname: () => "/dashboard",
 }));
 
@@ -32,11 +33,13 @@ describe("Dashboard shell (real store, RequireAuth + chrome + Home page composed
     useAuthStore.getState().setBootstrapped();
 
     renderWithQueryClient(
-      <RequireAuth role="DEVELOPER">
-        <DashboardShell>
-          <DashboardHomePage />
-        </DashboardShell>
-      </RequireAuth>,
+      <LanguageProvider initialLanguage="en">
+        <RequireAuth role="DEVELOPER">
+          <DashboardShell>
+            <DashboardHomePage />
+          </DashboardShell>
+        </RequireAuth>
+      </LanguageProvider>,
     );
 
     // Chrome: both the desktop sidebar and the mobile nav render (CSS, not jsdom,
@@ -69,11 +72,13 @@ describe("Dashboard shell (real store, RequireAuth + chrome + Home page composed
     useAuthStore.getState().setBootstrapped();
 
     renderWithQueryClient(
-      <RequireAuth role="DEVELOPER">
-        <DashboardShell>
-          <DashboardHomePage />
-        </DashboardShell>
-      </RequireAuth>,
+      <LanguageProvider initialLanguage="en">
+        <RequireAuth role="DEVELOPER">
+          <DashboardShell>
+            <DashboardHomePage />
+          </DashboardShell>
+        </RequireAuth>
+      </LanguageProvider>,
     );
 
     const skipLink = screen.getByRole("link", { name: "Skip to main content" });
@@ -95,11 +100,13 @@ describe("Dashboard shell (real store, RequireAuth + chrome + Home page composed
     useAuthStore.getState().setBootstrapped();
 
     renderWithQueryClient(
-      <RequireAuth role="DEVELOPER">
-        <DashboardShell>
-          <DashboardHomePage />
-        </DashboardShell>
-      </RequireAuth>,
+      <LanguageProvider initialLanguage="en">
+        <RequireAuth role="DEVELOPER">
+          <DashboardShell>
+            <DashboardHomePage />
+          </DashboardShell>
+        </RequireAuth>
+      </LanguageProvider>,
     );
 
     expect(replace).toHaveBeenCalledWith("/forbidden");

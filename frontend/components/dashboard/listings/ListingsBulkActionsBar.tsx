@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { Button } from "@/components/ui/button";
 import type { PropertyStatus } from "@/types";
@@ -24,15 +25,19 @@ export function ListingsBulkActionsBar({
   onBulkDeleteRequest,
   isPending,
 }: ListingsBulkActionsBarProps) {
+  const ui = useUi();
   if (selectedCount === 0) return null;
 
   return (
     <div
       role="toolbar"
-      aria-label="Bulk actions"
+      aria-label={ui("Bulk actions")}
       className="border-border bg-muted/50 animate-in fade-in slide-in-from-top-1 flex flex-wrap items-center gap-3 rounded-lg border p-3 duration-200"
     >
-      <span className="text-sm font-medium">{selectedCount} selected</span>
+      <span className="text-sm font-medium">
+        {selectedCount}
+        <UiText text={" selected"} />
+      </span>
       <div className="ml-auto flex flex-wrap gap-2">
         <Button
           variant="outline"
@@ -40,7 +45,7 @@ export function ListingsBulkActionsBar({
           disabled={isPending}
           onClick={() => onBulkStatus("ACTIVE")}
         >
-          Publish / Reopen
+          <UiText text={"Publish / Reopen"} />
         </Button>
         <Button
           variant="outline"
@@ -48,7 +53,7 @@ export function ListingsBulkActionsBar({
           disabled={isPending}
           onClick={() => onBulkStatus("SUSPENDED")}
         >
-          Suspend
+          <UiText text={"Suspend"} />
         </Button>
         <Button
           variant="destructive"
@@ -56,10 +61,10 @@ export function ListingsBulkActionsBar({
           disabled={isPending}
           onClick={onBulkDeleteRequest}
         >
-          Delete
+          <UiText text={"Delete"} />
         </Button>
         <Button variant="ghost" size="sm" onClick={onClearSelection}>
-          Clear selection
+          <UiText text={"Clear selection"} />
         </Button>
       </div>
     </div>

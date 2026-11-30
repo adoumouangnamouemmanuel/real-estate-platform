@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { MessageCircle } from "lucide-react";
 import { useState } from "react";
@@ -22,6 +23,7 @@ export function WhatsAppCTA({
   endpoint,
   label = "Contact on WhatsApp",
 }: WhatsAppCTAProps) {
+  const ui = useUi();
   const [link, setLink] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,16 +47,16 @@ export function WhatsAppCTA({
     <div className="flex flex-col gap-1">
       <Button onClick={handleClick} disabled={isLoading} className="gap-2">
         <MessageCircle aria-hidden />
-        {isLoading ? "Opening WhatsApp…" : label}
+        {isLoading ? ui("Opening WhatsApp…") : ui(label)}
       </Button>
       {link && (
         <a href={link} target="_blank" rel="noopener noreferrer">
-          Continue to WhatsApp
+          <UiText text={"Continue to WhatsApp"} />
         </a>
       )}
       {error && (
         <p role="alert" className="text-destructive text-xs">
-          {error}
+          <UiText text={error} />
         </p>
       )}
     </div>

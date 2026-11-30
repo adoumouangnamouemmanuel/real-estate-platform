@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Building2 } from "lucide-react";
@@ -20,6 +21,7 @@ export function PropertyMediaGallery({
   media,
   title,
 }: PropertyMediaGalleryProps) {
+  const ui = useUi();
   const [activeIndex, setActiveIndex] = useState(0);
 
   if (media.length === 0) {
@@ -31,7 +33,7 @@ export function PropertyMediaGallery({
       <div className="bg-muted text-muted-foreground flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 rounded-xl md:aspect-[2/1] lg:aspect-[16/10]">
         <Building2 className="size-10" aria-hidden />
         <p className="text-foreground text-sm">
-          No photos for this listing yet
+          <UiText text={"No photos for this listing yet"} />
         </p>
       </div>
     );
@@ -43,7 +45,11 @@ export function PropertyMediaGallery({
     <div className="flex flex-col gap-3">
       {hasDemoPhotos(media) && (
         <p className="text-muted-foreground text-sm">
-          Illustrative demo photos — these do not show the listed property.
+          <UiText
+            text={
+              "Illustrative demo photos — these do not show the listed property."
+            }
+          />
         </p>
       )}
       {/* 16/10 rather than 16/9. In the detail page's two-column hero the
@@ -74,7 +80,11 @@ export function PropertyMediaGallery({
           >
             <Image
               src={activeImage.url}
-              alt={`${title} — photo ${activeIndex + 1} of ${media.length}`}
+              alt={ui("{{title}} — photo {{value1}} of {{value2}}", {
+                title: title,
+                value1: activeIndex + 1,
+                value2: media.length,
+              })}
               fill
               sizes="(min-width: 1024px) 900px, 100vw"
               className="object-cover"
@@ -99,7 +109,7 @@ export function PropertyMediaGallery({
       {media.length > 1 && (
         <div
           role="group"
-          aria-label="Property photos"
+          aria-label={ui("Property photos")}
           className="flex gap-2 overflow-x-auto"
         >
           {media.map((item, index) => (
@@ -107,7 +117,10 @@ export function PropertyMediaGallery({
               key={item.publicId}
               type="button"
               aria-current={index === activeIndex ? "true" : undefined}
-              aria-label={`Photo ${index + 1} of ${media.length}`}
+              aria-label={ui("Photo {{value0}} of {{value1}}", {
+                value0: index + 1,
+                value1: media.length,
+              })}
               onClick={() => setActiveIndex(index)}
               className={cn(
                 // Was size-16. Every listing in the catalogue carries exactly

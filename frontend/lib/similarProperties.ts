@@ -1,3 +1,5 @@
+import { translateUi } from "./ui-text";
+import type { Language } from "./locale";
 import { PROPERTY_CATEGORIES } from "@/constants/categories";
 import type { Property } from "@/types";
 
@@ -25,6 +27,7 @@ const MIN_SHARED_FEATURES = 2;
 function scoreCandidate(
   source: Property,
   candidate: Property,
+  language: Language,
 ): { score: number; fragments: string[]; tags: string[] } {
   let score = 0;
   const fragments: string[] = [];
@@ -36,12 +39,18 @@ function scoreCandidate(
 
   if (candidate.city === source.city) {
     score += 3;
-    fragments.push(`in ${candidate.city}`);
+    fragments.push(
+      translateUi("in {{city}}", language, { city: candidate.city }),
+    );
     tags.push("Similar location");
 
     if (candidate.district && candidate.district === source.district) {
       score += 2;
-      fragments.push(`in the ${candidate.district} area`);
+      fragments.push(
+        translateUi("in the {{district}} area", language, {
+          district: candidate.district,
+        }),
+      );
       // Same underlying signal as the city match above (location) — a
       // sharper match raises the score but doesn't earn a second tag.
     }
@@ -53,7 +62,7 @@ function scoreCandidate(
       PRICE_PROXIMITY_RATIO
   ) {
     score += 2;
-    fragments.push("within your price range");
+    fragments.push(translateUi("within your price range", language));
     tags.push("Similar price");
   }
 
@@ -66,7 +75,7 @@ function scoreCandidate(
     candidate.bedrooms === source.bedrooms
   ) {
     score += 1;
-    fragments.push("with the same number of bedrooms");
+    fragments.push(translateUi("with the same number of bedrooms", language));
     tags.push("Same bedroom count");
   }
 
@@ -83,7 +92,7 @@ function scoreCandidate(
     Math.abs(candidateSize - sourceSize) / sourceSize <= SIZE_PROXIMITY_RATIO
   ) {
     score += 1;
-    fragments.push("a similar size");
+    fragments.push(translateUi("a similar size", language));
     tags.push("Similar size");
   }
 
@@ -97,7 +106,9 @@ function scoreCandidate(
   if (sharedFeatures.length >= MIN_SHARED_FEATURES) {
     score += 1;
     fragments.push(
-      `shares ${sharedFeatures.length} features with this listing`,
+      translateUi("shares {{count}} features with this listing", language, {
+        count: sharedFeatures.length,
+      }),
     );
     tags.push(`${sharedFeatures.length} shared features`);
   }
@@ -105,7 +116,25 @@ function scoreCandidate(
   return { score, fragments, tags };
 }
 
-function buildReason(candidate: Property, fragments: string[]): string {
+function buildReason(
+  candidate: Property,
+  fragments: string[],
+  language: Language,
+): string {
+  if (language === "fr") {
+    if (fragments.length)
+      return translateUi("Similar criteria: {{criteria}}.", language, {
+        criteria: fragments.join(", "),
+      });
+    const label =
+      PROPERTY_CATEGORIES.find((option) => option.value === candidate.category)
+        ?.label ?? candidate.category;
+    return translateUi(
+      "Similar property in the {{category}} category.",
+      language,
+      { category: translateUi(label, language) },
+    );
+  }
   if (fragments.length === 0) {
     const categoryLabel =
       PROPERTY_CATEGORIES.find((option) => option.value === candidate.category)
@@ -132,17 +161,22 @@ export function rankSimilarProperties(
   source: Property,
   candidates: Property[],
   limit: number,
+  language: Language = "en",
 ): ScoredProperty[] {
   return candidates
     .map((candidate) => {
-      const { score, fragments, tags } = scoreCandidate(source, candidate);
+      const { score, fragments, tags } = scoreCandidate(
+        source,
+        candidate,
+        language,
+      );
       return { candidate, score, fragments, tags };
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map(({ candidate, fragments, tags }) => ({
       ...candidate,
-      reason: buildReason(candidate, fragments),
+      reason: buildReason(candidate, fragments, language),
       tags,
     }));
 }

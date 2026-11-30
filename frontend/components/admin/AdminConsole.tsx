@@ -1,305 +1,167 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
-import { api } from "@/lib/api";
-import { getErrorMessage } from "@/lib/errors";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
+import {
+  LayoutDashboard,
+  Users,
+  Building2,
+  Flag,
+  History,
+  ArrowUpRight,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
+import { useUi } from "@/components/common/UiText";
+import { SkipToContentLink } from "@/components/common/SkipToContentLink";
+import { LanguageToggle } from "@/components/common/LanguageToggle";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
+import { DashboardUserMenu } from "@/components/dashboard/DashboardUserMenu";
 import { Button } from "@/components/ui/button";
-const provider = z.object({
-  id: z.string(),
-  businessName: z.string().nullable(),
-  city: z.string(),
-  approvalStatus: z.string(),
-  isVerified: z.boolean(),
-});
-const report = z.object({
-  id: z.string(),
-  targetId: z.string(),
-  targetType: z.enum(["PROPERTY", "PROPERTY_DEVELOPER"]),
-  reason: z.string(),
-  description: z.string().nullable(),
-  status: z.string(),
-});
-const audit = z.object({
-  id: z.string(),
-  action: z.string(),
-  targetId: z.string(),
-  reason: z.string(),
-  createdAt: z.string(),
-});
-const ownedListing = z.object({
-  id: z.string(),
-  title: z.string(),
-  status: z.string(),
-  price: z.number(),
-  currency: z.string().nullable().optional(),
-});
-const page = <T extends z.ZodType>(item: T) =>
-  z.object({
-    success: z.literal(true),
-    data: z.object({
-      items: z.array(item),
-      page: z.number(),
-      totalPages: z.number(),
-    }),
-  });
+import { cn } from "@/lib/utils";
+import type { AdminAction, AdminInspection } from "@/services/admin.service";
+import { AdminOverview, type AdminSection } from "./AdminOverview";
+import { AdminProviders } from "./AdminProviders";
+import { AdminListings } from "./AdminListings";
+import { AdminReports } from "./AdminReports";
+import { AdminActivity } from "./AdminActivity";
+import { AdminActionDialog } from "./AdminActionDialog";
+import { AdminInspector } from "./AdminInspector";
+
+const sections = [
+  { value: "overview", label: "Overview", icon: LayoutDashboard },
+  { value: "providers", label: "Providers", icon: Users },
+  { value: "listings", label: "Listings", icon: Building2 },
+  { value: "reports", label: "Reports", icon: Flag },
+  { value: "activity", label: "Activity", icon: History },
+] as const;
 export function AdminConsole() {
-  const [reason, setReason] = useState(""),
-    [index, setIndex] = useState(1),
+  const ui = useUi(),
     cache = useQueryClient();
-  const providers = useQuery({
-    queryKey: ["admin", "providers", index],
-    queryFn: async () =>
-      page(provider).parse(
-        (
-          await api.get("/admin/developers", {
-            params: { page: index, pageSize: 20 },
-          })
-        ).data,
-      ).data,
-  });
-  const portfolio = useQuery({
-    queryKey: ["admin", "portfolio", index],
-    queryFn: async () =>
-      page(ownedListing).parse(
-        (
-          await api.get("/admin/portfolio", {
-            params: { page: index, pageSize: 20 },
-          })
-        ).data,
-      ).data,
-  });
-  const reports = useQuery({
-    queryKey: ["admin", "reports", index],
-    queryFn: async () =>
-      page(report).parse(
-        (
-          await api.get("/admin/reports", {
-            params: { page: index, pageSize: 20 },
-          })
-        ).data,
-      ).data,
-  });
-  const history = useQuery({
-    queryKey: ["admin", "audit", index],
-    queryFn: async () =>
-      page(audit).parse(
-        (
-          await api.get("/admin/audit", {
-            params: { page: index, pageSize: 20 },
-          })
-        ).data,
-      ).data,
-  });
-  const change = useMutation({
-    mutationFn: ({
-      path,
-      body,
-    }: {
-      path: string;
-      body: Record<string, string | boolean>;
-    }) => api.patch(path, { ...body, reason }),
-    onSuccess: () => cache.invalidateQueries({ queryKey: ["admin"] }),
-  });
-  const disabled = change.isPending || reason.trim().length < 5;
+  const fetching = useIsFetching({ queryKey: ["admin"] });
+  const [section, setSection] = useState<AdminSection>("overview");
+  const [action, setAction] = useState<AdminAction | null>(null),
+    [inspection, setInspection] = useState<AdminInspection | null>(null);
+  const review = (next: AdminAction) => {
+    setInspection(null);
+    setAction(next);
+  };
   return (
-    <main className="container-page flex flex-col gap-6 py-8">
-      <Link href="/">Back to marketplace</Link>
-      <h1 className="text-page-title">Lumavok administration</h1>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-subsection-title">Your preserved listings</h2>
-        <p>
-          These records belong to your administrator account. Provider editing
-          permissions are separate. Listings with incomplete pricing or provider
-          details need review before public release.
-        </p>
-        {portfolio.isPending && <p>Loading owned listings…</p>}
-        {portfolio.isError && (
-          <p role="alert">
-            Owned listings could not be loaded.{" "}
-            <Button onClick={() => void portfolio.refetch()}>Retry</Button>
-          </p>
-        )}
-        {portfolio.data?.items.length === 0 && (
-          <p>No owned listings on this page.</p>
-        )}
-        {portfolio.data?.items.map((item) => (
-          <article key={item.id} className="border-border rounded border p-3">
-            <p className="font-semibold">{item.title || "Untitled listing"}</p>
-            <p>
-              {item.status} ·{" "}
-              {item.currency
-                ? `${item.currency} ${item.price.toLocaleString()}`
-                : "Currency requires review"}
-            </p>
-          </article>
-        ))}
-      </section>
-      <label>
-        Review reason or private evidence reference
-        <textarea
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          minLength={5}
-          maxLength={1000}
-          className="border-input block w-full rounded border p-2"
-        />
-      </label>
-      <p className="text-muted-foreground">
-        Verify identity or business evidence through your approved private
-        process before assigning a badge. Record a reference here; do not paste
-        identity documents.
-      </p>
-      {change.isError && <p role="alert">{getErrorMessage(change.error)}</p>}
-      {change.isSuccess && <p role="status">Review recorded.</p>}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-subsection-title">Providers</h2>
-        {providers.isPending && <p>Loading providers…</p>}
-        {providers.isError && (
-          <p role="alert">
-            {getErrorMessage(providers.error)}
-            <Button onClick={() => void providers.refetch()}>Retry</Button>
-          </p>
-        )}
-        {providers.data?.items.length === 0 && (
-          <p>No providers on this page.</p>
-        )}
-        {providers.data?.items.map((p) => (
-          <article
-            key={p.id}
-            className="border-border flex flex-wrap items-center gap-3 rounded border p-3"
-          >
-            <span>
-              {p.businessName ?? p.id} · {p.city} · {p.approvalStatus}
-            </span>
-            {["APPROVED", "PENDING", "SUSPENDED"].map((status) => (
-              <Button
-                key={status}
-                disabled={disabled || p.approvalStatus === status}
-                onClick={() => {
-                  if (
-                    status !== "SUSPENDED" ||
-                    window.confirm(
-                      "Suspend this provider and invalidate their sessions?",
-                    )
-                  )
-                    change.mutate({
-                      path: `/admin/developers/${p.id}`,
-                      body: { approvalStatus: status },
-                    });
-                }}
-              >
-                {status}
-              </Button>
-            ))}
-            <Button
-              disabled={disabled}
-              onClick={() =>
-                change.mutate({
-                  path: `/admin/developers/${p.id}`,
-                  body: { isVerified: !p.isVerified },
-                })
-              }
-            >
-              {p.isVerified ? "Remove verification" : "Record verification"}
-            </Button>
-          </article>
-        ))}
-      </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-subsection-title">Reports</h2>
-        {reports.isPending && <p>Loading reports…</p>}
-        {reports.isError && (
-          <p role="alert">
-            {getErrorMessage(reports.error)}
-            <Button onClick={() => void reports.refetch()}>Retry</Button>
-          </p>
-        )}
-        {reports.data?.items.length === 0 && <p>No reports on this page.</p>}
-        {reports.data?.items.map((r) => (
-          <article
-            key={r.id}
-            className="border-border flex flex-col gap-2 rounded border p-3"
-          >
-            <p>
-              {r.reason} · {r.status}
-            </p>
-            <p>{r.description}</p>
-            <Link
-              href={
-                r.targetType === "PROPERTY"
-                  ? `/properties/${r.targetId}`
-                  : `/developers/${r.targetId}`
-              }
-            >
-              Inspect reported item
-            </Link>
-            <div className="flex flex-wrap gap-2">
-              {["UNDER_REVIEW", "RESOLVED", "DISMISSED"].map((status) => (
-                <Button
-                  key={status}
-                  disabled={disabled}
-                  onClick={() =>
-                    change.mutate({
-                      path: `/admin/reports/${r.id}`,
-                      body: { status },
-                    })
-                  }
-                >
-                  {status}
-                </Button>
-              ))}
-              {r.targetType === "PROPERTY" && (
-                <Button
-                  disabled={disabled}
-                  onClick={() => {
-                    if (window.confirm("Withdraw the reported listing?"))
-                      change.mutate({
-                        path: `/admin/listings/${r.targetId}`,
-                        body: { status: "SUSPENDED" },
-                      });
-                  }}
-                >
-                  Withdraw listing
-                </Button>
-              )}
-            </div>
-          </article>
-        ))}
-      </section>
-      <section>
-        <h2 className="text-subsection-title">Audit history</h2>
-        {history.isError && (
-          <p role="alert">Audit history could not be loaded.</p>
-        )}
-        {history.data?.items.map((event) => (
-          <p key={event.id}>
-            {new Date(event.createdAt).toLocaleString()} · {event.action} ·{" "}
-            {event.targetId} · {event.reason}
-          </p>
-        ))}
-      </section>
-      <nav aria-label="Administration pages" className="flex gap-3">
-        <Button disabled={index === 1} onClick={() => setIndex(index - 1)}>
-          Previous
-        </Button>
-        <span>Page {index}</span>
-        <Button
-          disabled={
-            index >=
-            Math.max(
-              providers.data?.totalPages ?? 1,
-              reports.data?.totalPages ?? 1,
-              history.data?.totalPages ?? 1,
-              portfolio.data?.totalPages ?? 1,
-            )
-          }
-          onClick={() => setIndex(index + 1)}
+    <div className="bg-muted/20 min-h-dvh lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+      <SkipToContentLink targetId="admin-content" />
+      <aside className="border-border bg-card border-b lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0">
+        <Link
+          href="/"
+          className="focus-visible:ring-ring flex items-center gap-3 px-5 py-5 outline-none focus-visible:ring-2"
         >
-          Next
-        </Button>
-      </nav>
-    </main>
+          <span className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-xl">
+            <ShieldCheck className="size-5" aria-hidden />
+          </span>
+          <span>
+            <span className="block text-lg font-semibold tracking-tight">
+              Lumavok
+            </span>
+            <span className="text-muted-foreground block text-[11px] tracking-widest uppercase">
+              {ui("Administration")}
+            </span>
+          </span>
+        </Link>
+        <nav
+          aria-label={ui("Administration navigation")}
+          className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-4 lg:pt-5"
+        >
+          {sections.map(({ value, label, icon: Icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={section === value}
+              onClick={() => setSection(value)}
+              className={cn(
+                "focus-visible:ring-ring flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors outline-none focus-visible:ring-2",
+                section === value
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <Icon className="size-4" aria-hidden />
+              {ui(label)}
+            </button>
+          ))}
+        </nav>
+        <div className="text-muted-foreground mt-auto hidden flex-col gap-3 px-5 pb-5 text-xs lg:flex">
+          <p className="border-border border-t pt-5 leading-relaxed">
+            {ui("Private workspace for marketplace quality and trust.")}
+          </p>
+          <Link
+            href="/"
+            className="hover:text-foreground flex items-center gap-2"
+          >
+            {ui("Back to marketplace")}
+            <ArrowUpRight className="size-3.5" />
+          </Link>
+        </div>
+      </aside>
+      <div className="min-w-0">
+        <header className="border-border bg-background/95 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 backdrop-blur-sm sm:px-6 lg:px-8">
+          <div>
+            <p className="text-muted-foreground text-[11px] tracking-wider uppercase">
+              Lumavok Real State
+            </p>
+            <h1 className="mt-1 text-xl font-semibold tracking-tight">
+              {ui("Administration")}
+            </h1>
+          </div>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={ui("Refresh administration")}
+              disabled={fetching > 0}
+              onClick={() =>
+                void cache.invalidateQueries({ queryKey: ["admin"] })
+              }
+            >
+              <RefreshCw
+                className={cn("size-4", fetching > 0 && "animate-spin")}
+              />
+            </Button>
+            <LanguageToggle />
+            <ThemeToggle />
+            <DashboardUserMenu />
+          </div>
+        </header>
+        <main
+          id="admin-content"
+          className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+        >
+          {section === "overview" && <AdminOverview onNavigate={setSection} />}
+          {section === "providers" && (
+            <AdminProviders onAction={review} onInspect={setInspection} />
+          )}
+          {section === "listings" && (
+            <AdminListings onAction={review} onInspect={setInspection} />
+          )}
+          {section === "reports" && (
+            <AdminReports onAction={review} onInspect={setInspection} />
+          )}
+          {section === "activity" && <AdminActivity />}
+        </main>
+      </div>
+      {action && (
+        <AdminActionDialog
+          key={`${action.kind}-${action.id}-${JSON.stringify(action)}`}
+          action={action}
+          onClose={() => setAction(null)}
+        />
+      )}
+      {inspection && (
+        <AdminInspector
+          key={`${inspection.kind}-${inspection.id}`}
+          target={inspection}
+          onClose={() => setInspection(null)}
+          onAction={review}
+        />
+      )}
+    </div>
   );
 }

@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { getServerUi } from "@/lib/server-locale";
+import { UiText } from "@/components/common/UiText";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/common/EmptyState";
@@ -6,9 +7,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { APP_NAME } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
 
-export const metadata: Metadata = {
-  title: `Access denied | ${APP_NAME}`,
-};
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return {
+    title: ui("Access denied") + " | " + APP_NAME,
+  };
+}
 
 export default function ForbiddenPage() {
   return (
@@ -18,7 +22,7 @@ export default function ForbiddenPage() {
         description="Your account doesn't have permission to view this page."
         action={
           <Link href={ROUTES.HOME} className={buttonVariants()}>
-            Back to home
+            <UiText text={"Back to home"} />
           </Link>
         }
       />

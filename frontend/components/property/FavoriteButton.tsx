@@ -1,4 +1,5 @@
 "use client";
+import { useUi } from "@/components/common/UiText";
 
 import { Heart } from "lucide-react";
 import { motion } from "framer-motion";
@@ -32,6 +33,7 @@ export function FavoriteButton({
   size = "sm",
   className,
 }: FavoriteButtonProps) {
+  const ui = useUi();
   const authenticated = useAuthStore((state) => state.isAuthenticated);
   const isFavorited = useIsFavorited(propertyId);
   const toggle = useToggleFavorite();
@@ -39,7 +41,9 @@ export function FavoriteButton({
     return (
       <Link
         href="/login"
-        aria-label={`Sign in to save ${propertyTitle}`}
+        aria-label={ui("Sign in to save {{propertyTitle}}", {
+          propertyTitle: propertyTitle,
+        })}
         className={cn(
           "bg-background/90 focus-visible:ring-ring inline-flex size-9 items-center justify-center rounded-full focus-visible:ring-3",
           size === "lg" && "size-11 border",
@@ -57,15 +61,19 @@ export function FavoriteButton({
       aria-pressed={isFavorited}
       aria-label={
         isFavorited
-          ? `Remove ${propertyTitle} from saved properties`
-          : `Save ${propertyTitle}`
+          ? ui("Remove {{propertyTitle}} from saved properties", {
+              propertyTitle: propertyTitle,
+            })
+          : ui("Save {{propertyTitle}}", { propertyTitle: propertyTitle })
       }
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
         toggle.mutate(propertyId, {
           onError: () =>
-            toast.error("Could not update saved properties. Please try again."),
+            toast.error(
+              ui("Could not update saved properties. Please try again."),
+            ),
         });
       }}
       className={cn(

@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import {
   Dialog,
@@ -27,16 +28,21 @@ export function DeleteListingDialog({
   onConfirm,
   isPending,
 }: DeleteListingDialogProps) {
+  const ui = useUi();
   const description =
     "title" in target ? (
       <>
-        This permanently deletes <strong>{target.title}</strong>. This
-        can&apos;t be undone.
+        <UiText text={"This permanently deletes "} />
+        <strong>{target.title}</strong>
+        <UiText text={". This can't be undone."} />
       </>
     ) : (
       <>
-        This permanently deletes <strong>{target.count}</strong> listing
-        {target.count === 1 ? "" : "s"}. This can&apos;t be undone.
+        <UiText text={"This permanently deletes "} />
+        <strong>{target.count}</strong>
+        <UiText text={" listing"} />
+        {target.count === 1 ? "" : "s"}
+        <UiText text={". This can't be undone."} />
       </>
     );
 
@@ -45,7 +51,8 @@ export function DeleteListingDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            Delete listing{"count" in target && target.count !== 1 ? "s" : ""}?
+            <UiText text={"Delete listing"} />
+            {"count" in target && target.count !== 1 ? "s" : ""}?
           </DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
@@ -55,14 +62,14 @@ export function DeleteListingDialog({
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
-            Cancel
+            <UiText text={"Cancel"} />
           </Button>
           <Button
             variant="destructive"
             onClick={onConfirm}
             disabled={isPending}
           >
-            {isPending ? "Deleting…" : "Delete"}
+            {isPending ? ui("Deleting…") : ui("Delete")}
           </Button>
         </DialogFooter>
       </DialogContent>

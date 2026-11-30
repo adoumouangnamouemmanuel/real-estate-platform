@@ -1,3 +1,5 @@
+import { UiText } from "@/components/common/UiText";
+import { LanguageToggle } from "@/components/common/LanguageToggle";
 import Link from "next/link";
 
 import {
@@ -31,6 +33,9 @@ export function AuthCard({
         className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/60 to-black/40"
       />
 
+      <div className="bg-background text-foreground absolute top-4 right-4 z-10 rounded-lg border p-1">
+        <LanguageToggle />
+      </div>
       <MotionReveal className="relative flex w-full max-w-sm flex-col gap-6">
         <Link
           href={ROUTES.HOME}
@@ -45,10 +50,12 @@ export function AuthCard({
         >
           <div className="flex flex-col gap-1 text-center">
             <h1 className="font-display text-2xl leading-tight font-semibold tracking-tight">
-              {title}
+              <UiText text={title} />
             </h1>
             {description && (
-              <p className="text-muted-foreground text-sm">{description}</p>
+              <p className="text-muted-foreground text-sm">
+                <UiText text={description} />
+              </p>
             )}
           </div>
 

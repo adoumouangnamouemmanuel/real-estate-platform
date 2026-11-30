@@ -1,4 +1,6 @@
 "use client";
+import { UiText } from "@/components/common/UiText";
+import { useUi } from "@/components/common/UiText";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppointmentStatusCounts } from "@/hooks/useAppointments";
@@ -19,6 +21,7 @@ export function AppointmentsStatusSummary({
   activeStatus,
   onSelectStatus,
 }: AppointmentsStatusSummaryProps) {
+  const ui = useUi();
   const { data: counts, isLoading } = useAppointmentStatusCounts();
 
   if (isLoading || !counts) {
@@ -34,7 +37,7 @@ export function AppointmentsStatusSummary({
   return (
     <div
       role="group"
-      aria-label="Filter by status"
+      aria-label={ui("Filter by status")}
       className="flex flex-wrap gap-2"
     >
       {APPOINTMENT_STATUS_OPTIONS.map((option) => {
@@ -53,7 +56,7 @@ export function AppointmentsStatusSummary({
                 : "border-border bg-background hover:bg-muted",
             )}
           >
-            {option.label}{" "}
+            <UiText text={option.label} />{" "}
             <span
               className={cn(
                 "tabular-nums",

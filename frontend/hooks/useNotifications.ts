@@ -1,4 +1,5 @@
 "use client";
+import { useUi } from "@/components/common/UiText";
 
 import {
   keepPreviousData,
@@ -57,6 +58,7 @@ export function useMarkNotificationRead() {
 }
 
 export function useMarkAllNotificationsRead() {
+  const ui = useUi();
   const invalidate = useInvalidateNotifications();
 
   return useMutation({
@@ -64,7 +66,11 @@ export function useMarkAllNotificationsRead() {
     onSuccess: ({ updated }) => {
       invalidate();
       if (updated.length > 0) {
-        toast.success(`${updated.length} notification(s) marked as read.`);
+        toast.success(
+          ui("{{count}} notification(s) marked as read.", {
+            count: updated.length,
+          }),
+        );
       }
     },
     onError: (error) => toast.error(getErrorMessage(error)),

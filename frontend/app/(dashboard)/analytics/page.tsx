@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { getServerUi } from "@/lib/server-locale";
 
 import { AnalyticsView } from "@/components/dashboard/analytics/AnalyticsView";
 import { DashboardPageContainer } from "@/components/dashboard/DashboardPageContainer";
@@ -9,10 +9,13 @@ import {
   type RawAnalyticsSearchParams,
 } from "@/lib/analyticsFilters";
 
-export const metadata: Metadata = {
-  title: `Analytics | ${APP_NAME}`,
-  description: "Track appointment conversion and portfolio composition.",
-};
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return {
+    title: ui("Analytics") + " | " + APP_NAME,
+    description: ui("Track appointment conversion and portfolio composition."),
+  };
+}
 
 interface AnalyticsPageProps {
   searchParams: Promise<RawAnalyticsSearchParams>;

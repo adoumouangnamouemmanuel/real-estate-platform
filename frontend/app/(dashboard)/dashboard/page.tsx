@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { getServerUi } from "@/lib/server-locale";
 
 import { DashboardPageContainer } from "@/components/dashboard/DashboardPageContainer";
 import { AppointmentOverview } from "@/components/dashboard/home/AppointmentOverview";
@@ -12,10 +12,13 @@ import { RecentListings } from "@/components/dashboard/home/RecentListings";
 import { MotionReveal } from "@/components/motion";
 import { APP_NAME } from "@/constants/config";
 
-export const metadata: Metadata = {
-  title: `Dashboard | ${APP_NAME}`,
-  description: "Your listings, appointments, and analytics at a glance.",
-};
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return {
+    title: ui("Dashboard") + " | " + APP_NAME,
+    description: ui("Your listings, appointments, and analytics at a glance."),
+  };
+}
 
 /**
  * Developer Dashboard Home. A Server Component that lays out the grid and

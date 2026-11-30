@@ -1,10 +1,12 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const ui = useUi();
   return (
     <div
       data-slot="table-container"
@@ -14,7 +16,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
       // table wide enough to overflow, whether or not that's expected today.
       tabIndex={0}
       role="region"
-      aria-label="Scrollable table"
+      aria-label={ui("Scrollable table")}
       className="relative w-full overflow-x-auto"
     >
       <table
@@ -86,7 +88,13 @@ function TableHead({
         className,
       )}
       {...props}
-    />
+    >
+      {typeof props.children === "string" ? (
+        <UiText text={props.children} />
+      ) : (
+        props.children
+      )}
+    </th>
   );
 }
 

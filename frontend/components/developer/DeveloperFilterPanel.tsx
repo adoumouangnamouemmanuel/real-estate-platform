@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { Button } from "@/components/ui/button";
 import { CITIES } from "@/constants/locations";
@@ -25,6 +26,7 @@ export function DeveloperFilterPanel({
   filters,
   onApply,
 }: DeveloperFilterPanelProps) {
+  const ui = useUi();
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -40,14 +42,14 @@ export function DeveloperFilterPanel({
     >
       <div className="flex flex-col gap-1">
         <label htmlFor="dev-filter-q" className="text-muted-foreground text-xs">
-          Keyword
+          <UiText text={"Keyword"} />
         </label>
         <input
           id="dev-filter-q"
           name="q"
           type="text"
           defaultValue={filters.q ?? ""}
-          placeholder="Company name, city…"
+          placeholder={ui("Company name, city…")}
           className={INPUT_CLASSNAME}
         />
       </div>
@@ -57,7 +59,7 @@ export function DeveloperFilterPanel({
           htmlFor="dev-filter-city"
           className="text-muted-foreground text-xs"
         >
-          Location
+          <UiText text={"Location"} />
         </label>
         <select
           id="dev-filter-city"
@@ -67,7 +69,9 @@ export function DeveloperFilterPanel({
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">All locations</option>
+          <option value="">
+            <UiText text={"All locations"} />
+          </option>
           {CITIES.map((city) => (
             <option key={city} value={city}>
               {city}
@@ -81,7 +85,7 @@ export function DeveloperFilterPanel({
           htmlFor="dev-filter-sort"
           className="text-muted-foreground text-xs"
         >
-          Sort by
+          <UiText text={"Sort by"} />
         </label>
         <select
           id="dev-filter-sort"
@@ -93,14 +97,14 @@ export function DeveloperFilterPanel({
         >
           {SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              <UiText text={option.label} />
             </option>
           ))}
         </select>
       </div>
 
       <Button type="submit" size="sm">
-        Apply
+        <UiText text={"Apply"} />
       </Button>
     </form>
   );

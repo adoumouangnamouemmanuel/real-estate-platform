@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { getServerUi } from "@/lib/server-locale";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { DevelopersView } from "@/components/developer/DevelopersView";
@@ -8,10 +8,13 @@ import {
   type RawDeveloperSearchParams,
 } from "@/lib/developerFilters";
 
-export const metadata: Metadata = {
-  title: `Developers | ${APP_NAME}`,
-  description: "Browse property developers across African markets.",
-};
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return {
+    title: ui("Developers") + " | " + APP_NAME,
+    description: ui("Browse property developers across African markets."),
+  };
+}
 
 interface DevelopersPageProps {
   searchParams: Promise<RawDeveloperSearchParams>;

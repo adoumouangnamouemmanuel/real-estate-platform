@@ -1,3 +1,4 @@
+import { UiText } from "@/components/common/UiText";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/common/EmptyState";
@@ -12,7 +13,7 @@ export default function NotFound() {
         description="The page you're looking for doesn't exist or may have been moved."
         action={
           <Link href={ROUTES.HOME} className={buttonVariants()}>
-            Back to home
+            <UiText text={"Back to home"} />
           </Link>
         }
       />

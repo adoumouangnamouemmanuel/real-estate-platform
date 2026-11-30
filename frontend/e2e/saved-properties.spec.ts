@@ -20,8 +20,21 @@ test("saved properties persist across reloads for the authenticated account", as
       exact: true,
     })
     .first();
+  const remove = page
+    .getByRole("button", {
+      name: `Remove ${property.title} from saved properties`,
+      exact: true,
+    })
+    .first();
+  await expect(save.or(remove).first()).toBeVisible();
   if (await save.isVisible()) {
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PUT" &&
+        response.url().includes("/favorites/" + property.id),
+    );
     await save.click();
+    expect((await saved).status()).toBe(200);
     await expect(
       page
         .getByRole("button", {

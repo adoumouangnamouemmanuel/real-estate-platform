@@ -1,4 +1,5 @@
 "use client";
+import { UiText } from "@/components/common/UiText";
 
 import type { PropertySort } from "@/services";
 
@@ -29,7 +30,7 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
         htmlFor="filter-sort"
         className="text-muted-foreground shrink-0 text-sm"
       >
-        Sort by
+        <UiText text={"Sort by"} />
       </label>
       <select
         id="filter-sort"
@@ -39,7 +40,7 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
       >
         {SORT_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            <UiText text={option.label} />
           </option>
         ))}
       </select>

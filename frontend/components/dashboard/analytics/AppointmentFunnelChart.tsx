@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { motion } from "framer-motion";
 import { useState } from "react";
@@ -39,6 +40,7 @@ export function AppointmentFunnelChart({
   funnel,
   isLoading,
 }: AppointmentFunnelChartProps) {
+  const ui = useUi();
   const [view, setView] = useState<"chart" | "table">("chart");
 
   const maxCount = Math.max(
@@ -48,8 +50,8 @@ export function AppointmentFunnelChart({
 
   return (
     <DashboardSection
-      title="Appointment Funnel"
-      description="Requested viewings and how they resolved this period."
+      title={ui("Appointment Funnel")}
+      description={ui("Requested viewings and how they resolved this period.")}
       action={
         !isLoading &&
         funnel &&
@@ -59,7 +61,7 @@ export function AppointmentFunnelChart({
             size="sm"
             onClick={() => setView(view === "chart" ? "table" : "chart")}
           >
-            {view === "chart" ? "View as table" : "View as chart"}
+            {view === "chart" ? ui("View as table") : ui("View as chart")}
           </Button>
         )
       }
@@ -68,21 +70,29 @@ export function AppointmentFunnelChart({
         <Skeleton className="h-48 w-full" />
       ) : funnel.totalRequested === 0 ? (
         <EmptyState
-          title="No appointments requested this period"
-          description="Try a longer period, or check back once requests come in."
+          title={ui("No appointments requested this period")}
+          description={ui(
+            "Try a longer period, or check back once requests come in.",
+          )}
         />
       ) : view === "table" ? (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Stage</TableHead>
-              <TableHead className="text-right">Count</TableHead>
+              <TableHead>
+                <UiText text={"Stage"} />
+              </TableHead>
+              <TableHead className="text-right">
+                <UiText text={"Count"} />
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {funnel.stages.map((stage) => (
               <TableRow key={stage.status}>
-                <TableCell>{APPOINTMENT_STATUS_LABEL[stage.status]}</TableCell>
+                <TableCell>
+                  <UiText text={APPOINTMENT_STATUS_LABEL[stage.status]} />
+                </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {stage.count}
                 </TableCell>
@@ -95,7 +105,7 @@ export function AppointmentFunnelChart({
           {funnel.stages.map((stage) => (
             <div key={stage.status} className="flex items-center gap-3">
               <span className="text-muted-foreground w-28 shrink-0 text-sm">
-                {APPOINTMENT_STATUS_LABEL[stage.status]}
+                <UiText text={APPOINTMENT_STATUS_LABEL[stage.status]} />
               </span>
               <div className="bg-muted h-6 flex-1 overflow-hidden rounded-md">
                 <motion.div
