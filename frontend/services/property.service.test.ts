@@ -1,82 +1,76 @@
-import { describe, expect, it } from "vitest";
-
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
+vi.mock("@/lib/api", () => ({
+  api: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+    put: vi.fn(),
+  },
+}));
+beforeEach(() => vi.resetAllMocks());
 import { propertyService } from "./property.service";
 import { MOCK_PROPERTIES } from "./mocks/properties.mock";
-
-describe("propertyService.getProperties — listingType filter", () => {
-  it("returns only sale listings when filtered to SALE", async () => {
-    const result = await propertyService.getProperties({
-      listingType: "SALE",
-      pageSize: 100,
-    });
-
-    expect(result.items.length).toBeGreaterThan(0);
-    expect(result.items.every((item) => item.listingType === "SALE")).toBe(
-      true,
-    );
-  });
-
-  it("returns only rentals when filtered to RENT", async () => {
-    const result = await propertyService.getProperties({
-      listingType: "RENT",
-      pageSize: 100,
-    });
-
-    expect(result.items.length).toBeGreaterThan(0);
-    expect(result.items.every((item) => item.listingType === "RENT")).toBe(
-      true,
-    );
-  });
-
-  it("returns both types when unfiltered, and the two partitions sum to the whole catalogue", async () => {
-    const [all, sale, rent] = await Promise.all([
-      propertyService.getProperties({ pageSize: 100 }),
-      propertyService.getProperties({ listingType: "SALE", pageSize: 100 }),
-      propertyService.getProperties({ listingType: "RENT", pageSize: 100 }),
-    ]);
-
-    expect(sale.total + rent.total).toBe(all.total);
-  });
-
-  it("composes with other filters rather than replacing them", async () => {
-    const result = await propertyService.getProperties({
-      listingType: "SALE",
-      city: "Accra",
-      pageSize: 100,
-    });
-
+describe("property HTTP contract", () => {
+  it("sends complete filters including zero-valued limits", async () => {
+    const data = { items: [], total: 0 };
+    vi.mocked(api.get).mockResolvedValue({ data: { data } });
     expect(
-      result.items.every(
-        (item) => item.listingType === "SALE" && item.city === "Accra",
-      ),
-    ).toBe(true);
+      await propertyService.getProperties({
+        page: 2,
+        pageSize: 5,
+        q: "land",
+        city: "Accra",
+        category: "land",
+        listingType: "SALE",
+        minPrice: 0,
+        maxPrice: 500,
+        minBedrooms: 0,
+        sort: "price_asc",
+      }),
+    ).toEqual(data);
+    expect(api.get).toHaveBeenCalledWith("/properties", {
+      params: {
+        page: 2,
+        pageSize: 5,
+        q: "land",
+        city: "Accra",
+        category: "land",
+        listingType: "SALE",
+        minPrice: 0,
+        maxPrice: 500,
+        minBedrooms: 0,
+        sort: "price_asc",
+      },
+    });
   });
-});
-
-describe("propertyService.getPropertiesByIds", () => {
-  it("resolves ids in the order given", async () => {
-    const [first, second] = MOCK_PROPERTIES;
-    const result = await propertyService.getPropertiesByIds([
-      second.id,
-      first.id,
-    ]);
-
-    expect(result.map((item) => item.id)).toEqual([second.id, first.id]);
+  it("reads a public detail by slug", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { data: MOCK_PROPERTIES[0] },
+    });
+    expect(await propertyService.getPropertyBySlug("listing")).toEqual(
+      MOCK_PROPERTIES[0],
+    );
+    expect(api.get).toHaveBeenCalledWith("/properties/listing");
   });
-
-  it("silently drops ids with no matching property", async () => {
-    // A browser's saved list can name a listing that has since been delisted;
-    // it should quietly disappear from Saved Properties, not error the page.
-    const result = await propertyService.getPropertiesByIds([
-      MOCK_PROPERTIES[0].id,
-      "does-not-exist",
-    ]);
-
-    expect(result).toHaveLength(1);
-    expect(result[0].id).toBe(MOCK_PROPERTIES[0].id);
+  it("resolves saved ids in requested order and drops only 404 responses", async () => {
+    vi.mocked(api.get)
+      .mockResolvedValueOnce({ data: { data: MOCK_PROPERTIES[1] } })
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 404 } })
+      .mockResolvedValueOnce({ data: { data: MOCK_PROPERTIES[0] } });
+    expect(
+      await propertyService.getPropertiesByIds(["p2", "gone", "p1"]),
+    ).toEqual([MOCK_PROPERTIES[1], MOCK_PROPERTIES[0]]);
   });
-
-  it("returns an empty list for no ids", async () => {
+  it("does not disguise network or server failures as removed listings", async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error("Offline"));
+    await expect(propertyService.getPropertiesByIds(["p1"])).rejects.toThrow(
+      "Offline",
+    );
+  });
+  it("does not request an empty saved list", async () => {
     expect(await propertyService.getPropertiesByIds([])).toEqual([]);
+    expect(api.get).not.toHaveBeenCalled();
   });
 });
