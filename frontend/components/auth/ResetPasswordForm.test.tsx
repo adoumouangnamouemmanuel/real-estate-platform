@@ -24,6 +24,17 @@ const validateResetToken = vi.mocked(authService.validateResetToken);
 const resetPassword = vi.mocked(authService.resetPassword);
 
 describe("ResetPasswordForm", () => {
+  it("offers retry when token validation cannot reach the API", async () => {
+    validateResetToken
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ valid: true, expired: false });
+    render(<ResetPasswordForm token="synthetic-token" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not check",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByLabelText("New password")).toBeInTheDocument();
+  });
   beforeEach(() => {
     push.mockClear();
     validateResetToken.mockReset();
