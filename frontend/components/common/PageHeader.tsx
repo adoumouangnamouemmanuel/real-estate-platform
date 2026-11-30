@@ -35,7 +35,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <header className="border-border border-b">
-      <div className="container-page page-band flex flex-col gap-3">
+      <div className="container-page premium-page-header flex flex-col gap-3 py-8 sm:py-10">
         {eyebrow && (
           <p className="text-eyebrow">
             <UiText text={eyebrow} />
