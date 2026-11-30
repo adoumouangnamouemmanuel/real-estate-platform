@@ -13,10 +13,12 @@ Updated 30 November 2026. The Next.js marketplace, Express API, and PostgreSQL/P
 | Implemented | Discovery, provider profiles, accounts, saved properties, owner-only listing management, validated images, explicit pricing/fees, and provider approval. |
 | Implemented | Provider-specific WhatsApp contact, guest viewing requests and email management links, appointment/inbox operations, SMTP recovery, reports, moderation, and audit records. |
 | Tooling prepared | Forward migrations, production lookup seeds, Docker/Compose images, restricted runtime database role, readiness, backup/restore verification, and CI/browser test setup. |
-| Partial | Evidence-based verification operations, review submission/disputes, profile/settings self-service, comprehensive engagement analytics, and production operations. |
+| Partial | Evidence-based verification operations, review submission/disputes, advanced account settings, comprehensive engagement analytics, and production operations. |
 | Planned | Subscriptions, promotions, broader trust workflows, market insights, and evidence-led AI/inspection integrations. |
 
 The interface supports French and English throughout public pages, authentication, forms and validation, provider operations, and the administrative workspace. Administration includes live summary counts, searchable provider/listing review, protected inspection, per-action reason dialogs, reports and audit history. See [localization and administration](docs/LOCALIZATION_AND_ADMINISTRATION.md) for behaviour, API contracts, verification and rollback.
+
+Account holders can edit their display name; providers can also maintain business information and contact consent from the dashboard. Business-name changes require renewed approval while preserving listings. Email, password, verification and ownership cannot be changed through the profile editor. See the [premium platform standard](docs/PREMIUM_PLATFORM_STANDARD.md) for the remaining-page redesign and account contract.
 
 Public browsing and guest viewings do not require an account; saved properties do. New providers await approval before publishing. Unknown historical currency values are not guessed. The selected production target is Vercel Hobby with Supabase database and image storage; Docker deployments retain local-volume storage. SMTP is currently disabled, so viewing requests and password recovery must remain unavailable until email delivery and retry scheduling are configured.
 
@@ -78,6 +80,7 @@ Real API tests and migration-parity checks additionally require an explicitly ex
 - [Project overview and development status](docs/PROJECT_OVERVIEW.md)
 - [Marketplace UI redesign, verification and file inventory](docs/MARKETPLACE_UI_UPGRADE.md)
 - [Developer dashboard UI, verification and file inventory](docs/DEVELOPER_DASHBOARD_UI_UPGRADE.md)
+- [Premium public/account surfaces and profile editing](docs/PREMIUM_PLATFORM_STANDARD.md)
 - [Prioritized implementation roadmap and launch gates](docs/IMPLEMENTATION_ROADMAP.md)
 - [API integration and regression baseline](docs/API_INTEGRATION_BASELINE.md)
 - [Implementation evidence and changed-file inventory](docs/P0_IMPLEMENTATION_REPORT.md)
