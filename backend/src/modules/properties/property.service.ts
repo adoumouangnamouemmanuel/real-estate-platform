@@ -1,4 +1,4 @@
-import { getEnv } from "../../config/env.js";
+import { uploadUrl } from "../uploads/storage.js";
 import { prisma } from "../../config/prisma.js";
 import type { Prisma } from "@prisma/client";
 import { NotFoundError } from "../../utils/errors.js";
@@ -52,9 +52,7 @@ export function mapPropertyListItem(p: ListingRow) {
     district: p.district?.name,
     status: p.status,
     media: p.media.map((m) => ({
-      url: m.url.startsWith("/uploads/")
-        ? `${getEnv().PUBLIC_API_URL}${m.url}`
-        : m.url,
+      url: m.url.startsWith("/uploads/") ? uploadUrl(m.publicId) : m.url,
       publicId: m.publicId,
       order: m.order,
     })),
