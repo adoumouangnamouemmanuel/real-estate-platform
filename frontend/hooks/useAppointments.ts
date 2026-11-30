@@ -1,4 +1,5 @@
 "use client";
+import { useUi } from "@/components/common/UiText";
 
 import {
   keepPreviousData,
@@ -44,6 +45,7 @@ function useInvalidateAppointments() {
 }
 
 export function useUpdateAppointmentStatus() {
+  const ui = useUi();
   const invalidate = useInvalidateAppointments();
 
   return useMutation({
@@ -51,13 +53,18 @@ export function useUpdateAppointmentStatus() {
       appointmentService.updateStatus(id, status),
     onSuccess: (appointment) => {
       invalidate();
-      toast.success(`Appointment with ${appointment.clientName} updated.`);
+      toast.success(
+        ui("Appointment with {{name}} updated.", {
+          name: appointment.clientName,
+        }),
+      );
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
 export function useRescheduleAppointment() {
+  const ui = useUi();
   const invalidate = useInvalidateAppointments();
 
   return useMutation({
@@ -65,13 +72,18 @@ export function useRescheduleAppointment() {
       appointmentService.reschedule(id, scheduledFor),
     onSuccess: (appointment) => {
       invalidate();
-      toast.success(`Appointment with ${appointment.clientName} rescheduled.`);
+      toast.success(
+        ui("Appointment with {{name}} rescheduled.", {
+          name: appointment.clientName,
+        }),
+      );
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
 export function useBulkUpdateAppointmentStatus() {
+  const ui = useUi();
   const invalidate = useInvalidateAppointments();
 
   return useMutation({
@@ -85,10 +97,15 @@ export function useBulkUpdateAppointmentStatus() {
     onSuccess: ({ updated, skipped }) => {
       invalidate();
       if (skipped.length === 0) {
-        toast.success(`${updated.length} appointment(s) updated.`);
+        toast.success(
+          ui("{{count}} appointment(s) updated.", { count: updated.length }),
+        );
       } else {
         toast.warning(
-          `${updated.length} updated, ${skipped.length} skipped (not eligible for that status).`,
+          ui(
+            "{{updated}} updated, {{skipped}} skipped (not eligible for that status).",
+            { updated: updated.length, skipped: skipped.length },
+          ),
         );
       }
     },
