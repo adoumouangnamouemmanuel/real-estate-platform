@@ -79,7 +79,7 @@ describe("Property details flow", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("offers no WhatsApp affordance at all while FEATURES.WHATSAPP_CONTACT is off", () => {
+  it("offers WhatsApp contact when the enabled integration is available", () => {
     const property = makePropertyDetail();
 
     renderWithQueryClient(
@@ -90,9 +90,9 @@ describe("Property details flow", () => {
     // soon)" button, which implied a capability the product does not have and
     // outranked the one contact action that does work. Nothing WhatsApp-shaped
     // should be present, and the real contact route must be a live link.
-    expect(screen.queryByText(/WhatsApp/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /WhatsApp/i })).toBeEnabled();
     expect(screen.queryAllByRole("button", { name: /WhatsApp/i })).toHaveLength(
-      0,
+      1,
     );
 
     const contact = screen.getByRole("link", { name: /^Contact / });
