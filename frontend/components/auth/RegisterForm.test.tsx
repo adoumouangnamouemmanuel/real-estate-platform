@@ -162,3 +162,11 @@ it("submits as POST so a pre-hydration native submit cannot put fields in the UR
   const { container } = render(<RegisterForm />);
   expect(container.querySelector("form")).toHaveAttribute("method", "post");
 });
+
+it("opens the provider account fields for the provider entry point", () => {
+  render(<RegisterForm defaultRole="PROPERTY_DEVELOPER" />);
+  expect(screen.getByLabelText("Account type")).toHaveValue(
+    "PROPERTY_DEVELOPER",
+  );
+  expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+});
