@@ -1,23 +1,21 @@
 "use client";
+import { useAuthStore } from "@/store/authStore";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { favoriteService, type FavoritesState } from "@/services";
 
-const FAVORITES_KEY = ["favorites"] as const;
+const favoritesKey = (userId: string | undefined) =>
+  ["favorites", userId] as const;
 
-/**
- * One query for the whole browser's saved-properties state — never
- * refetched on an interval (unlike Notifications' unread count) since
- * nothing outside this browser can change it. `staleTime: Infinity` because
- * the only way this data changes is through `useToggleFavorite`, which
- * already keeps the cache in sync via its optimistic update.
- */
 export function useFavoritesState() {
+  const authenticated = useAuthStore((state) => state.isAuthenticated);
+  const userId = useAuthStore((state) => state.user?.id);
   return useQuery({
-    queryKey: FAVORITES_KEY,
+    queryKey: favoritesKey(userId),
+    enabled: authenticated,
     queryFn: favoriteService.getState,
-    staleTime: Infinity,
+    staleTime: 30000,
   });
 }
 
@@ -26,7 +24,6 @@ export function useIsFavorited(propertyId: string): boolean {
   return data?.ids.includes(propertyId) ?? false;
 }
 
-/** `baselineCount` is the mock catalogue's own seeded `Property.favoriteCount` — see favorite.service.ts. */
 export function useFavoriteCount(
   propertyId: string,
   baselineCount = 0,
@@ -35,23 +32,22 @@ export function useFavoriteCount(
   return baselineCount + (data?.countDeltas[propertyId] ?? 0);
 }
 
-/**
- * The first optimistic mutation in this codebase (every other domain
- * invalidates-after-success instead — see the Platform Readiness Review).
- * Deliberate exception: toggling a favorite is a purely local,
- * never-fails, no-meaningful-latency action, so waiting for a round trip
- * before the heart fills in would only ever look like lag, never protect
- * against a real failure mode.
- */
 export function useToggleFavorite() {
   const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id);
+  const key = favoritesKey(userId);
 
   return useMutation({
     mutationFn: (propertyId: string) =>
-      favoriteService.toggleFavorite(propertyId),
+      favoriteService.toggleFavorite(
+        propertyId,
+        queryClient
+          .getQueryData<FavoritesState>(key)
+          ?.ids.includes(propertyId) ?? false,
+      ),
     onMutate: async (propertyId: string) => {
-      await queryClient.cancelQueries({ queryKey: FAVORITES_KEY });
-      const previous = queryClient.getQueryData<FavoritesState>(FAVORITES_KEY);
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<FavoritesState>(key);
 
       const ids = new Set(previous?.ids ?? []);
       const willFavorite = !ids.has(propertyId);
@@ -62,7 +58,7 @@ export function useToggleFavorite() {
       countDeltas[propertyId] =
         (countDeltas[propertyId] ?? 0) + (willFavorite ? 1 : -1);
 
-      queryClient.setQueryData<FavoritesState>(FAVORITES_KEY, {
+      queryClient.setQueryData<FavoritesState>(key, {
         ids: [...ids],
         countDeltas,
       });
@@ -70,12 +66,13 @@ export function useToggleFavorite() {
       return { previous };
     },
     onError: (_error, _propertyId, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(FAVORITES_KEY, context.previous);
-      }
+      queryClient.setQueryData(
+        key,
+        context?.previous ?? { ids: [], countDeltas: {} },
+      );
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: FAVORITES_KEY });
+      void queryClient.invalidateQueries({ queryKey: key });
     },
   });
 }
