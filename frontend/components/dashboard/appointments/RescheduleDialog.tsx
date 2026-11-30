@@ -54,7 +54,7 @@ export function RescheduleDialog({
 
   return (
     <Dialog open={Boolean(appointment)} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent className="workspace-dialog">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>
