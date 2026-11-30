@@ -14,6 +14,7 @@ import { formatPrice } from "@/lib/formatters";
 import { formatPropertyLocation } from "@/lib/propertyLocation";
 import { getPrimaryMeasurement } from "@/lib/propertyMeasurements";
 import { cn } from "@/lib/utils";
+import { hasDemoPhotos } from "@/lib/demoImagery";
 import type { Property } from "@/types";
 
 /** Above this, a property earns a "Popular" signal on its card — see favoriteService for what backs the count. */
@@ -83,6 +84,7 @@ export function PropertyCard({
           )}
 
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+            {hasDemoPhotos(property.media) && <Badge>Demo photos</Badge>}
             <Badge className="bg-background/90 text-foreground border-0 backdrop-blur-sm">
               {property.listingType === "SALE" ? "For Sale" : "For Rent"}
             </Badge>
