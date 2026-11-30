@@ -1,4 +1,7 @@
+import { randomBytes } from "node:crypto";
+import type { User } from "@prisma/client";
 import { prisma } from "../../config/prisma.js";
+import { getEnv } from "../../config/env.js";
 import {
   hashPassword,
   comparePassword,
@@ -6,15 +9,22 @@ import {
   createRefreshToken,
   rotateRefreshToken,
   revokeAllRefreshTokens,
+  tokenHash,
 } from "../../utils/auth.js";
 import {
   UnauthorizedError,
   BadRequestError,
   ConflictError,
+  ForbiddenError,
+  ApiError,
 } from "../../utils/errors.js";
-import type { LoginInput, RegisterInput, ForgotPasswordInput, ResetPasswordInput } from "./auth.schema.js";
-import crypto from "node:crypto";
-
+import { enqueueMail } from "../mail/mail.service.js";
+import type {
+  LoginInput,
+  RegisterInput,
+  ForgotPasswordInput,
+  ResetPasswordInput,
+} from "./auth.schema.js";
 export interface AuthSession {
   user: {
     id: string;
@@ -25,193 +35,179 @@ export interface AuthSession {
   };
   accessToken: string;
 }
-
-export async function login(
-  input: LoginInput,
-  userAgent?: string,
-  ipAddress?: string,
-): Promise<{ session: AuthSession; refreshToken: string; expiresAt: Date }> {
-  const user = await prisma.user.findUnique({ where: { email: input.email } });
-
-  if (!user) {
-    throw new UnauthorizedError("Invalid email or password");
-  }
-
-  const validPassword = await comparePassword(input.password, user.passwordHash);
-  if (!validPassword) {
-    throw new UnauthorizedError("Invalid email or password");
-  }
-
-  const devProfile = await prisma.propertyDeveloper.findUnique({
+async function session(user: User): Promise<AuthSession> {
+  const profile = await prisma.propertyDeveloper.findUnique({
     where: { userId: user.id },
-    select: { id: true },
   });
-
-  const accessToken = generateAccessToken({
-    userId: user.id,
-    role: user.role,
-    developerId: devProfile?.id,
-  });
-
-  const { rawToken, expiresAt } = await createRefreshToken(user.id, userAgent, ipAddress);
-
+  if (
+    user.disabledAt ||
+    profile?.deletedAt ||
+    profile?.approvalStatus === "SUSPENDED"
+  )
+    throw new ForbiddenError("Account access is suspended.");
   return {
-    session: {
-      user: {
-        id: user.id,
-        fullName: user.fullName,
-        email: user.email,
-        role: user.role,
-        developerId: devProfile?.id,
-      },
-      accessToken,
+    user: {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role,
+      developerId: profile?.id,
     },
-    refreshToken: rawToken,
-    expiresAt,
+    accessToken: generateAccessToken({
+      userId: user.id,
+      role: user.role,
+      developerId: profile?.id,
+      version: user.sessionVersion,
+    }),
   };
 }
-
+export async function login(input: LoginInput, agent?: string, ip?: string) {
+  const user = await prisma.user.findUnique({ where: { email: input.email } });
+  // Also do password work for an unknown account to reduce the cheap enumeration path.
+  const valid = user
+    ? await comparePassword(input.password, user.passwordHash)
+    : (await hashPassword(input.password), false);
+  if (!user || !valid) throw new UnauthorizedError("Invalid email or password");
+  const auth = await session(user);
+  const token = await createRefreshToken(user.id, agent, ip);
+  return {
+    session: auth,
+    refreshToken: token.rawToken,
+    expiresAt: token.expiresAt,
+  };
+}
 export async function register(
   input: RegisterInput,
-  userAgent?: string,
-  ipAddress?: string,
-): Promise<{ session: AuthSession; refreshToken: string; expiresAt: Date }> {
-  const existing = await prisma.user.findUnique({ where: { email: input.email } });
-  if (existing) {
+  agent?: string,
+  ip?: string,
+) {
+  if (await prisma.user.findUnique({ where: { email: input.email } }))
     throw new ConflictError("An account with this email already exists");
-  }
-
   const passwordHash = await hashPassword(input.password);
-
-  const user = await prisma.user.create({
-    data: {
-      fullName: input.fullName,
-      email: input.email,
-      passwordHash,
-      role: input.role as "USER" | "PROPERTY_DEVELOPER",
-    },
-  });
-
-  const devProfile = await prisma.propertyDeveloper.findUnique({
-    where: { userId: user.id },
-    select: { id: true },
-  });
-
-  const accessToken = generateAccessToken({
-    userId: user.id,
-    role: user.role,
-    developerId: devProfile?.id,
-  });
-
-  const { rawToken, expiresAt } = await createRefreshToken(user.id, userAgent, ipAddress);
-
-  return {
-    session: {
-      user: {
-        id: user.id,
-        fullName: user.fullName,
-        email: user.email,
-        role: user.role,
-        developerId: devProfile?.id,
+  const user = await prisma.$transaction(async (tx) => {
+    const account = await tx.user.create({
+      data: {
+        email: input.email,
+        fullName: input.fullName,
+        passwordHash,
+        role: input.role,
       },
-      accessToken,
-    },
-    refreshToken: rawToken,
-    expiresAt,
+    });
+    if (input.role === "PROPERTY_DEVELOPER") {
+      if (
+        !(await tx.city.findFirst({
+          where: { name: input.city, isActive: true },
+        }))
+      )
+        throw new BadRequestError("Choose an available city.");
+      await tx.propertyDeveloper.create({
+        data: {
+          userId: account.id,
+          businessName: input.businessName,
+          city: input.city!,
+          whatsappNumber: input.whatsappNumber!,
+          phoneNumber: input.whatsappNumber!,
+          profileImageUrl: "",
+          profileImagePublicId: "",
+          contactConsent: input.contactConsent,
+          approvalStatus: "PENDING",
+        },
+      });
+    }
+    return account;
+  });
+  const auth = await session(user);
+  const token = await createRefreshToken(user.id, agent, ip);
+  return {
+    session: auth,
+    refreshToken: token.rawToken,
+    expiresAt: token.expiresAt,
   };
 }
-
-export async function refresh(
-  rawRefreshToken: string,
-  userAgent?: string,
-  ipAddress?: string,
-): Promise<{ session: AuthSession; refreshToken: string; expiresAt: Date }> {
-  const tokenRecord = await validateRefreshToken(rawRefreshToken);
-
-  if (!tokenRecord) {
-    throw new UnauthorizedError("Invalid or expired refresh token");
-  }
-
-  const user = await prisma.user.findUnique({ where: { id: tokenRecord.userId } });
-  if (!user) {
-    throw new UnauthorizedError("User no longer exists");
-  }
-
-  const devProfile = await prisma.propertyDeveloper.findUnique({
-    where: { userId: user.id },
-    select: { id: true },
+export async function refresh(raw: string, _agent?: string, _ip?: string) {
+  if (!/^[a-f0-9]{96}$/.test(raw)) throw new UnauthorizedError();
+  const token = await rotateRefreshToken(raw);
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: token.userId },
   });
-
-  const { rawToken: newRawToken, expiresAt } = await rotateRefreshToken(
-    rawRefreshToken,
-    user.id,
-    userAgent,
-    ipAddress,
-  );
-
-  const accessToken = generateAccessToken({
-    userId: user.id,
-    role: user.role,
-    developerId: devProfile?.id,
-  });
-
   return {
-    session: {
-      user: {
-        id: user.id,
-        fullName: user.fullName,
-        email: user.email,
-        role: user.role,
-        developerId: devProfile?.id,
-      },
-      accessToken,
-    },
-    refreshToken: newRawToken,
-    expiresAt,
+    session: await session(user),
+    refreshToken: token.rawToken,
+    expiresAt: token.expiresAt,
   };
 }
-
-export async function logout(userId: string): Promise<void> {
+export async function logout(userId: string) {
   await revokeAllRefreshTokens(userId);
 }
-
-// ─────────────────────────────────────────────
-// Forgot Password — always returns 200 (anti-enumeration)
-// ─────────────────────────────────────────────
-
-const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // 30 minutes
-const resetTokens = new Map<string, { email: string; expiresAt: number }>();
-
-export async function forgotPassword(input: ForgotPasswordInput): Promise<void> {
-  // Always succeeds — never reveals whether the email exists
+export async function forgotPassword(input: ForgotPasswordInput) {
+  if (!getEnv().SMTP_HOST || !getEnv().MAIL_ENCRYPTION_KEY)
+    throw new ApiError(
+      503,
+      "Email service is not configured.",
+      "DELIVERY_UNAVAILABLE",
+    );
   const user = await prisma.user.findUnique({ where: { email: input.email } });
-  if (user) {
-    const token = crypto.randomBytes(32).toString("hex");
-    resetTokens.set(token, { email: user.email, expiresAt: Date.now() + RESET_TOKEN_TTL_MS });
-    // In production: send email with reset link containing this token
-    console.log(`[DEV] Password reset token for ${user.email}: ${token}`);
-  }
+  if (!user || user.disabledAt) return;
+  const token = randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + 30 * 60000);
+  await prisma.$transaction(async (tx) => {
+    await tx.passwordReset.updateMany({
+      where: { userId: user.id, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+    await tx.passwordReset.create({
+      data: { userId: user.id, tokenHash: tokenHash(token), expiresAt },
+    });
+    await enqueueMail(
+      tx,
+      user.email,
+      "Reset your Lumavok Real State password",
+      `Reset your password: ${getEnv().PUBLIC_WEB_URL}/reset-password?token=${token}\nThis link expires in 30 minutes.`,
+      expiresAt,
+    );
+  });
 }
-
-export async function resetPassword(input: ResetPasswordInput): Promise<void> {
-  const entry = resetTokens.get(input.token);
-  if (!entry || entry.expiresAt < Date.now()) {
-    throw new BadRequestError("This reset link is invalid or has expired.", "INVALID_TOKEN");
-  }
-
+export async function resetPassword(input: ResetPasswordInput) {
   const passwordHash = await hashPassword(input.password);
-  await prisma.user.update({ where: { email: entry.email }, data: { passwordHash } });
-  resetTokens.delete(input.token);
+  await prisma.$transaction(async (tx) => {
+    const reset = await tx.passwordReset.findUnique({
+      where: { tokenHash: tokenHash(input.token) },
+    });
+    if (!reset || reset.consumedAt || reset.expiresAt < new Date())
+      throw new BadRequestError(
+        "This reset link is invalid or has expired.",
+        "INVALID_TOKEN",
+      );
+    const claimed = await tx.passwordReset.updateMany({
+      where: { id: reset.id, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+    if (!claimed.count)
+      throw new BadRequestError(
+        "This reset link is invalid or has expired.",
+        "INVALID_TOKEN",
+      );
+    await tx.user.update({
+      where: { id: reset.userId },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+    });
+    await tx.refreshToken.updateMany({
+      where: { userId: reset.userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    await tx.passwordReset.updateMany({
+      where: { userId: reset.userId, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+  });
 }
-
-export async function validateResetToken(token: string): Promise<{ valid: boolean; expired: boolean }> {
-  const entry = resetTokens.get(token);
-  if (!entry) return { valid: false, expired: false };
-  if (entry.expiresAt < Date.now()) return { valid: false, expired: true };
-  return { valid: true, expired: false };
-}
-
-async function validateRefreshToken(rawToken: string) {
-  const { validateRefreshToken: validate } = await import("../../utils/auth.js");
-  return validate(rawToken);
+export async function validateResetToken(token: string) {
+  if (!/^[a-f0-9]{64}$/.test(token)) return { valid: false, expired: false };
+  const row = await prisma.passwordReset.findUnique({
+    where: { tokenHash: tokenHash(token) },
+  });
+  return {
+    valid: !!row && !row.consumedAt && row.expiresAt > new Date(),
+    expired: !!row && row.expiresAt <= new Date(),
+  };
 }
