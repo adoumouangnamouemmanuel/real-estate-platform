@@ -1,6 +1,9 @@
+"use client";
 import { cn } from "@/lib/utils";
+import { useUi } from "@/components/common/UiText";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  const ui = useUi();
   return (
     <input
       type={type}
@@ -14,6 +17,9 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className,
       )}
       {...props}
+      placeholder={props.placeholder ? ui(props.placeholder) : undefined}
+      aria-label={props["aria-label"] ? ui(props["aria-label"]) : undefined}
+      title={props.title ? ui(props.title) : undefined}
     />
   );
 }
