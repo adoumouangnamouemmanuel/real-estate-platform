@@ -1,4 +1,5 @@
 "use client";
+import { useUi } from "@/components/common/UiText";
 
 import { useEffect, useRef } from "react";
 import { animate, useMotionValue, useTransform } from "framer-motion";
@@ -20,12 +21,15 @@ type AnimatedNumberProps = {
  */
 export function AnimatedNumber({
   value,
-  format = (n) => Math.round(n).toLocaleString(),
+  format,
   className,
 }: AnimatedNumberProps) {
+  const ui = useUi();
+  const displayFormat =
+    format ?? ((n: number) => Math.round(n).toLocaleString(ui.locale));
   const prefersReducedMotion = useReducedMotion();
   const motionValue = useMotionValue(value);
-  const rounded = useTransform(motionValue, (latest) => format(latest));
+  const rounded = useTransform(motionValue, (latest) => displayFormat(latest));
   const spanRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -49,7 +53,7 @@ export function AnimatedNumber({
 
   return (
     <span ref={spanRef} className={className}>
-      {format(value)}
+      {displayFormat(value)}
     </span>
   );
 }
