@@ -88,7 +88,7 @@ export function ActionNeededList({
       ) : (
         <ul className="flex flex-col gap-2">
           {items.map((item) => {
-            const Icon = ACTION_NEEDED_ICON[item.type];
+            const Icon = ACTION_NEEDED_ICON[item.type] ?? AlertTriangle;
             return (
               <li
                 key={item.type}
