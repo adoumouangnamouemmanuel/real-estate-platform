@@ -47,6 +47,9 @@ export interface Property {
   title: string;
   description: string;
   price: number;
+  currency?: string;
+  rentPeriod?: "DAY" | "WEEK" | "MONTH" | "YEAR";
+  feesDescription?: string;
   listingType: ListingType;
   category: PropertyCategory;
   city: string;
