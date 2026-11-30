@@ -16,7 +16,9 @@ Updated 30 November 2026. The Next.js marketplace, Express API, and PostgreSQL/P
 | Partial | Evidence-based verification operations, review submission/disputes, profile/settings self-service, comprehensive engagement analytics, and production operations. |
 | Planned | Subscriptions, promotions, broader trust workflows, market insights, and evidence-led AI/inspection integrations. |
 
-Public browsing and guest viewings do not require an account; saved properties do. New providers await approval before publishing. Unknown historical currency values are not guessed. Media uses a persistent filesystem volume in deployment tooling. Production SMTP, domains, monitoring, off-host backups, and a release rehearsal still need operator configuration.
+Public browsing and guest viewings do not require an account; saved properties do. New providers await approval before publishing. Unknown historical currency values are not guessed. The selected production target is Vercel Hobby with Supabase database and image storage; Docker deployments retain local-volume storage. SMTP is currently disabled, so viewing requests and password recovery must remain unavailable until email delivery and retry scheduling are configured.
+
+The production database migration history has been reconciled. One administrator now owns all nine preserved listings and eight media references through a pending ownership profile. These records require pricing, contact and approval review before public publication. The Vercel release changes are prepared locally and have not been deployed. See the [production reconciliation report](docs/PRODUCTION_RECONCILIATION_REPORT.md) and [Vercel/Supabase release checklist](docs/VERCEL_SUPABASE_DEPLOYMENT.md).
 
 See the [project overview](docs/PROJECT_OVERVIEW.md), [test baseline](docs/API_INTEGRATION_BASELINE.md), and [deployment runbook](docs/DEPLOYMENT.md) for evidence and limitations.
 
