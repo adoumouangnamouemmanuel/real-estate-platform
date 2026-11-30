@@ -1,3 +1,4 @@
+import { ReportIssue } from "@/components/common/ReportIssue";
 import { BadgeCheck, Building2, Globe, Mail, MapPin, Star } from "lucide-react";
 
 import { WhatsAppCTA } from "@/components/common/WhatsAppCTA";
@@ -121,6 +122,7 @@ export function DeveloperProfileView({
                   remains the real, always-available contact path. */}
               {isFeatureEnabled("WHATSAPP_CONTACT") && (
                 <WhatsAppCTA
+                  endpoint={`/developers/${developer.id}/whatsapp-link`}
                   message={buildDeveloperWhatsAppMessage(developer)}
                   label="Message on WhatsApp"
                 />
@@ -128,6 +130,16 @@ export function DeveloperProfileView({
             </div>
           </div>
 
+          {developer.isVerified && (
+            <p className="text-muted-foreground text-sm">
+              Verification relates to provider identity or business review. It
+              does not guarantee property ownership or transaction safety.
+            </p>
+          )}
+          <ReportIssue
+            targetId={developer.id}
+            targetType="PROPERTY_DEVELOPER"
+          />
           {/* The bio sits in the header rather than under a separate "About"
               heading: it is the developer's own description of who they are,
               which belongs to identity, not to a downstream section. */}
