@@ -1,0 +1,3 @@
+infrastructure/scripts/*.sh text eol=lf
+backend/Dockerfile text eol=lf
+frontend/Dockerfile text eol=lf
