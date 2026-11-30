@@ -1,8 +1,29 @@
+# Lumavok Real State database
+
+Updated 30 November 2026. Lumavok is the company. Use Node 24 LTS and PostgreSQL 16 for the verified setup.
+
+## Current setup and migration rules
+
+1. Run npm ci here and in backend. Set DATABASE_URL and DIRECT_URL explicitly for the intended target. Keep configuration in one local env file; conflicting values in backend/.env and this directory's .env cause Prisma to refuse execution. Do not remove or overwrite credentials blindly to fix that conflict.
+2. From backend, run npm run db:validate, npm run db:generate, and npm run db:migrate. Both clients are generated from this schema; migrations are applied forward with migrate deploy. Never use db push or migrate reset as the populated-database repair strategy.
+3. From this directory, run npm run seed for cities, districts, and amenities. This is repeatable and creates no user accounts or property advertisements by default.
+4. Synthetic developer/property data is optional: set SEED_DEMO=true and a unique DEMO_PASSWORD only in a non-production environment. Production rejects demo seeding. Never seed a default administrator; use the explicit backend admin:create operator command.
+
+The original migration is unchanged. The launch foundation migration preserves populated legacy records and notification read state, revokes legacy refresh hashes, adds review/session/recovery/upload/outbox/audit/rate-limit data, and allows genuinely incomplete drafts. Existing unknown currencies are left unknown and require review before publication. Test real restored data and plan a maintenance window before applying DDL to production.
+
+The local integration harness creates isolated migrated schemas only in an explicitly selected loopback database ending in _test. Fresh migrations, populated upgrades, parity, lookup idempotency, HTTP persistence, and database/media restoration are checked. Existing deployment data has not been reset by these tests.
+
+See [test baseline](../../docs/API_INTEGRATION_BASELINE.md) and [deployment/recovery runbook](../../docs/DEPLOYMENT.md) for commands, evidence, backups, grants, and rollback constraints.
+
+## Historical database author notes
+
+The following original notes are retained for attribution and context. Table counts, sample-data defaults, framework versions, and setup commands below describe the earlier schema; current instructions above take precedence.
+
 # Database README — Auth: Clément Sampebgo
 
 **Last updated:** June 30, 2026
 
-This package contains the database layer for the Lumavok Real Estate Platform. It includes the database schema, migrations, and seed data, all fully built and tested.
+This package contains the database layer for the Lumavok Real Estate Platform. It includes the database schema, migrations, and seed data, from the original implementation.
 
 This guide walks you through setting everything up on your machine so you can start working right away. While building the database, I ran into a few setup issues and have already fixed them in the files included here. I'm sharing those issues anyway so that if you ever come across something similar, you'll know what to check first.
 
