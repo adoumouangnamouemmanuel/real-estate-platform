@@ -52,7 +52,7 @@ describe("RequireAuth", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("redirects to /unauthorized when bootstrapping has resolved and there's no session", () => {
+  it("redirects to sign-in when bootstrapping has resolved and there's no session", () => {
     mockAuthState({
       user: null,
       isAuthenticated: false,
@@ -65,7 +65,7 @@ describe("RequireAuth", () => {
       </RequireAuth>,
     );
 
-    expect(replace).toHaveBeenCalledWith("/unauthorized");
+    expect(replace).toHaveBeenCalledWith("/login?redirect=%2F");
     expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
   });
 
@@ -103,7 +103,7 @@ describe("RequireAuth", () => {
     expect(screen.queryByText("Dashboard content")).not.toBeInTheDocument();
   });
 
-  it("allows an ADMIN into a DEVELOPER-gated route (role inheritance, ARCHITECTURE.md §6)", () => {
+  it("denies developer-only access to an ADMIN without provider ownership", () => {
     mockAuthState({
       user: { role: "ADMIN" },
       isAuthenticated: true,
@@ -116,8 +116,8 @@ describe("RequireAuth", () => {
       </RequireAuth>,
     );
 
-    expect(screen.getByText("Dashboard content")).toBeInTheDocument();
-    expect(replace).not.toHaveBeenCalled();
+    expect(screen.queryByText("Dashboard content")).not.toBeInTheDocument();
+    expect(replace).toHaveBeenCalledWith("/forbidden");
   });
 
   it("allows an exact role match", () => {
@@ -156,7 +156,7 @@ describe("RequireAuth", () => {
         </RequireAuth>,
       );
 
-      expect(replace).toHaveBeenCalledWith("/unauthorized");
+      expect(replace).toHaveBeenCalledWith("/login?redirect=%2F");
       expect(
         screen.queryByText("Super Admin workspace"),
       ).not.toBeInTheDocument();
