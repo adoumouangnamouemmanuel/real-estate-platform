@@ -1,4 +1,5 @@
 import type { PropertyCategory } from "@/constants/categories";
+import type { PropertyDetails } from "@/lib/validation/property-details";
 
 export type UserRole = "USER" | "DEVELOPER" | "ADMIN";
 
@@ -8,6 +9,7 @@ export interface User {
   email: string;
   role: UserRole;
   developerId?: string;
+  avatarUrl?: string;
 }
 
 export interface ApiResponse<T> {
@@ -42,6 +44,8 @@ export interface PropertyMedia {
 }
 
 export interface Property {
+  countryCode?: "BF" | "GH" | "CM";
+  details?: PropertyDetails;
   id: string;
   slug: string;
   title: string;
