@@ -33,6 +33,10 @@ export function ListingBasicsSection() {
         >
           <Input
             id="listing-title"
+            placeholder={ui(
+              "For example: Bright 3-bedroom villa in Ouaga 2000",
+            )}
+            maxLength={120}
             aria-invalid={!!errors.title}
             {...register("title")}
           />
@@ -45,12 +49,22 @@ export function ListingBasicsSection() {
         >
           <textarea
             id="listing-description"
-            rows={4}
+            rows={8}
+            maxLength={10000}
+            placeholder={ui(
+              "Describe the layout, condition, surroundings, access and what makes this property special.",
+            )}
             aria-invalid={!!errors.description}
             className="border-border bg-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 focus-visible:ring-ring/50 w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-3 aria-invalid:ring-3"
             {...register("description")}
           />
         </FormField>
+
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          {ui(
+            "Tell the full story here. Use the Details section below for rooms, utilities, documents and any extra specifications. Up to 10,000 characters.",
+          )}
+        </p>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
