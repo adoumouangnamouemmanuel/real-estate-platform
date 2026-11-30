@@ -1,4 +1,5 @@
 import { prisma } from "../../config/prisma.js";
+import { getEnv } from "../../config/env.js";
 import { NotFoundError } from "../../utils/errors.js";
 import { parsePagination, paginateResult } from "../../utils/pagination.js";
 import {
@@ -141,7 +142,11 @@ export async function whatsappLink(
       : property
         ? `Hi, I'm interested in ${property.title}, listed on Lumavok Real State.`
         : `Hi, I'd like to learn more about ${dev.businessName || "your properties"} on Lumavok Real State.`;
+  const path = property
+    ? `/properties/${encodeURIComponent(property.slug)}`
+    : `/developers/${encodeURIComponent(dev.id)}`;
+  const referenceUrl = new URL(path, getEnv().PUBLIC_WEB_URL).href;
   return {
-    deeplink: `https://wa.me/${dev.whatsappNumber.slice(1)}?text=${encodeURIComponent(message)}`,
+    deeplink: `https://wa.me/${dev.whatsappNumber.slice(1)}?text=${encodeURIComponent(`${message}\n\n${referenceUrl}`)}`,
   };
 }
