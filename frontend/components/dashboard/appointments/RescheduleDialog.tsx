@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { useState } from "react";
 
@@ -35,6 +36,7 @@ export function RescheduleDialog({
   onConfirm,
   isPending,
 }: RescheduleDialogProps) {
+  const ui = useUi();
   const [value, setValue] = useState("");
 
   function handleOpenChange(open: boolean) {
@@ -55,19 +57,23 @@ export function RescheduleDialog({
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Reschedule appointment</DialogTitle>
+            <DialogTitle>
+              <UiText text={"Reschedule appointment"} />
+            </DialogTitle>
             <DialogDescription>
               {appointment &&
-                `Pick a new date and time for ${appointment.clientName}'s viewing.`}
+                ui("Pick a new date and time for {{value0}}'s viewing.", {
+                  value0: appointment.clientName,
+                })}
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-3 p-4">
             {appointment && (
               <p className="text-muted-foreground text-sm">
-                Currently scheduled for{" "}
+                <UiText text={"Currently scheduled for"} />{" "}
                 <span className="text-foreground font-medium">
-                  {formatDateTime(appointment.scheduledFor)}
+                  {formatDateTime(appointment.scheduledFor, ui.language)}
                 </span>
                 .
               </p>
@@ -77,7 +83,7 @@ export function RescheduleDialog({
                 htmlFor="reschedule-datetime"
                 className="text-muted-foreground mb-1 block text-xs"
               >
-                New date &amp; time
+                <UiText text={"New date & time"} />
               </label>
               <input
                 id="reschedule-datetime"
@@ -97,10 +103,10 @@ export function RescheduleDialog({
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >
-              Cancel
+              <UiText text={"Cancel"} />
             </Button>
             <Button type="submit" disabled={isPending || !value}>
-              {isPending ? "Saving…" : "Confirm reschedule"}
+              {isPending ? ui("Saving…") : ui("Confirm reschedule")}
             </Button>
           </DialogFooter>
         </form>
