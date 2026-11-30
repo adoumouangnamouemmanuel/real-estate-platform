@@ -25,8 +25,13 @@ import { publicWhere } from "./modules/properties/property.service.js";
 import adminRouter from "./modules/admin/admin.router.js";
 import reportRouter from "./modules/reports/report.router.js";
 import viewingRouter from "./modules/viewings/viewing.router.js";
+import { timingSafeEqual } from "node:crypto";
+import { deliverPendingMail } from "./modules/mail/mail.service.js";
+import { cleanupUnattachedUploads } from "./modules/uploads/upload.service.js";
 
-export function createApp() {
+export function createApp(
+  options: { afterResponse?: (task: Promise<unknown>) => void } = {},
+) {
   const env = getEnv();
   const app = express();
   if (env.TRUSTED_PROXY_IP) app.set("trust proxy", [env.TRUSTED_PROXY_IP]);
@@ -35,6 +40,29 @@ export function createApp() {
   app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
+  if (options.afterResponse)
+    app.use((req, res, next) => {
+      if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+        const finished = new Promise<void>((resolve) => {
+          res.once("finish", resolve);
+          res.once("close", resolve);
+        });
+        options.afterResponse!(
+          finished
+            .then(() =>
+              res.writableFinished && res.statusCode < 400
+                ? deliverPendingMail(1)
+                : undefined,
+            )
+            .catch(() =>
+              console.error(
+                JSON.stringify({ event: "post_response_delivery_failed" }),
+              ),
+            ),
+        );
+      }
+      next();
+    });
   app.use((req, res, next) => {
     res.setHeader("X-Request-Id", randomUUID());
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -89,7 +117,10 @@ export function createApp() {
   app.get("/api/ready", async (_req, res) => {
     try {
       await prisma.$queryRaw`SELECT 1`;
-      if (!env.SMTP_HOST || !env.MAIL_ENCRYPTION_KEY)
+      if (
+        env.MAIL_ENABLED === "true" &&
+        (!env.SMTP_HOST || !env.MAIL_ENCRYPTION_KEY)
+      )
         throw new Error("mail configuration missing");
       const stalled = await prisma.mailOutbox.count({
         where: {
@@ -105,6 +136,39 @@ export function createApp() {
         .json({ status: stalled ? "degraded" : "ready" });
     } catch {
       res.status(503).json({ status: "unavailable" });
+    }
+  });
+  app.get("/api/v1/capabilities", (_req, res) =>
+    sendSuccess(res, {
+      viewingRequests:
+        env.MAIL_ENABLED === "true" &&
+        !!env.SMTP_HOST &&
+        !!env.MAIL_ENCRYPTION_KEY,
+      passwordRecovery:
+        env.MAIL_ENABLED === "true" &&
+        !!env.SMTP_HOST &&
+        !!env.MAIL_ENCRYPTION_KEY,
+      maxUploadBytes: env.MAX_UPLOAD_MB * 1024 * 1024,
+    }),
+  );
+  app.get("/api/internal/maintenance", async (req, res, next) => {
+    const expected = env.CRON_SECRET,
+      provided = req.header("Authorization")?.replace(/^Bearer /, "");
+    if (
+      !expected ||
+      !provided ||
+      Buffer.byteLength(provided) !== Buffer.byteLength(expected) ||
+      !timingSafeEqual(Buffer.from(provided), Buffer.from(expected))
+    ) {
+      res.status(401).json({ success: false, message: "Unauthorized" });
+      return;
+    }
+    try {
+      await deliverPendingMail(1);
+      await cleanupUnattachedUploads(1);
+      res.json({ status: "processed" });
+    } catch (error) {
+      next(error);
     }
   });
   app.get("/api/v1/locations", async (_req, res, next) => {
