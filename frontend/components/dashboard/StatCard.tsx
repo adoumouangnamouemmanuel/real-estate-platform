@@ -1,3 +1,5 @@
+"use client";
+import { UiText, useUi } from "@/components/common/UiText";
 import type { LucideIcon } from "lucide-react";
 
 import { AnimatedNumber } from "@/components/motion";
@@ -41,6 +43,7 @@ export function StatCard({
   trend,
   isLoading = false,
 }: StatCardProps) {
+  const ui = useUi();
   const hasTrend = Boolean(trend && trend.length > 1);
   const trendIsReadable = hasReadableTrend(trend);
 
@@ -61,13 +64,15 @@ export function StatCard({
       <CardContent className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <span className="text-muted-foreground text-sm font-medium">
-            {label}
+            <UiText text={label} />
           </span>
           <span className="text-2xl font-semibold tracking-tight">
             <AnimatedNumber value={value} format={format} />
           </span>
           {hint && (
-            <span className="text-muted-foreground text-xs">{hint}</span>
+            <span className="text-muted-foreground text-xs">
+              <UiText text={hint} />
+            </span>
           )}
         </div>
         <div className="flex flex-col items-end gap-2">
@@ -78,14 +83,14 @@ export function StatCard({
             <Sparkline
               data={trend}
               className="text-primary h-6 w-16"
-              ariaLabel={`${label} trend`}
+              ariaLabel={ui("{{label}} trend", { label: ui(label) })}
             />
           ) : (
             hasTrend && (
               <span className="text-muted-foreground text-right text-[10px] text-nowrap">
-                Not enough
+                <UiText text={"Not enough"} />
                 <br />
-                activity yet
+                <UiText text={"activity yet"} />
               </span>
             )
           )}
