@@ -56,6 +56,7 @@ export function PropertyCard({
       */}
       <Link
         href={ROUTES.PROPERTY_DETAIL(property.slug)}
+        aria-label={property.title}
         className="flex flex-1 flex-col"
       >
         <div className="bg-muted relative aspect-[4/3] w-full overflow-hidden">
@@ -130,11 +131,13 @@ export function PropertyCard({
           )}
 
           <p className="mt-auto pt-1 text-base font-semibold tracking-tight">
-            {formatPrice(property.price)}
+            {formatPrice(property.price, property.currency)}
             {property.listingType === "RENT" && (
               <span className="text-muted-foreground text-xs font-normal">
                 {" "}
-                /mo
+                {property.rentPeriod
+                  ? `/ ${property.rentPeriod.toLowerCase()}`
+                  : "Rental period not provided"}
               </span>
             )}
           </p>
