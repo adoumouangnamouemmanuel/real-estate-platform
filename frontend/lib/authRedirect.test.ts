@@ -14,13 +14,11 @@ function makeUser(overrides: Partial<User> = {}): User {
 }
 
 describe("getPostLoginDestination", () => {
-  it("sends DEVELOPER and ADMIN roles to the dashboard", () => {
+  it("routes developers to their dashboard and administrators to administration", () => {
     expect(getPostLoginDestination(makeUser({ role: "DEVELOPER" }))).toBe(
       "/dashboard",
     );
-    expect(getPostLoginDestination(makeUser({ role: "ADMIN" }))).toBe(
-      "/dashboard",
-    );
+    expect(getPostLoginDestination(makeUser({ role: "ADMIN" }))).toBe("/admin");
   });
 
   it("sends USER role home", () => {
