@@ -1,7 +1,10 @@
-import type { Metadata } from "next";
+import { getServerUi } from "@/lib/server-locale";
 import { EditListingView } from "@/components/dashboard/listings/EditListingView";
 import { APP_NAME } from "@/constants/config";
-export const metadata: Metadata = { title: "Edit listing | " + APP_NAME };
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return { title: ui("Edit listing") + " | " + APP_NAME };
+}
 export default async function EditListingPage({
   params,
 }: {
