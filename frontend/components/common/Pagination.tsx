@@ -1,3 +1,5 @@
+"use client";
+import { UiText, useUi } from "@/components/common/UiText";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -15,6 +17,7 @@ export function Pagination({
   totalPages,
   onPageChange,
 }: PaginationProps) {
+  const ui = useUi();
   if (totalPages <= 1) return null;
 
   const pages =
@@ -24,13 +27,13 @@ export function Pagination({
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={ui("Pagination")}
       className="flex items-center justify-center gap-1"
     >
       <Button
         variant="outline"
         size="icon"
-        aria-label="Previous page"
+        aria-label={ui("Previous page")}
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
       >
@@ -51,14 +54,17 @@ export function Pagination({
         ))
       ) : (
         <span className="text-muted-foreground px-3 text-sm" aria-live="polite">
-          Page {page} of {totalPages}
+          <UiText text={"Page "} />
+          {page}
+          <UiText text={" of "} />
+          {totalPages}
         </span>
       )}
 
       <Button
         variant="outline"
         size="icon"
-        aria-label="Next page"
+        aria-label={ui("Next page")}
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
       >
