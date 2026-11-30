@@ -22,7 +22,7 @@ jobs:
         run: docker build -f frontend/Dockerfile --build-arg NEXT_PUBLIC_API_URL=https://api.example.com/api/v1 -t lumavok-web:validation .
       - name: Package operator tooling (no deployment or secrets)
         run: tar -czf release-tooling.tar.gz infrastructure/compose.yml infrastructure/Caddyfile infrastructure/scripts infrastructure/.env.example backend/Dockerfile frontend/Dockerfile .dockerignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: staging-release-tooling
           path: release-tooling.tar.gz
