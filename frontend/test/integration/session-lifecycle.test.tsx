@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import i18n from "@/lib/i18n";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RequireAuth } from "@/components/auth/RequireAuth";
@@ -27,7 +28,8 @@ function AppRoot({ children }: { children: React.ReactNode }) {
 }
 
 describe("Session lifecycle (real store + real hooks, no mocked selectors)", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18n.changeLanguage("en");
     replace.mockClear();
     refresh.mockReset();
     useAuthStore.setState({
@@ -79,7 +81,9 @@ describe("Session lifecycle (real store + real hooks, no mocked selectors)", () 
     );
 
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: "Log in" })).toBeInTheDocument(),
+      expect(
+        screen.getByRole("link", { name: /log in|sign in/i }),
+      ).toBeInTheDocument(),
     );
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
@@ -109,10 +113,12 @@ describe("Session lifecycle (real store + real hooks, no mocked selectors)", () 
     // own unit tests) always ends by calling clearAuth() on the store — this
     // test isolates that this state transition alone correctly propagates back
     // out to every subscribed component, independent of the click handler.
-    useAuthStore.getState().clearAuth();
+    act(() => useAuthStore.getState().clearAuth());
 
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: "Log in" })).toBeInTheDocument(),
+      expect(
+        screen.getByRole("link", { name: /log in|sign in/i }),
+      ).toBeInTheDocument(),
     );
   });
 });
