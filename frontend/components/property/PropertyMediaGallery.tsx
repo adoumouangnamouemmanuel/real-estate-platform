@@ -29,7 +29,9 @@ export function PropertyMediaGallery({
     return (
       <div className="bg-muted text-muted-foreground flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 rounded-xl md:aspect-[2/1] lg:aspect-[16/10]">
         <Building2 className="size-10" aria-hidden />
-        <p className="text-sm">No photos for this listing yet</p>
+        <p className="text-foreground text-sm">
+          No photos for this listing yet
+        </p>
       </div>
     );
   }
