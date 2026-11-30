@@ -46,6 +46,7 @@ async function proxy(request: Request) {
     "authorization",
     "content-type",
     "accept",
+    "accept-language",
     "origin",
     "idempotency-key",
   ]) {
@@ -105,7 +106,12 @@ async function proxy(request: Request) {
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
     });
-    for (const name of ["content-type", "x-request-id", "retry-after"]) {
+    for (const name of [
+      "content-type",
+      "content-language",
+      "x-request-id",
+      "retry-after",
+    ]) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }
