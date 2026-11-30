@@ -3,9 +3,8 @@ import type { User } from "@/types";
 
 /** Where a signed-in user lands: developers/admins go to the dashboard, everyone else home. */
 export function getPostLoginDestination(user: User): string {
-  return user.role === "DEVELOPER" || user.role === "ADMIN"
-    ? ROUTES.DASHBOARD
-    : ROUTES.HOME;
+  if (user.role === "ADMIN") return "/admin";
+  return user.role === "DEVELOPER" ? ROUTES.DASHBOARD : ROUTES.HOME;
 }
 
 /**
