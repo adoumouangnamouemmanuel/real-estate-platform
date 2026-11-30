@@ -28,6 +28,13 @@ const audit = z.object({
   reason: z.string(),
   createdAt: z.string(),
 });
+const ownedListing = z.object({
+  id: z.string(),
+  title: z.string(),
+  status: z.string(),
+  price: z.number(),
+  currency: z.string().nullable().optional(),
+});
 const page = <T extends z.ZodType>(item: T) =>
   z.object({
     success: z.literal(true),
@@ -47,6 +54,17 @@ export function AdminConsole() {
       page(provider).parse(
         (
           await api.get("/admin/developers", {
+            params: { page: index, pageSize: 20 },
+          })
+        ).data,
+      ).data,
+  });
+  const portfolio = useQuery({
+    queryKey: ["admin", "portfolio", index],
+    queryFn: async () =>
+      page(ownedListing).parse(
+        (
+          await api.get("/admin/portfolio", {
             params: { page: index, pageSize: 20 },
           })
         ).data,
@@ -89,6 +107,35 @@ export function AdminConsole() {
     <main className="container-page flex flex-col gap-6 py-8">
       <Link href="/">Back to marketplace</Link>
       <h1 className="text-page-title">Lumavok administration</h1>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-subsection-title">Your preserved listings</h2>
+        <p>
+          These records belong to your administrator account. Provider editing
+          permissions are separate. Listings with incomplete pricing or provider
+          details need review before public release.
+        </p>
+        {portfolio.isPending && <p>Loading owned listings…</p>}
+        {portfolio.isError && (
+          <p role="alert">
+            Owned listings could not be loaded.{" "}
+            <Button onClick={() => void portfolio.refetch()}>Retry</Button>
+          </p>
+        )}
+        {portfolio.data?.items.length === 0 && (
+          <p>No owned listings on this page.</p>
+        )}
+        {portfolio.data?.items.map((item) => (
+          <article key={item.id} className="border-border rounded border p-3">
+            <p className="font-semibold">{item.title || "Untitled listing"}</p>
+            <p>
+              {item.status} ·{" "}
+              {item.currency
+                ? `${item.currency} ${item.price.toLocaleString()}`
+                : "Currency requires review"}
+            </p>
+          </article>
+        ))}
+      </section>
       <label>
         Review reason or private evidence reference
         <textarea
@@ -245,6 +292,7 @@ export function AdminConsole() {
               providers.data?.totalPages ?? 1,
               reports.data?.totalPages ?? 1,
               history.data?.totalPages ?? 1,
+              portfolio.data?.totalPages ?? 1,
             )
           }
           onClick={() => setIndex(index + 1)}
