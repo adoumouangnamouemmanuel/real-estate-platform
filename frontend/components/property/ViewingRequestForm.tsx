@@ -4,10 +4,34 @@ import { api } from "@/lib/api";
 import { getErrorMessage } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useQuery } from "@tanstack/react-query";
+import { platformService } from "@/services/platform.service";
 export function ViewingRequestForm({ propertyId }: { propertyId: string }) {
+  const capabilities = useQuery({
+    queryKey: ["platform-capabilities"],
+    queryFn: platformService.getCapabilities,
+    retry: false,
+    staleTime: 60000,
+  });
   const key = useRef<string | null>(null);
   const [state, setState] = useState<"idle" | "pending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
+  if (capabilities.isPending)
+    return <p role="status">Checking viewing availability…</p>;
+  if (capabilities.isError)
+    return (
+      <p role="alert">
+        Could not check viewing availability.{" "}
+        <Button onClick={() => void capabilities.refetch()}>Retry</Button>
+      </p>
+    );
+  if (!capabilities.data.viewingRequests)
+    return (
+      <p>
+        Viewing requests are temporarily unavailable. Use an available provider
+        contact option.
+      </p>
+    );
   if (state === "sent")
     return (
       <p role="status">
