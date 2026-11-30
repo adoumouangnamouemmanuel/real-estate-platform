@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  getFeatureByName,
-  getFeatureNamesForCategory,
-} from "../feature.service";
+import { MOCK_FEATURES } from "./features.mock";
+const getFeatureByName = (name: string) =>
+  MOCK_FEATURES.find((feature) => feature.name === name);
+const getFeatureNamesForCategory = (
+  category: import("@/constants/categories").PropertyCategory,
+) =>
+  MOCK_FEATURES.filter((feature) =>
+    feature.propertyCategories.includes(category),
+  ).map((feature) => feature.name);
 import { MOCK_PROPERTIES } from "./properties.mock";
 
 /**
