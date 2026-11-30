@@ -1,136 +1,121 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
-import { Bath, Bed, Building2, MapPin, Ruler, TrendingUp } from "lucide-react";
+import {
+  Bath,
+  Bed,
+  Building2,
+  MapPin,
+  Ruler,
+  TrendingUp,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-
-import { Badge } from "@/components/ui/badge";
+import { UiText, useUi } from "@/components/common/UiText";
 import { FavoriteButton } from "@/components/property/FavoriteButton";
-import { MotionImage } from "@/components/motion";
-import { ROUTES } from "@/constants/routes";
 import { useFavoriteCount } from "@/hooks/useFavorites";
 import { formatPrice } from "@/lib/formatters";
 import { formatPropertyLocation } from "@/lib/propertyLocation";
 import { getPrimaryMeasurement } from "@/lib/propertyMeasurements";
-import { cn } from "@/lib/utils";
 import { hasDemoPhotos } from "@/lib/demoImagery";
+import { cn } from "@/lib/utils";
 import type { Property } from "@/types";
 
-/** Above this, a property earns a "Popular" signal on its card — see favoriteService for what backs the count. */
 const POPULAR_THRESHOLD = 100;
-
 interface PropertyCardProps {
   property: Property;
-  /** Only the first visible row of cards should eagerly load — see PropertyGrid/homepage callers. */
   priority?: boolean;
-  /** Set by Similar Properties (see lib/similarProperties.ts) — an explainable, per-card reason this specific card was suggested. Never shown when absent, e.g. on a plain catalogue grid. Kept for screen readers even when `matchTags` renders the compact version. */
   reason?: string;
-  /** Compact scannable version of `reason` (e.g. ["Similar location", "3 shared features"]) — see lib/similarProperties.ts. */
   matchTags?: string[];
+  variant?: "default" | "compact";
 }
-
 export function PropertyCard({
   property,
   priority = false,
   reason,
   matchTags,
+  variant = "default",
 }: PropertyCardProps) {
-  const ui = useUi();
-  const coverImage = property.media[0];
-  const measurement = getPrimaryMeasurement(property);
-  const favoriteCount = useFavoriteCount(
-    property.id,
-    property.favoriteCount ?? 0,
-  );
-  const isPopular = favoriteCount >= POPULAR_THRESHOLD;
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
-
+  const ui = useUi(),
+    [activeIndex, setActiveIndex] = useState(0),
+    [imageFailed, setImageFailed] = useState(false);
+  const compact = variant === "compact";
+  const cover =
+      property.media[Math.min(activeIndex, property.media.length - 1)],
+    measurement = getPrimaryMeasurement(property);
+  const count = useFavoriteCount(property.id, property.favoriteCount ?? 0);
+  function showPhoto(index: number) {
+    setActiveIndex((index + property.media.length) % property.media.length);
+    setImageFailed(false);
+  }
   return (
-    <article className="card-surface card-interactive relative flex flex-col overflow-hidden">
-      {/*
-        A normal block-level flex container, not `display: contents` — a
-        `contents` element has no box of its own, which left Playwright (and
-        potentially real pointer/touch input) computing a click point outside
-        the visible card and missing the link entirely. FavoriteButton stays
-        correctly on top as an absolutely-positioned sibling regardless.
-      */}
+    <article className="group relative min-w-0">
       <Link
-        href={ROUTES.PROPERTY_DETAIL(property.slug)}
+        href={"/properties/" + property.slug}
         aria-label={property.title}
-        className="flex flex-1 flex-col"
+        className="focus-visible:ring-ring/50 flex h-full min-w-0 flex-col rounded-2xl outline-none focus-visible:ring-3"
       >
-        <div className="bg-muted relative aspect-[4/3] w-full overflow-hidden">
-          {coverImage && !imageFailed ? (
-            <MotionImage className="absolute inset-0">
-              <Image
-                src={coverImage.url}
-                alt={property.title}
-                fill
-                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                priority={priority}
-                onLoad={() => setImageLoaded(true)}
-                onError={() => setImageFailed(true)}
-                className={cn(
-                  "object-cover opacity-0 transition-opacity duration-500",
-                  imageLoaded && "opacity-100",
-                )}
-              />
-            </MotionImage>
+        <div className="bg-muted relative aspect-square overflow-hidden rounded-[20px]">
+          {cover && !imageFailed ? (
+            <Image
+              key={cover.publicId}
+              src={cover.url}
+              alt={property.title}
+              fill
+              priority={priority}
+              sizes={
+                compact
+                  ? "(min-width: 1536px) 16vw, (min-width: 1280px) 20vw, (min-width: 1024px) 24vw, 46vw"
+                  : "(min-width: 1536px) 16vw, (min-width: 1280px) 20vw, (min-width: 1024px) 24vw, 46vw"
+              }
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.035]"
+              onError={() => setImageFailed(true)}
+            />
           ) : (
-            <div className="text-muted-foreground flex h-full w-full items-center justify-center">
-              <Building2 className="size-8" aria-hidden />
+            <div className="text-muted-foreground flex h-full items-center justify-center">
+              <Building2 className="size-9" aria-hidden />
             </div>
           )}
-
-          <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-            {hasDemoPhotos(property.media) && (
-              <Badge>
-                <UiText text={"Demo photos"} />
-              </Badge>
-            )}
-            <Badge className="bg-background/90 text-foreground border-0 backdrop-blur-sm">
-              {property.listingType === "SALE"
-                ? ui("For Sale")
-                : ui("For Rent")}
-            </Badge>
-            {isPopular && (
-              <Badge className="bg-brand-gold text-brand-gold-foreground border-0">
-                <TrendingUp className="size-3" aria-hidden />
-                <UiText text={"Popular"} />
-              </Badge>
-            )}
+          <div className="absolute top-2.5 left-2.5 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-1.5">
+            <span className="rounded-full bg-white/95 px-2.5 py-1 text-[0.625rem] font-semibold text-neutral-800 shadow-sm sm:text-xs">
+              {ui(property.listingType === "SALE" ? "For Sale" : "For Rent")}
+            </span>
           </div>
+          {hasDemoPhotos(property.media) && (
+            <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-md bg-black/70 px-2 py-1 text-[0.5625rem] leading-none text-white">
+              <UiText text="Demo photos" />
+            </span>
+          )}
         </div>
-
-        <div className="flex flex-1 flex-col gap-2 p-4">
-          <p className="font-heading truncate text-[0.95rem] font-semibold tracking-tight">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-2.5">
+          <p className="line-clamp-2 text-[0.8125rem] leading-[1.3] font-semibold tracking-tight sm:text-sm">
             {property.title}
           </p>
-
-          <p className="text-muted-foreground flex items-center gap-1 text-xs">
-            <MapPin className="size-3.5 shrink-0" aria-hidden />
+          <p className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs sm:text-sm">
+            {!compact && (
+              <MapPin
+                className="hidden size-3.5 shrink-0 sm:block"
+                aria-hidden
+              />
+            )}
             <span className="truncate">{formatPropertyLocation(property)}</span>
           </p>
-
-          {(property.bedrooms !== undefined ||
-            property.bathrooms !== undefined ||
-            measurement) && (
-            <div className="text-muted-foreground flex items-center gap-3 text-xs">
+          {!compact && (
+            <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] sm:text-xs">
               {property.bedrooms !== undefined && (
                 <span className="flex items-center gap-1">
                   <Bed className="size-3.5" aria-hidden />
                   {property.bedrooms}
-                  <UiText text={" bd"} />
+                  <UiText text=" bd" />
                 </span>
               )}
               {property.bathrooms !== undefined && (
                 <span className="flex items-center gap-1">
                   <Bath className="size-3.5" aria-hidden />
                   {property.bathrooms}
-                  <UiText text={" ba"} />
+                  <UiText text=" ba" />
                 </span>
               )}
               {measurement && (
@@ -141,39 +126,87 @@ export function PropertyCard({
               )}
             </div>
           )}
-
-          <p className="mt-auto pt-1 text-base font-semibold tracking-tight">
+          <p className="mt-auto pt-0.5 text-[0.75rem] font-medium sm:text-[0.8125rem]">
             {formatPrice(property.price, property.currency, ui.language)}
             {property.listingType === "RENT" && (
-              <span className="text-muted-foreground text-xs font-normal">
-                {" "}
+              <span className="text-muted-foreground ml-1 text-[0.6875rem] font-normal sm:text-xs">
                 {property.rentPeriod
                   ? ui("/ {{period}}", { period: ui(property.rentPeriod) })
                   : ui("Rental period not provided")}
               </span>
             )}
           </p>
-
+          {count >= POPULAR_THRESHOLD && (
+            <span className="text-primary flex items-center gap-1 text-[0.6875rem] font-medium">
+              <TrendingUp className="size-3" aria-hidden />
+              <UiText text="Popular" />
+            </span>
+          )}
           {matchTags && matchTags.length > 0 ? (
-            <p className="text-muted-foreground border-border border-t pt-2 text-xs">
+            <p className="text-muted-foreground pt-1 text-xs">
               {matchTags.map((tag) => ui(tag)).join(" · ")}
               {reason && <span className="sr-only"> — {ui(reason)}</span>}
             </p>
           ) : (
             reason && (
-              <p className="text-muted-foreground border-border border-t pt-2 text-xs italic">
+              <p className="text-muted-foreground pt-1 text-xs italic">
                 {reason}
               </p>
             )
           )}
         </div>
       </Link>
-
       <FavoriteButton
         propertyId={property.id}
         propertyTitle={property.title}
-        className="absolute top-3 right-3 z-10"
+        appearance="overlay"
+        className="absolute top-2 right-2 z-10"
       />
+      {property.media.length > 1 && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-square">
+          <div className="absolute inset-x-2 top-1/2 flex -translate-y-1/2 justify-between opacity-0 transition-opacity group-focus-within:opacity-100 md:group-hover:opacity-100">
+            {[
+              {
+                direction: -1,
+                icon: ChevronLeft,
+                label: "Previous photo of {{title}}",
+              },
+              {
+                direction: 1,
+                icon: ChevronRight,
+                label: "Next photo of {{title}}",
+              },
+            ].map(({ direction, icon: Icon, label }) => (
+              <button
+                key={direction}
+                type="button"
+                onClick={() => showPhoto(activeIndex + direction)}
+                aria-label={ui(label, { title: property.title })}
+                className="pointer-events-auto flex size-9 items-center justify-center rounded-full border border-black/5 bg-white/95 text-neutral-800 shadow-sm transition-transform outline-none hover:scale-105 focus-visible:ring-3 focus-visible:ring-white"
+              >
+                <Icon className="size-4" />
+              </button>
+            ))}
+          </div>
+          <div
+            aria-hidden
+            className={cn(
+              "absolute inset-x-0 flex justify-center gap-1",
+              hasDemoPhotos(property.media) ? "bottom-8" : "bottom-3",
+            )}
+          >
+            {property.media.map((photo, index) => (
+              <span
+                key={photo.publicId}
+                className={cn(
+                  "size-1.5 rounded-full shadow-sm",
+                  index === activeIndex ? "bg-white" : "bg-white/50",
+                )}
+              />
+            ))}
+          </div>
+        </div>
+      )}
     </article>
   );
 }
