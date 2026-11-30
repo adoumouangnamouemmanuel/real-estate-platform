@@ -89,6 +89,18 @@ Vercel's daily Hobby cron is suitable for small maintenance batches, not timely 
 
 ## Account reset and rollback
 
+### Optional demo provider and bundled photographs
+
+The repository's original mock photography references were Unsplash URLs, not checked-in image binaries. The bundled `frontend/public/demo/property-photos/` assets now contain the 18 reviewed WebP photographs and a manifest recording their source URLs, categories, dimensions and checksums. They deploy as frontend static assets; real provider uploads continue to use Supabase. These photos illustrate categories and do not depict the listed addresses. Cards, galleries and the editor label demo media explicitly.
+
+`npm run admin:prepare-demo-portfolio` is a separate, operator-only workflow. Set the commented local variables in `backend/.env.example` using ignored `backend/.env`. It checks the project identity, approved backup SHA-256, local asset checksums and every deployed image before allowing changes. Default mode is dry-run; applying requires both `DEMO_PORTFOLIO_APPLY=true` and `--apply`.
+
+The transaction preserves the administrator and all listing content, transfers the explicitly counted portfolio to a PROPERTY_DEVELOPER identity, assigns two category-matched photographs per record, retains existing media IDs and creates only the missing media rows. It refuses to overwrite real uploads or replace an administrator/disabled identity. The provider remains PENDING, unverified and without contact consent. Repeat runs reuse identities/media and invalidate old provider sessions. Credentials are local operator inputs, never committed defaults or Vercel variables. A known/shared test password must be replaced before approving the account for real publication.
+
+This workflow does not infer missing currency, prices, contact details or consent. Review those separately. Reverting ownership/photo changes requires a reviewed restoration of the pre-transfer backup; changing the Git version does not undo database writes.
+
+### Original account reset
+
 `npm run admin:reset-pilot` defaults to dry-run. Applying requires `PILOT_RESET=true`, `--apply`, project identity, a non-empty reviewed backup, and exact expected user/property counts. The transaction locks relevant tables, resets or creates the specified administrator, invalidates its old sessions, transfers listing ownership before removing other users, clears account-linked favorites/ratings and recomputes counts, and proves every listing's retained content and media count. A failure rolls back all account changes. The operation is operator-only and has no HTTP endpoint.
 
 The approved backup is in the ignored `infrastructure/backups/` directory and contains sensitive account records/password hashes. Keep access restricted, do not commit it, and establish encrypted off-host retention before a real release. Restore was rehearsed in a disposable local PostgreSQL instance. Reverting account removal requires restoring reviewed backup data; re-running a SQL down migration is not a substitute. No untested automatic rollback over new writes is provided.
