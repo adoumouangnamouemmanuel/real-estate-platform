@@ -16,7 +16,7 @@ export function ListingPricingSection() {
   } = useFormContext<ListingFormValues>();
   const listingType = useWatch({ control, name: "listingType" });
 
-  const label = listingType === "RENT" ? "Monthly rent" : "Price";
+  const label = listingType === "RENT" ? "Rent" : "Price";
 
   return (
     <DashboardSection title="Pricing" description="What it costs.">
@@ -37,6 +37,48 @@ export function ListingPricingSection() {
             // to undefined instead, so an untouched price stays draft-valid.
             setValueAs: (value) => (value === "" ? undefined : Number(value)),
           })}
+        />
+      </FormField>
+      <FormField
+        label="Currency"
+        htmlFor="listing-currency"
+        error={errors.currency?.message}
+      >
+        <select
+          id="listing-currency"
+          className="border-input rounded-md border p-2"
+          {...register("currency")}
+        >
+          <option value="">Choose currency</option>
+          {["GHS", "XOF", "XAF", "NGN", "KES", "ZAR", "USD", "EUR", "GBP"].map(
+            (currency) => (
+              <option key={currency}>{currency}</option>
+            ),
+          )}
+        </select>
+      </FormField>
+      {listingType === "RENT" && (
+        <FormField label="Rental period" htmlFor="listing-period">
+          <select
+            id="listing-period"
+            className="border-input rounded-md border p-2"
+            {...register("rentPeriod")}
+          >
+            <option value="">Choose period</option>
+            {["DAY", "WEEK", "MONTH", "YEAR"].map((period) => (
+              <option key={period}>{period}</option>
+            ))}
+          </select>
+        </FormField>
+      )}
+      <FormField
+        label="Additional fees and payment terms"
+        htmlFor="listing-fees"
+      >
+        <Input
+          id="listing-fees"
+          placeholder="Disclose fees, or state that there are no additional fees."
+          {...register("feesDescription")}
         />
       </FormField>
     </DashboardSection>
