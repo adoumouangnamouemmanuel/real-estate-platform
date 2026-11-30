@@ -1,7 +1,7 @@
 import express from "express";
 import { randomUUID } from "node:crypto";
 import cors from "cors";
-import helmet from "helmet";
+import * as helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { getEnv } from "./config/env.js";
 import authRouter from "./modules/auth/auth.router.js";
@@ -36,7 +36,7 @@ export function createApp(
   const app = express();
   if (env.TRUSTED_PROXY_IP) app.set("trust proxy", [env.TRUSTED_PROXY_IP]);
 
-  app.use(helmet());
+  app.use(helmet.default());
   app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
