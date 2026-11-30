@@ -98,3 +98,18 @@ describe("ActionNeededList", () => {
     expect(screen.getByText("1 suspended listing")).toBeInTheDocument();
   });
 });
+
+it("keeps an unexpected external action renderable without an undefined component", () => {
+  const external: unknown = { ...newRequestItem, type: "FUTURE_ACTION" };
+  render(
+    <ActionNeededList
+      items={[external as ActionNeededItem]}
+      isLoading={false}
+    />,
+  );
+  expect(screen.getByText(newRequestItem.title)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "View" })).toHaveAttribute(
+    "href",
+    newRequestItem.href,
+  );
+});
