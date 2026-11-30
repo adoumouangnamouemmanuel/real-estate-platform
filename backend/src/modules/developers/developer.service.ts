@@ -67,6 +67,16 @@ export async function getDevelopers(params: GetDevelopersParams = {}) {
   ]);
   return paginateResult(rows.map(map), total, page, pageSize);
 }
+export async function getDeveloperCities() {
+  const rows = await prisma.propertyDeveloper.findMany({
+    where: visible,
+    select: { city: true },
+    distinct: ["city"],
+    orderBy: { city: "asc" },
+    take: 100,
+  });
+  return rows.map((row) => row.city);
+}
 export async function getDeveloperBySlug(id: string) {
   const row = await prisma.propertyDeveloper.findFirst({
     where: { ...visible, id },
@@ -78,6 +88,8 @@ export async function getDeveloperBySlug(id: string) {
     bio: row.bio || "",
     coverImageUrl: row.coverImageUrl || undefined,
     email: "",
+    contactAvailable:
+      row.contactConsent && /^\+[1-9]\d{7,14}$/.test(row.whatsappNumber),
     socialLinks: {},
     totalListings: row._count.properties,
     yearsActive: row.yearsOfExperience ?? 0,
