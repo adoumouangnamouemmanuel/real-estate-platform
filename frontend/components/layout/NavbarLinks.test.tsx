@@ -87,6 +87,6 @@ it("gives each link vertical padding so the touch target clears the AA minimum",
   render(<NavbarLinks />);
 
   for (const name of ["Propriétés", "Développeurs", "Favoris", "Recherche"]) {
-    expect(screen.getByRole("link", { name }).className).toContain("py-1.5");
+    expect(screen.getByRole("link", { name }).className).toContain("py-3");
   }
 });
