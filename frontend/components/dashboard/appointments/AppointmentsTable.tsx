@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import * as React from "react";
 import {
@@ -40,6 +41,7 @@ import {
 } from "@/lib/appointmentActionPolicy";
 import type { Appointment } from "@/types";
 
+import type { Language } from "@/lib/locale";
 const COLUMN_COUNT = 6;
 
 interface AppointmentsTableProps {
@@ -66,7 +68,7 @@ function isSameDay(a: Date, b: Date): boolean {
   );
 }
 
-function dateGroupLabel(scheduledFor: string): string {
+function dateGroupLabel(scheduledFor: string, language: Language): string {
   const date = new Date(scheduledFor);
   const now = new Date();
   const tomorrow = new Date(now);
@@ -77,17 +79,18 @@ function dateGroupLabel(scheduledFor: string): string {
   if (isSameDay(date, now)) return "Today";
   if (isSameDay(date, tomorrow)) return "Tomorrow";
   if (isSameDay(date, yesterday)) return "Yesterday";
-  return formatDate(date);
+  return formatDate(date, language);
 }
 
 /** Groups an already-sorted list into contiguous date buckets, preserving order. */
 function groupByDate(
   appointments: Appointment[],
+  language: Language,
 ): { label: string; items: Appointment[] }[] {
   const groups: { label: string; items: Appointment[] }[] = [];
 
   for (const appointment of appointments) {
-    const label = dateGroupLabel(appointment.scheduledFor);
+    const label = dateGroupLabel(appointment.scheduledFor, language);
     const lastGroup = groups.at(-1);
     if (lastGroup && lastGroup.label === label) {
       lastGroup.items.push(appointment);
@@ -108,6 +111,7 @@ function SelectAllCheckbox({
   indeterminate: boolean;
   onChange: () => void;
 }) {
+  const ui = useUi();
   return (
     <input
       type="checkbox"
@@ -116,7 +120,7 @@ function SelectAllCheckbox({
       }}
       checked={checked}
       onChange={onChange}
-      aria-label="Select all appointments on this page"
+      aria-label={ui("Select all appointments on this page")}
       className="border-border accent-primary focus-visible:ring-ring/50 size-4 shrink-0 rounded-sm border focus-visible:ring-3 focus-visible:outline-none"
     />
   );
@@ -133,6 +137,7 @@ function RowActions({
   onViewDetails: (appointment: Appointment) => void;
   disabled: boolean;
 }) {
+  const ui = useUi();
   const allActions = AppointmentActionPolicy.getActions(appointment.status);
   // REQUESTED's only forward-moving action — surfaced as a direct button
   // (the same "promote the one obvious next step" treatment My Properties'
@@ -153,8 +158,10 @@ function RowActions({
           variant="ghost"
           size="icon-sm"
           disabled={disabled}
-          aria-label={`Confirm appointment with ${appointment.clientName}`}
-          title="Confirm"
+          aria-label={ui("Confirm appointment with {{value0}}", {
+            value0: appointment.clientName,
+          })}
+          title={ui("Confirm")}
           onClick={() => onAction(appointment, confirmAction)}
         >
           <Check />
@@ -162,7 +169,9 @@ function RowActions({
       )}
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label={`Actions for ${appointment.clientName}`}
+          aria-label={ui("Actions for {{value0}}", {
+            value0: appointment.clientName,
+          })}
           disabled={disabled}
           className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
         >
@@ -170,7 +179,7 @@ function RowActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => onViewDetails(appointment)}>
-            View details
+            <UiText text={"View details"} />
           </DropdownMenuItem>
           {menuActions.length > 0 && <DropdownMenuSeparator />}
           {menuActions.map((action) => (
@@ -179,7 +188,7 @@ function RowActions({
               variant={action.key === "CANCEL" ? "destructive" : "default"}
               onClick={() => onAction(appointment, action)}
             >
-              {action.label}
+              <UiText text={action.label} />
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -211,17 +220,18 @@ function AppointmentCards({
   onViewDetails: (appointment: Appointment) => void;
   pendingIds: Set<string>;
 }) {
+  const ui = useUi();
   return (
     <div className="flex flex-col gap-4">
       {groups.map((group) => (
         <section
-          key={`group-${group.label}-${group.items[0]?.id}`}
-          aria-label={group.label}
+          key={`group-${ui(group.label)}-${group.items[0]?.id}`}
+          aria-label={ui(group.label)}
           className="flex flex-col gap-2"
         >
           <h3 className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
             <CalendarClock className="size-3.5" aria-hidden />
-            {group.label}
+            {ui(group.label)}
           </h3>
 
           <ul className="flex flex-col gap-2">
@@ -238,7 +248,9 @@ function AppointmentCards({
                   <Checkbox
                     checked={selectedIds.has(appointment.id)}
                     onChange={() => onToggleRow(appointment.id)}
-                    aria-label={`Select appointment with ${appointment.clientName}`}
+                    aria-label={ui("Select appointment with {{value0}}", {
+                      value0: appointment.clientName,
+                    })}
                     className="mt-1 shrink-0"
                   />
 
@@ -259,12 +271,12 @@ function AppointmentCards({
 
                     <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                       <span className="sr-only">
-                        {formatDateTime(appointment.scheduledFor)}
-                        {overdue && " (overdue)"}
+                        {formatDateTime(appointment.scheduledFor, ui.language)}
+                        {overdue && ui(" (overdue)")}
                       </span>
                       <span aria-hidden className="flex items-center gap-1.5">
                         <Clock className="size-3.5 shrink-0" aria-hidden />
-                        {formatTime(appointment.scheduledFor)}
+                        {formatTime(appointment.scheduledFor, ui.language)}
                       </span>
                       {overdue && (
                         <span
@@ -272,7 +284,7 @@ function AppointmentCards({
                           className="text-destructive flex items-center gap-1 text-xs font-medium"
                         >
                           <CalendarClock className="size-3.5" aria-hidden />
-                          Overdue
+                          <UiText text={"Overdue"} />
                         </span>
                       )}
                     </span>
@@ -322,12 +334,13 @@ export function AppointmentsTable({
   hasActiveFilters,
   onClearFilters,
 }: AppointmentsTableProps) {
+  const ui = useUi();
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY);
 
   if (isError) {
     return (
       <ErrorState
-        title="Couldn't load your appointments."
+        title={ui("Couldn't load your appointments.")}
         description={getErrorMessage(error)}
       />
     );
@@ -340,22 +353,24 @@ export function AppointmentsTable({
   if (appointments.length === 0) {
     return hasActiveFilters ? (
       <EmptyState
-        title="No appointments match your filters"
-        description="Try adjusting or clearing your search and filters."
+        title={ui("No appointments match your filters")}
+        description={ui("Try adjusting or clearing your search and filters.")}
         action={
           <button
             type="button"
             onClick={onClearFilters}
             className="text-primary text-sm font-medium hover:underline"
           >
-            Clear filters
+            <UiText text={"Clear filters"} />
           </button>
         }
       />
     ) : (
       <EmptyState
-        title="No appointments yet"
-        description="Viewing requests from prospective buyers and renters will appear here."
+        title={ui("No appointments yet")}
+        description={ui(
+          "Viewing requests from prospective buyers and renters will appear here.",
+        )}
       />
     );
   }
@@ -364,7 +379,7 @@ export function AppointmentsTable({
     appointments.length > 0 &&
     appointments.every((item) => selectedIds.has(item.id));
   const someSelected = appointments.some((item) => selectedIds.has(item.id));
-  const groups = groupByDate(appointments);
+  const groups = groupByDate(appointments, ui.language);
 
   if (isMobile) {
     return (
@@ -377,7 +392,7 @@ export function AppointmentsTable({
             indeterminate={someSelected && !allSelected}
             onChange={onToggleAll}
           />
-          Select all appointments on this page
+          <UiText text={"Select all appointments on this page"} />
         </label>
         <AppointmentCards
           groups={groups}
@@ -402,18 +417,30 @@ export function AppointmentsTable({
               onChange={onToggleAll}
             />
           </TableHead>
-          <TableHead>Client</TableHead>
-          <TableHead>Property</TableHead>
-          <TableHead>Scheduled for</TableHead>
-          <TableHead>Status</TableHead>
+          <TableHead>
+            <UiText text={"Client"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Property"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Scheduled for"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Status"} />
+          </TableHead>
           <TableHead className="px-4 text-right">
-            <span className="sr-only">Actions</span>
+            <span className="sr-only">
+              <UiText text={"Actions"} />
+            </span>
           </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {groups.map((group) => (
-          <React.Fragment key={`group-${group.label}-${group.items[0]?.id}`}>
+          <React.Fragment
+            key={`group-${ui(group.label)}-${group.items[0]?.id}`}
+          >
             <TableRow className="hover:bg-transparent">
               <TableCell
                 colSpan={COLUMN_COUNT}
@@ -421,7 +448,7 @@ export function AppointmentsTable({
               >
                 <span className="flex items-center gap-1.5">
                   <CalendarClock className="size-3.5" aria-hidden />
-                  {group.label}
+                  {ui(group.label)}
                 </span>
               </TableCell>
             </TableRow>
@@ -436,7 +463,9 @@ export function AppointmentsTable({
                   <Checkbox
                     checked={selectedIds.has(appointment.id)}
                     onChange={() => onToggleRow(appointment.id)}
-                    aria-label={`Select appointment with ${appointment.clientName}`}
+                    aria-label={ui("Select appointment with {{value0}}", {
+                      value0: appointment.clientName,
+                    })}
                   />
                 </TableCell>
                 <TableCell className="font-medium">
@@ -455,17 +484,17 @@ export function AppointmentsTable({
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   <span className="sr-only">
-                    {formatDateTime(appointment.scheduledFor)}
+                    {formatDateTime(appointment.scheduledFor, ui.language)}
                     {isOverdueAppointment(appointment, new Date()) &&
-                      " (overdue)"}
+                      ui(" (overdue)")}
                   </span>
                   <span aria-hidden className="flex items-center gap-1.5">
                     <Clock className="size-3.5 shrink-0" aria-hidden />
-                    {formatTime(appointment.scheduledFor)}
+                    {formatTime(appointment.scheduledFor, ui.language)}
                     {isOverdueAppointment(appointment, new Date()) && (
                       <span className="text-destructive flex items-center gap-1 text-xs font-medium">
                         <CalendarClock className="size-3.5" aria-hidden />
-                        Overdue
+                        <UiText text={"Overdue"} />
                       </span>
                     )}
                   </span>
@@ -496,14 +525,26 @@ function AppointmentsTableSkeleton() {
       <TableHeader>
         <TableRow>
           <TableHead className="w-10 px-4">
-            <span className="sr-only">Select</span>
+            <span className="sr-only">
+              <UiText text={"Select"} />
+            </span>
           </TableHead>
-          <TableHead>Client</TableHead>
-          <TableHead>Property</TableHead>
-          <TableHead>Scheduled for</TableHead>
-          <TableHead>Status</TableHead>
+          <TableHead>
+            <UiText text={"Client"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Property"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Scheduled for"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Status"} />
+          </TableHead>
           <TableHead className="px-4">
-            <span className="sr-only">Actions</span>
+            <span className="sr-only">
+              <UiText text={"Actions"} />
+            </span>
           </TableHead>
         </TableRow>
       </TableHeader>
@@ -515,7 +556,9 @@ function AppointmentsTableSkeleton() {
               aria-live="polite"
               className="flex flex-col gap-2 p-4"
             >
-              <span className="sr-only">Loading appointments…</span>
+              <span className="sr-only">
+                <UiText text={"Loading appointments…"} />
+              </span>
               {Array.from({ length: 6 }).map((_, index) => (
                 <Skeleton key={index} className="h-10 w-full" aria-hidden />
               ))}
