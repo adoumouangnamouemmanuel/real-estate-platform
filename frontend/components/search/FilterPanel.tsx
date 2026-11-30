@@ -19,12 +19,13 @@ const BEDROOM_OPTIONS = [1, 2, 3, 4, 5];
 interface FilterPanelProps {
   filters: GetPropertiesParams;
   onApply: (filters: Partial<GetPropertiesParams>) => void;
+  onApplied?: () => void;
 }
 
 const CONTROL_BASE =
-  "border-border bg-background h-9 rounded-md border px-2.5 text-sm transition-colors hover:border-foreground/30 focus-visible:ring-ring/50 focus-visible:ring-2 focus-visible:outline-none";
+  "border-border bg-background h-12 w-full rounded-xl border px-3 text-sm transition-colors hover:border-foreground/30 focus-visible:ring-ring/50 focus-visible:ring-2 focus-visible:outline-none";
 const SELECT_CLASSNAME = CONTROL_BASE;
-const INPUT_CLASSNAME = `${CONTROL_BASE} w-28`;
+const INPUT_CLASSNAME = CONTROL_BASE;
 
 /**
  * Keyword + price are uncontrolled and submit-on-Apply (avoids a nav per keystroke); category,
@@ -34,7 +35,7 @@ const INPUT_CLASSNAME = `${CONTROL_BASE} w-28`;
  * forces a remount — resetting the uncontrolled fields' defaultValue — whenever a filter changes
  * from elsewhere (e.g. a FilterChip removal), without needing an effect to re-sync local state.
  */
-export function FilterPanel({ filters, onApply }: FilterPanelProps) {
+export function FilterPanel({ filters, onApply, onApplied }: FilterPanelProps) {
   const ui = useUi();
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,13 +49,14 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
       minPrice: minPrice ? Number(minPrice) : undefined,
       maxPrice: maxPrice ? Number(maxPrice) : undefined,
     });
+    onApplied?.();
   }
 
   return (
     <form
       key={`${filters.q ?? ""}-${filters.minPrice ?? ""}-${filters.maxPrice ?? ""}`}
       onSubmit={handleSubmit}
-      className="border-border/60 bg-muted/40 flex flex-wrap items-end gap-4 rounded-xl border p-4 sm:p-5"
+      className="grid grid-cols-1 gap-5 pt-2 sm:grid-cols-2"
     >
       <div className="flex flex-col gap-1">
         <label htmlFor="filter-q" className="text-muted-foreground text-xs">
@@ -66,7 +68,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           type="text"
           defaultValue={filters.q ?? ""}
           placeholder={ui("Title, city, address…")}
-          className={`${INPUT_CLASSNAME} w-48`}
+          className={INPUT_CLASSNAME}
         />
       </div>
 
@@ -222,9 +224,30 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
         </div>
       )}
 
-      <Button type="submit" size="lg">
-        <UiText text={"Apply"} />
-      </Button>
+      <div className="border-border flex items-center justify-between gap-4 border-t pt-5 sm:col-span-2">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={(event) => {
+            event.currentTarget.form?.reset();
+            onApply({
+              q: undefined,
+              category: undefined,
+              listingType: undefined,
+              city: undefined,
+              minPrice: undefined,
+              maxPrice: undefined,
+              minBedrooms: undefined,
+            });
+            onApplied?.();
+          }}
+        >
+          <UiText text="Clear all" />
+        </Button>
+        <Button type="submit" size="lg" className="min-w-32">
+          <UiText text={"Apply"} />
+        </Button>
+      </div>
     </form>
   );
 }
