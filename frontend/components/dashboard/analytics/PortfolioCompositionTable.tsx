@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { motion } from "framer-motion";
 
@@ -69,12 +70,16 @@ export function PortfolioCompositionTable({
   portfolio,
   isLoading,
 }: PortfolioCompositionTableProps) {
+  const ui = useUi();
   return (
     <DashboardSection
-      title="Portfolio Composition"
+      title={ui("Portfolio Composition")}
       description={
         portfolio
-          ? `${portfolio.totalListings} listing${portfolio.totalListings === 1 ? "" : "s"} across every status.`
+          ? ui("{{value0}} listing{{value1}} across every status.", {
+              value0: portfolio.totalListings,
+              value1: portfolio.totalListings === 1 ? "" : "s",
+            })
           : undefined
       }
     >
@@ -82,8 +87,8 @@ export function PortfolioCompositionTable({
         <Skeleton className="h-48 w-full" />
       ) : portfolio.totalListings === 0 ? (
         <EmptyState
-          title="No properties yet"
-          description="Properties you add will appear here."
+          title={ui("No properties yet")}
+          description={ui("Properties you add will appear here.")}
         />
       ) : (
         // Splits into two columns only at `xl`, not `sm`: this card is itself
@@ -95,8 +100,12 @@ export function PortfolioCompositionTable({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Share of portfolio</TableHead>
+                <TableHead>
+                  <UiText text={"Status"} />
+                </TableHead>
+                <TableHead className="text-right">
+                  <UiText text={"Share of portfolio"} />
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -104,7 +113,9 @@ export function PortfolioCompositionTable({
                 .filter((entry) => entry.count > 0)
                 .map((entry) => (
                   <TableRow key={entry.status}>
-                    <TableCell>{PROPERTY_STATUS_LABEL[entry.status]}</TableCell>
+                    <TableCell>
+                      <UiText text={PROPERTY_STATUS_LABEL[entry.status]} />
+                    </TableCell>
                     <TableCell>
                       <ShareBar
                         count={entry.count}
@@ -119,8 +130,12 @@ export function PortfolioCompositionTable({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Share of portfolio</TableHead>
+                <TableHead>
+                  <UiText text={"Category"} />
+                </TableHead>
+                <TableHead className="text-right">
+                  <UiText text={"Share of portfolio"} />
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -128,7 +143,11 @@ export function PortfolioCompositionTable({
                 .filter((entry) => entry.count > 0)
                 .map((entry) => (
                   <TableRow key={entry.category}>
-                    <TableCell>{CATEGORY_LABEL[entry.category]}</TableCell>
+                    <TableCell>
+                      <UiText
+                        text={CATEGORY_LABEL[entry.category] ?? entry.category}
+                      />
+                    </TableCell>
                     <TableCell>
                       <ShareBar
                         count={entry.count}
