@@ -16,5 +16,9 @@ test("a developer can return to the public marketplace without signing out", asy
   await login(page);
   await page.goto("/properties");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("button", { name: /log out/i })).toBeVisible();
+  await page
+    .locator("header")
+    .getByRole("button", { name: /Account menu/ })
+    .click();
+  await expect(page.getByRole("menuitem", { name: /log out/i })).toBeVisible();
 });
