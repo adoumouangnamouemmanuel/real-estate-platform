@@ -32,7 +32,7 @@ export function DevelopersView({ filters }: DevelopersViewProps) {
     // `flex-1` is a layout fix, not styling: the public <main> is a column flex
     // container, and without it a short result set (three developers is one
     // row) left the footer floating mid-viewport above ~500px of dead space.
-    <div className="container-page flex flex-1 flex-col gap-6 py-10">
+    <div className="container-page partner-directory flex flex-1 flex-col gap-7 py-8">
       <DeveloperFilterPanel filters={filters} onApply={handleFilterChange} />
       <FilterChips
         chips={buildDeveloperFilterChips(filters)}
