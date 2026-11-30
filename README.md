@@ -76,6 +76,7 @@ Real API tests and migration-parity checks additionally require an explicitly ex
 ## Reference documents
 
 - [Project overview and development status](docs/PROJECT_OVERVIEW.md)
+- [Marketplace UI redesign, verification and file inventory](docs/MARKETPLACE_UI_UPGRADE.md)
 - [Prioritized implementation roadmap and launch gates](docs/IMPLEMENTATION_ROADMAP.md)
 - [API integration and regression baseline](docs/API_INTEGRATION_BASELINE.md)
 - [Implementation evidence and changed-file inventory](docs/P0_IMPLEMENTATION_REPORT.md)
