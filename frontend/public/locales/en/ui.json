@@ -1160,5 +1160,7 @@
   "{{done}} of {{total}} sections ready": "{{done}} of {{total}} sections ready",
   "Listing readiness": "Listing readiness",
   "Listing actions": "Listing actions",
-  "Continue with {{section}}": "Continue with {{section}}"
+  "Continue with {{section}}": "Continue with {{section}}",
+  "Couldn't restore your session.": "Couldn't restore your session.",
+  "Check your connection and try again. Your session has not been signed out.": "Check your connection and try again. Your session has not been signed out."
 }
