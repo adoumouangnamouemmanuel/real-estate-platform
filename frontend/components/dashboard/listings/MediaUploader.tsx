@@ -143,6 +143,12 @@ export function MediaUploader() {
       description={`Up to ${MAX_IMAGES} photos. The first photo is the cover image.`}
     >
       <div className="flex flex-col gap-4">
+        {fields.some((item) => item.publicId.startsWith("demo/")) && (
+          <p className="text-muted-foreground text-sm">
+            Illustrative demo photos do not show this property. Replace them
+            with your own photos before advertising it.
+          </p>
+        )}
         {errors.media?.message && (
           <p role="alert" className="text-destructive text-xs">
             {errors.media.message}
