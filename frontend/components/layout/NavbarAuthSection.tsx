@@ -28,7 +28,7 @@ export function NavbarAuthSection() {
         </span>
         {hasDashboard && (
           <Link
-            href={ROUTES.DASHBOARD}
+            href={user.role === "ADMIN" ? "/admin" : ROUTES.DASHBOARD}
             className={buttonVariants({
               variant: "outline",
               size: "sm",
