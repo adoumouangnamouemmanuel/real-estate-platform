@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -35,6 +36,7 @@ function isItemActive(pathname: string, href: string): boolean {
  * instead — the two share one nav config (dashboard-nav.ts) so they can't drift.
  */
 export function DashboardMobileNav() {
+  const ui = useUi();
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   const { data: unreadCount } = useUnreadNotificationCount();
@@ -54,7 +56,7 @@ export function DashboardMobileNav() {
 
   return (
     <nav
-      aria-label="Dashboard"
+      aria-label={ui("Dashboard")}
       className="border-border bg-background min-h-dashboard-mobile-nav fixed inset-x-0 bottom-0 z-40 flex border-t md:hidden"
     >
       {primaryItems.map((item) => {
@@ -72,7 +74,7 @@ export function DashboardMobileNav() {
             )}
           >
             <Icon className="size-5" aria-hidden />
-            {item.label}
+            <UiText text={item.label} />
           </Link>
         );
       })}
@@ -93,15 +95,21 @@ export function DashboardMobileNav() {
               />
             )}
           </span>
-          More
+          <UiText text={"More"} />
           {moreHasUnread && (
-            <span className="sr-only">, unread notifications</span>
+            <span className="sr-only">
+              <UiText text={", unread notifications"} />
+            </span>
           )}
         </DrawerTrigger>
         <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle>More</DrawerTitle>
-            <DrawerDescription>The rest of your dashboard.</DrawerDescription>
+            <DrawerTitle>
+              <UiText text={"More"} />
+            </DrawerTitle>
+            <DrawerDescription>
+              <UiText text={"The rest of your dashboard."} />
+            </DrawerDescription>
           </DrawerHeader>
           <div className="flex flex-col gap-1 p-4 pt-2">
             {moreItems.map((item) => {
@@ -126,7 +134,7 @@ export function DashboardMobileNav() {
                 >
                   <span className="flex items-center gap-3">
                     <Icon className="size-4.5" aria-hidden />
-                    {item.label}
+                    <UiText text={item.label} />
                   </span>
                   {showUnreadBadge && (
                     <Badge variant="default" className="tabular-nums">
