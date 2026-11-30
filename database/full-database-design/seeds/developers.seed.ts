@@ -11,10 +11,10 @@
  * constraint correctly (a seed without them would not reflect the rule).
  */
 
-import { PrismaClient, Role } from '@prisma/client';
-import bcrypt from 'bcryptjs';
+import { PrismaClient, Role } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
-const DEV_PASSWORD = 'DevPassword123!'; // dev/staging only
+const DEV_PASSWORD = process.env.DEMO_PASSWORD;
 
 export interface SeededDeveloper {
   developerId: string;
@@ -22,52 +22,61 @@ export interface SeededDeveloper {
   city: string;
 }
 
-export async function seedDevelopers(prisma: PrismaClient): Promise<SeededDeveloper[]> {
+export async function seedDevelopers(
+  prisma: PrismaClient,
+): Promise<SeededDeveloper[]> {
+  if (!DEV_PASSWORD || DEV_PASSWORD.length < 12)
+    throw new Error(
+      "Set DEMO_PASSWORD to at least 12 characters for demo seeds.",
+    );
   const passwordHash = await bcrypt.hash(DEV_PASSWORD, 12);
 
   const definitions = [
     {
-      email: 'amadou.traore@lumavok.bf',
-      businessName: 'Traoré Immobilier',
-      whatsappNumber: '22670123456',
-      phoneNumber: '22625123456',
-      profileImageUrl: 'https://res.cloudinary.com/lumavok-demo/image/upload/v1/dev_traore.jpg',
-      profileImagePublicId: 'lumavok-demo/dev_traore',
-      bio: 'Agence immobilière basée à Ouagadougou, spécialisée dans la vente de maisons familiales.',
+      email: "amadou.traore@example.test",
+      businessName: "Traoré Immobilier",
+      whatsappNumber: "22670123456",
+      phoneNumber: "22625123456",
+      profileImageUrl:
+        "https://res.cloudinary.com/lumavok-demo/image/upload/v1/dev_traore.jpg",
+      profileImagePublicId: "lumavok-demo/dev_traore",
+      bio: "Agence immobilière basée à Ouagadougou, spécialisée dans la vente de maisons familiales.",
       yearsOfExperience: 8,
-      specialization: 'Maisons familiales',
-      languagesSpoken: 'Français, Moore',
-      city: 'Ouagadougou',
+      specialization: "Maisons familiales",
+      languagesSpoken: "Français, Moore",
+      city: "Ouagadougou",
       isVerified: true,
-      verifiedSince: new Date('2026-02-01'),
+      verifiedSince: new Date("2026-02-01"),
     },
     {
-      email: 'fatou.kone@lumavok.bf',
-      businessName: 'Koné & Fils Terrains',
-      whatsappNumber: '22670987654',
-      phoneNumber: '22625987654',
-      profileImageUrl: 'https://res.cloudinary.com/lumavok-demo/image/upload/v1/dev_kone.jpg',
-      profileImagePublicId: 'lumavok-demo/dev_kone',
-      bio: 'Spécialiste de la vente de terrains résidentiels et commerciaux à Bobo-Dioulasso.',
+      email: "fatou.kone@example.test",
+      businessName: "Koné & Fils Terrains",
+      whatsappNumber: "22670987654",
+      phoneNumber: "22625987654",
+      profileImageUrl:
+        "https://res.cloudinary.com/lumavok-demo/image/upload/v1/dev_kone.jpg",
+      profileImagePublicId: "lumavok-demo/dev_kone",
+      bio: "Spécialiste de la vente de terrains résidentiels et commerciaux à Bobo-Dioulasso.",
       yearsOfExperience: 12,
-      specialization: 'Terrains',
-      languagesSpoken: 'Français, Dioula',
-      city: 'Bobo-Dioulasso',
+      specialization: "Terrains",
+      languagesSpoken: "Français, Dioula",
+      city: "Bobo-Dioulasso",
       isVerified: true,
-      verifiedSince: new Date('2026-03-15'),
+      verifiedSince: new Date("2026-03-15"),
     },
     {
-      email: 'ibrahim.sawadogo@lumavok.bf',
+      email: "ibrahim.sawadogo@example.test",
       businessName: null, // independent agent, no registered business name yet
-      whatsappNumber: '22670555444',
-      phoneNumber: '22625555444',
-      profileImageUrl: 'https://res.cloudinary.com/lumavok-demo/image/upload/v1/dev_sawadogo.jpg',
-      profileImagePublicId: 'lumavok-demo/dev_sawadogo',
+      whatsappNumber: "22670555444",
+      phoneNumber: "22625555444",
+      profileImageUrl:
+        "https://res.cloudinary.com/lumavok-demo/image/upload/v1/dev_sawadogo.jpg",
+      profileImagePublicId: "lumavok-demo/dev_sawadogo",
       bio: null,
       yearsOfExperience: 1,
-      specialization: 'Appartements en location',
-      languagesSpoken: 'Français',
-      city: 'Ouagadougou',
+      specialization: "Appartements en location",
+      languagesSpoken: "Français",
+      city: "Ouagadougou",
       isVerified: false, // pending admin review
       verifiedSince: null,
     },
@@ -106,7 +115,11 @@ export async function seedDevelopers(prisma: PrismaClient): Promise<SeededDevelo
       },
     });
 
-    results.push({ developerId: profile.id, businessName: profile.businessName, city: profile.city });
+    results.push({
+      developerId: profile.id,
+      businessName: profile.businessName,
+      city: profile.city,
+    });
   }
 
   return results;
