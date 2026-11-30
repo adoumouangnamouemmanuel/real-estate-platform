@@ -1,4 +1,7 @@
 "use client";
+import { getFormValidationMessage } from "@/lib/validation/form";
+import { UiText, useUi } from "@/components/common/UiText";
+
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { getErrorMessage } from "@/lib/errors";
@@ -10,12 +13,17 @@ export function ReportIssue({
   targetId: string;
   targetType: "PROPERTY" | "PROPERTY_DEVELOPER";
 }) {
+  const ui = useUi();
   const [open, setOpen] = useState(false),
     [pending, setPending] = useState(false),
     [sent, setSent] = useState(false),
     [error, setError] = useState<string | null>(null);
   if (sent)
-    return <p role="status">Your report was received by Lumavok for review.</p>;
+    return (
+      <p role="status">
+        <UiText text={"Your report was received by Lumavok for review."} />
+      </p>
+    );
   return (
     <div>
       <Button
@@ -23,14 +31,20 @@ export function ReportIssue({
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        Report a problem
+        <UiText text={"Report a problem"} />
       </Button>
       {open && (
         <form
           method="post"
+          noValidate
           className="mt-3 flex flex-col gap-3"
           onSubmit={async (event) => {
             event.preventDefault();
+            const validation = getFormValidationMessage(event.currentTarget);
+            if (validation) {
+              setError(validation);
+              return;
+            }
             const data = new FormData(event.currentTarget);
             setPending(true);
             setError(null);
@@ -50,7 +64,7 @@ export function ReportIssue({
           }}
         >
           <label>
-            Reason
+            <UiText text={"Reason"} />
             <input
               name="reason"
               required
@@ -60,7 +74,7 @@ export function ReportIssue({
             />
           </label>
           <label>
-            Details
+            <UiText text={"Details"} />
             <textarea
               name="description"
               maxLength={2000}
@@ -68,11 +82,19 @@ export function ReportIssue({
             />
           </label>
           <p className="text-muted-foreground text-sm">
-            Do not include passwords, identity documents, or payment details.
+            <UiText
+              text={
+                "Do not include passwords, identity documents, or payment details."
+              }
+            />
           </p>
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <p role="alert">
+              <UiText text={error} />
+            </p>
+          )}
           <Button type="submit" disabled={pending}>
-            {pending ? "Submitting…" : "Submit report"}
+            {pending ? ui("Submitting…") : ui("Submit report")}
           </Button>
         </form>
       )}
