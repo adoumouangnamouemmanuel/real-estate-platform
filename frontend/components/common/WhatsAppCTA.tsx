@@ -9,6 +9,7 @@ import { getWhatsAppLink } from "@/lib/whatsapp";
 
 interface WhatsAppCTAProps {
   message: string;
+  endpoint: string;
   label?: string;
 }
 
@@ -18,9 +19,10 @@ interface WhatsAppCTAProps {
  * number-masking design).
  */
 export function WhatsAppCTA({
-  message,
+  endpoint,
   label = "Contact on WhatsApp",
 }: WhatsAppCTAProps) {
+  const [link, setLink] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +31,8 @@ export function WhatsAppCTA({
     setError(null);
 
     try {
-      const { deeplink } = await getWhatsAppLink(message);
+      const { deeplink } = await getWhatsAppLink(endpoint);
+      setLink(deeplink);
       window.open(deeplink, "_blank", "noopener,noreferrer");
     } catch (err) {
       setError(getErrorMessage(err));
@@ -44,6 +47,11 @@ export function WhatsAppCTA({
         <MessageCircle aria-hidden />
         {isLoading ? "Opening WhatsApp…" : label}
       </Button>
+      {link && (
+        <a href={link} target="_blank" rel="noopener noreferrer">
+          Continue to WhatsApp
+        </a>
+      )}
       {error && (
         <p role="alert" className="text-destructive text-xs">
           {error}
