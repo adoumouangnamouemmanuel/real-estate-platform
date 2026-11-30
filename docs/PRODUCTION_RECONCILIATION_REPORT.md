@@ -24,7 +24,7 @@ Recorded 30 November 2026. Lumavok is the company; Lumavok Real State is the pro
 
 The reset deliberately cleared account-linked favorites and ratings and recalculated favorite counts. It removed inherited contact/verification claims from the surviving ownership profile. ADMIN does not inherit provider write permissions. The private pending profile prevents unreviewed records becoming public advertisements; the administrator portfolio supports inspection.
 
-## Deployed release
+## Initial CLI release checkpoint
 
 The backend now has a Vercel Express entry without persistent listener/timers, Supabase image storage, bounded maintenance with a protected cron endpoint, optional email capabilities, and a read-only owned-listings administrator portfolio. The frontend uses a same-origin API proxy so refresh cookies remain on the web host. Its signed client-address forwarding preserves rate-limit identity across both Vercel projects. Uploads are capped at 3 MB for this hosting target.
 
@@ -41,7 +41,19 @@ The first backend build omitted TypeScript because production npm installation e
 
 The native CLI dry run initially included Git-ignored local credentials and backups. Explicit root `.vercelignore` rules were added and both source manifests were verified before any upload. Private files were never uploaded in this release workflow.
 
-Every source commit contains one file, as requested. Deployments were made through the authenticated CLI from local committed sources. No Git push or merge was performed; the linked Git production branch remains `master`. Follow [the release runbook](VERCEL_SUPABASE_DEPLOYMENT.md) for future deployments and complete its provider-flow acceptance checklist.
+Every content commit contains one file, as requested. These initial deployments were made through the authenticated CLI. The subsequent Git release is documented below; the linked Git production branch is `master`. Follow [the release runbook](VERCEL_SUPABASE_DEPLOYMENT.md) for future deployments and complete its provider-flow acceptance checklist.
+
+## Subsequent Git release and demo portfolio workflow
+
+GitHub master had been force-replaced with an unrelated implementation using Supabase authentication and a flattened database layout. The owner explicitly selected the deployed implementation as the release foundation. The former master tip `7e1f0c9f87e7e61cf1e42702d4f7a814a699ff81` is preserved at `codex/backup-master-before-deployed-2026-11-30`. A history-only merge retains that ancestry while keeping the selected code tree; it does not combine incompatible authentication/schema implementations and does not require force-pushing master.
+
+The reviewed source is published in [PR #48](https://github.com/adoumouangnamouemmanuel/real-estate-platform/pull/48). All applicable GitHub CI jobs and both Vercel previews passed for code commit `31288c209f2b6480e40bacae8f5a829ac0156985`: 653 frontend tests, 53 backend integration tests, type checks, lint, formatting, builds, backup restoration and all 38 Chromium browser tests. CI now includes `master`. One pre-existing recovery browser assertion was corrected to log out before checking a consumed link, since authenticated visitors are intentionally redirected away from auth pages. The fix passed locally and in CI. GitHub's active branch ruleset blocked a normal merge despite green checks; the owner explicitly approved an administrator merge for PR #48 only, without changing the ruleset.
+
+The original image references were not binary assets in the project: the UI used Unsplash URLs and the database seed generated placeholder Cloudinary addresses. Eighteen original mock-photo references are now bundled as WebP assets with source URLs, categories, sizes and SHA-256 hashes in their manifest. Visual review corrected several house/apartment assignments. Cards, galleries and the editor identify these images as illustrative; they do not depict the listed addresses. The [Unsplash license](https://unsplash.com/license) permits their use within this application; they are not offered as a stock-image service.
+
+A fresh pre-transfer production backup was exported into the approved ignored backup directory and restored into an isolated local database. The guarded transfer rehearsal preserved the administrator and all nine listing records, retained the eight existing media IDs and added ten rows to produce two demo images per listing. The operator command verifies every deployed asset checksum before applying; its transaction preserves listing scalar content, refuses real-upload replacement and creates/reuses only a pending, unverified provider. Credentials remain local operator inputs and are not committed or deployed. Approval/publication and real property photographs remain separate acceptance work.
+
+For every Git release, verify that each Vercel production target is READY, its Git SHA matches the merged master commit, and public readiness/proxy checks pass. Then run the guarded operator dry-run/apply if requested and verify both account roles, ownership, photo checksums and logout. GitHub build success alone does not establish that database operations ran; the operator is never invoked by a build.
 
 ## Verification evidence
 
@@ -62,9 +74,9 @@ Complete provider onboarding/approval/publication, WhatsApp contact and mail del
 
 ## Remaining data and operational work
 
-1. All eight preserved Cloudinary image URLs returned HTTP 404 when fetched on 30 November 2026. The Supabase uploads bucket was initially empty. The images are unavailable at the saved addresses; this does not establish whether a separate Cloudinary backup exists. Recover the original files or supply replacements before re-uploading them. No listing or media reference was discarded.
+1. All eight original Cloudinary URLs returned HTTP 404. Demo records can use the bundled illustrative photos through the guarded operator workflow; real advertising requires original property photographs. Old references remain recoverable from the pre-transfer backup.
 2. Review each listing's currency, rental period, fees, contact consent and provider approval before publication. The source inspection found three invalid WhatsApp numbers, one nonpositive draft price and one draft without media. No missing business facts were invented.
-3. Review and push/merge the local branch through the normal repository process when authorized. The Vercel-linked `master` branch has not received these commits; a later deployment of its old code could replace this CLI release.
+3. For future changes, preserve master protections and verify the resulting production Git deployments through the reviewed release workflow. Do not redeploy the archived incompatible implementation over this database.
 4. Retain the verified deployment exclusions, server-only credentials and bucket restrictions. Rotate secrets through a deliberate configuration/redeployment process, preserving the matching proxy secret in both projects.
 5. Keep MAIL_ENABLED=false. Password recovery and new viewing requests remain unavailable until SMTP, mail encryption and frequent retry scheduling are configured and tested. Hobby's daily cron is insufficient for short-lived recovery retries.
 6. Establish encrypted off-host backup retention, monitoring and an operator incident/recovery process. The approved local backup is a rollback checkpoint, not a complete production backup service.
@@ -134,3 +146,44 @@ The reset transaction would have rolled back on any preservation failure. It com
 - `frontend/package.json` — declare Node 24 for the hosted runtime.
 
 The initial `backend/index.ts` deployment entry was replaced by `backend/index.mjs` in separate deletion/creation commits to preserve the requested one-file commit rule. Sensitive backup files and local rehearsal tools are ignored and are excluded from this source change inventory.
+
+### Git/demo follow-up file inventory
+
+- `.github/workflows/ci.yml` — validate master pushes and pull requests.
+- `backend/.env.example` — describe local demo portfolio operator inputs.
+- `backend/package.json` — expose the demo portfolio operator command.
+- `docs/VERCEL_SUPABASE_DEPLOYMENT.md` — document demo portfolio preparation.
+- `frontend/components/dashboard/listings/MediaUploader.test.tsx` — cover the illustrative photo editor notice.
+- `frontend/components/dashboard/listings/MediaUploader.tsx` — disclose illustrative photos in the editor.
+- `frontend/components/property/PropertyCard.test.tsx` — cover the demo photo card label.
+- `frontend/components/property/PropertyCard.tsx` — label cards with illustrative demo photos.
+- `frontend/components/property/PropertyMediaGallery.test.tsx` — cover the demo gallery disclosure.
+- `frontend/components/property/PropertyMediaGallery.tsx` — identify illustrative gallery photographs.
+- `frontend/lib/demoImagery.ts` — serve category photos from bundled assets.
+- `frontend/next.config.ts` — allow bundled demo photo URLs.
+- `backend/src/modules/admin/demo-portfolio.service.ts` — transfer demo listings to a pending provider.
+- `backend/src/scripts/prepareDemoPortfolio.ts` — verify backups and assets before demo transfer.
+- `backend/test/demo-portfolio.integration.test.ts` — cover demo transfer ownership and rollback.
+- `frontend/lib/demoImagery.test.ts` — verify asset integrity and category assignment.
+- `frontend/public/demo/property-photos/1497215728101-856f4ea42174.webp` — bundle photo 1497215728101-856f4ea42174.
+- `frontend/public/demo/property-photos/1497366216548-37526070297c.webp` — bundle photo 1497366216548-37526070297c.
+- `frontend/public/demo/property-photos/1497366811353-6870744d04b2.webp` — bundle photo 1497366811353-6870744d04b2.
+- `frontend/public/demo/property-photos/1500382017468-9049fed747ef.webp` — bundle photo 1500382017468-9049fed747ef.
+- `frontend/public/demo/property-photos/1512915922686-57c11dde9b6b.webp` — bundle photo 1512915922686-57c11dde9b6b.
+- `frontend/public/demo/property-photos/1512917774080-9991f1c4c750.webp` — bundle photo 1512917774080-9991f1c4c750.
+- `frontend/public/demo/property-photos/1522708323590-d24dbb6b0267.webp` — bundle photo 1522708323590-d24dbb6b0267.
+- `frontend/public/demo/property-photos/1560448204-e02f11c3d0e2.webp` — bundle photo 1560448204-e02f11c3d0e2.
+- `frontend/public/demo/property-photos/1565793298595-6a879b1d9492.webp` — bundle photo 1565793298595-6a879b1d9492.
+- `frontend/public/demo/property-photos/1570129477492-45c003edd2be.webp` — bundle photo 1570129477492-45c003edd2be.
+- `frontend/public/demo/property-photos/1587293852726-70cdb56c2866.webp` — bundle photo 1587293852726-70cdb56c2866.
+- `frontend/public/demo/property-photos/1590674899484-d5640e854abe.webp` — bundle photo 1590674899484-d5640e854abe.
+- `frontend/public/demo/property-photos/1599809563132-4b678fb6f611.webp` — bundle photo 1599809563132-4b678fb6f611.
+- `frontend/public/demo/property-photos/1600585154340-be6161a56a0c.webp` — bundle photo 1600585154340-be6161a56a0c.
+- `frontend/public/demo/property-photos/1600596542815-ffad4c1539a9.webp` — bundle photo 1600596542815-ffad4c1539a9.
+- `frontend/public/demo/property-photos/1600607687939-ce8a6c25118c.webp` — bundle photo 1600607687939-ce8a6c25118c.
+- `frontend/public/demo/property-photos/1613977257363-707ba9348227.webp` — bundle photo 1613977257363-707ba9348227.
+- `frontend/public/demo/property-photos/1697627903173-e22b6e04734d.webp` — bundle photo 1697627903173-e22b6e04734d.
+- `frontend/public/demo/property-photos/manifest.json` — catalog bundled property photographs.
+- `frontend/e2e/auth-journey.spec.ts` — check consumed recovery links after logout, respecting the auth-page redirect.
+
+The README and this report also track the published source and preserve the initial release checkpoint above.
