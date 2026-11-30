@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm, useWatch, type Control } from "react-hook-form";
 import { toast } from "sonner";
@@ -23,6 +23,7 @@ import { ListingPublishBar } from "@/components/dashboard/listings/ListingPublis
 import { MediaUploader } from "@/components/dashboard/listings/MediaUploader";
 import {
   useAutosaveListing,
+  acknowledgeSavedValues,
   type AutosaveStatus,
 } from "@/hooks/useAutosaveListing";
 import { useCreateListing, useUpdateListing } from "@/hooks/useListingEditor";
@@ -116,6 +117,9 @@ function toFormValues(listing?: Property): ListingFormValues {
     title: listing?.title ?? "",
     description: listing?.description ?? "",
     price: listing?.price ? listing.price : undefined,
+    currency: (listing?.currency ?? "") as ListingFormValues["currency"],
+    rentPeriod: listing?.rentPeriod ?? "",
+    feesDescription: listing?.feesDescription ?? "",
     listingType: listing?.listingType,
     category: listing?.category,
     city: listing?.city ?? "",
@@ -176,6 +180,8 @@ function ListingFormInner({
     setAutosaveStatus,
   } = useListingEditorContext();
 
+  const identityRef = useRef(identity);
+  const writes = useRef<Promise<unknown>>(Promise.resolve());
   const [isSavingExplicit, setIsSavingExplicit] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
@@ -208,22 +214,35 @@ function ListingFormInner({
    * refresh or copy-pasted link would land on — it never touches React or
    * Next's router, so this component keeps running uninterrupted.
    */
-  async function persist(
+  function persist(
     patch: Partial<ListingFormValues>,
   ): Promise<ListingIdentity> {
-    if (!identity) {
-      const created = await createListing.mutateAsync(patch as ListingPatch);
-      const newIdentity = { id: created.id, slug: created.slug };
-      setIdentity(newIdentity);
-      window.history.replaceState(null, "", ROUTES.EDIT_LISTING(created.id));
-      return newIdentity;
-    }
-
-    const updated = await updateListing.mutateAsync({
-      id: identity.id,
-      patch: patch as ListingPatch,
-    });
-    return { id: updated.id, slug: updated.slug };
+    const write = writes.current
+      .catch(() => undefined)
+      .then(async () => {
+        const current = identityRef.current;
+        if (!current) {
+          const created = await createListing.mutateAsync(
+            patch as ListingPatch,
+          );
+          const next = { id: created.id, slug: created.slug };
+          identityRef.current = next;
+          setIdentity(next);
+          window.history.replaceState(
+            null,
+            "",
+            ROUTES.EDIT_LISTING(created.id),
+          );
+          return next;
+        }
+        const updated = await updateListing.mutateAsync({
+          id: current.id,
+          patch: patch as ListingPatch,
+        });
+        return { id: updated.id, slug: updated.slug };
+      });
+    writes.current = write;
+    return write;
   }
 
   const { status: autosaveStatus, saveNow } = useAutosaveListing({
@@ -265,47 +284,46 @@ function ListingFormInner({
   // react-hook-form-idiomatic way to get the current values, and it also
   // re-runs the (lenient) draft schema first so a stray invalid value can't
   // slip through to persist().
-  const handleSaveChanges = form.handleSubmit(async () => {
-    setIsSavingExplicit(true);
-    try {
-      await persist(form.getValues());
-      // form.getValues() read fresh here, not the `values` this callback
-      // received: react-hook-form's isDirty compares against whatever
-      // baseline reset()'s first argument supplies, so this both clears the
-      // dirty flags AND folds in anything the developer typed during the
-      // save's network await into the new "clean" baseline, rather than
-      // reverting to a pre-await snapshot.
-      form.reset(form.getValues(), { keepDirty: false });
-      toast.success("Changes saved.");
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setIsSavingExplicit(false);
-    }
-  });
+  async function handleSaveChanges() {
+    await form.handleSubmit(async () => {
+      setIsSavingExplicit(true);
+      try {
+        const snapshot = structuredClone(form.getValues());
+        await persist(snapshot);
+        acknowledgeSavedValues(form, snapshot);
+        toast.success("Changes saved.");
+      } catch (error) {
+        toast.error(getErrorMessage(error));
+      } finally {
+        setIsSavingExplicit(false);
+      }
+    })();
+  }
 
-  const handlePublish = form.handleSubmit(async (values) => {
-    const validation = validateForPublish(values);
-    if (!validation.success) {
-      toast.error(validation.errors[0].message);
-      return;
-    }
+  async function handlePublish() {
+    await form.handleSubmit(async (values) => {
+      const validation = validateForPublish(values);
+      if (!validation.success) {
+        toast.error(validation.errors[0].message);
+        return;
+      }
 
-    setIsPublishing(true);
-    try {
-      const savedIdentity = await persist(values);
-      form.reset(form.getValues(), { keepDirty: false });
-      await updateStatus.mutateAsync({
-        id: savedIdentity.id,
-        status: "ACTIVE",
-      });
-      router.push(ROUTES.LISTINGS);
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setIsPublishing(false);
-    }
-  });
+      setIsPublishing(true);
+      try {
+        const savedIdentity = await persist(values);
+        form.reset(form.getValues(), { keepDirty: false });
+        await updateStatus.mutateAsync({
+          id: savedIdentity.id,
+          status: "ACTIVE",
+        });
+        router.push(ROUTES.LISTINGS);
+      } catch (error) {
+        toast.error(getErrorMessage(error));
+      } finally {
+        setIsPublishing(false);
+      }
+    })();
+  }
 
   async function handleStatusTransition(transition: StatusTransition) {
     if (currentStatus === "DRAFT" && transition.target === "ACTIVE") {
