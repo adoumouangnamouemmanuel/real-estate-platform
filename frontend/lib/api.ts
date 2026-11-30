@@ -1,3 +1,4 @@
+import { getStoredLanguage } from "@/lib/locale";
 import axios, { AxiosError } from "axios";
 import { API_BASE_URL } from "@/constants/config";
 import { useAuthStore } from "@/store/authStore";
@@ -7,6 +8,7 @@ export const api = axios.create({
   withCredentials: true,
 });
 api.interceptors.request.use((config) => {
+  config.headers["Accept-Language"] = getStoredLanguage();
   const token = useAuthStore.getState().accessToken;
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
@@ -20,7 +22,14 @@ let refreshing: Promise<ReturnType<typeof parseAuthSession>> | null = null;
 export function refreshSession() {
   if (!refreshing)
     refreshing = axios
-      .post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true })
+      .post(
+        `${API_BASE_URL}/auth/refresh`,
+        {},
+        {
+          withCredentials: true,
+          headers: { "Accept-Language": getStoredLanguage() },
+        },
+      )
       .then((response) => {
         const body: unknown = response.data;
         if (!body || typeof body !== "object" || !("data" in body))
