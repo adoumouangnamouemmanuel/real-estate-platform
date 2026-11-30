@@ -188,6 +188,7 @@ export interface DeveloperSocialLinks {
  * image, and stats on GET /developers/:slug, not the list endpoint or a property's join.
  */
 export interface DeveloperProfile extends Developer {
+  contactAvailable?: boolean;
   bio: string;
   coverImageUrl?: string;
   email: string;

@@ -5,6 +5,8 @@ for (const path of [
   "/appointments",
   "/notifications",
   "/analytics",
+  "/profile",
+  "/account",
   "/admin",
 ])
   test(`anonymous access to ${path} requires sign-in`, async ({ page }) => {

@@ -1,15 +1,13 @@
 import { UiText } from "@/components/common/UiText";
 import { LanguageToggle } from "@/components/common/LanguageToggle";
 import Link from "next/link";
+import Image from "next/image";
+import { ArrowLeft, House } from "lucide-react";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
 
-import {
-  GlassSurface,
-  ImageCrossfade,
-  MotionReveal,
-} from "@/components/motion";
 import { APP_NAME } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
-import { HERO_IMAGES } from "@/lib/demoImagery";
+import { HERO_IMAGE_URL } from "@/lib/demoImagery";
 
 interface AuthCardProps {
   title: string;
@@ -26,46 +24,74 @@ export function AuthCard({
   footer,
 }: AuthCardProps) {
   return (
-    <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-12">
-      <ImageCrossfade images={HERO_IMAGES} className="absolute inset-0" />
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/60 to-black/40"
-      />
-
-      <div className="bg-background text-foreground absolute top-4 right-4 z-10 rounded-lg border p-1">
-        <LanguageToggle />
-      </div>
-      <MotionReveal className="relative flex w-full max-w-sm flex-col gap-6">
+    <div className="premium-auth bg-background flex min-h-dvh flex-1 flex-col">
+      <header className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-8">
         <Link
           href={ROUTES.HOME}
-          className="self-center text-lg font-semibold tracking-tight text-white"
+          className="flex min-h-11 items-center gap-2.5 text-xl font-semibold tracking-tight"
         >
+          <span className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-2xl">
+            <House className="size-5" aria-hidden />
+          </span>
           {APP_NAME}
         </Link>
-
-        <GlassSurface
-          tone="panel"
-          className="flex flex-col gap-6 rounded-lg p-6"
-        >
-          <div className="flex flex-col gap-1 text-center">
-            <h1 className="font-display text-2xl leading-tight font-semibold tracking-tight">
-              <UiText text={title} />
-            </h1>
-            {description && (
-              <p className="text-muted-foreground text-sm">
-                <UiText text={description} />
-              </p>
+        <div className="flex items-center gap-2">
+          <LanguageToggle />
+          <ThemeToggle />
+        </div>
+      </header>
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 lg:grid-cols-2">
+        <aside className="bg-muted relative m-6 hidden overflow-hidden rounded-[2rem] lg:block">
+          <Image
+            src={HERO_IMAGE_URL}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 50vw, 1px"
+            className="object-cover"
+          />
+          <div className="absolute inset-x-5 bottom-5 rounded-3xl bg-white p-7 text-black sm:inset-x-8 sm:bottom-8">
+            <p className="mb-3 text-xs font-semibold tracking-widest uppercase">
+              Lumavok Real State
+            </p>
+            <h2 className="text-3xl leading-tight font-semibold tracking-tight">
+              <UiText text="Your next chapter starts with a space." />
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+              <UiText text="Discover properties, save your favorites and connect with the people behind them." />
+            </p>
+            <p className="mt-5 text-xs text-neutral-600">
+              <UiText text="Illustrative photography" />
+            </p>
+          </div>
+        </aside>
+        <div className="flex min-w-0 flex-col justify-center px-5 py-8 sm:px-12 lg:px-16 lg:py-12">
+          <div className="mx-auto flex w-full max-w-md flex-col gap-7">
+            <Link
+              href={ROUTES.PROPERTIES}
+              className="text-muted-foreground hover:text-foreground flex min-h-11 w-fit items-center gap-2 text-sm"
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+              <UiText text="Back to properties" />
+            </Link>
+            <div className="flex flex-col gap-3">
+              <h1 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+                <UiText text={title} />
+              </h1>
+              {description && (
+                <p className="text-muted-foreground leading-relaxed">
+                  <UiText text={description} />
+                </p>
+              )}
+            </div>
+            {children}
+            {footer && (
+              <div className="border-border border-t pt-6 text-center text-sm">
+                {footer}
+              </div>
             )}
           </div>
-
-          {children}
-        </GlassSurface>
-
-        {footer && (
-          <div className="text-center text-sm text-white">{footer}</div>
-        )}
-      </MotionReveal>
+        </div>
+      </div>
     </div>
   );
 }

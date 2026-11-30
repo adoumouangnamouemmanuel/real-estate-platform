@@ -54,9 +54,10 @@ describe("DashboardMobileNav", () => {
 
     expect(screen.getByText("Analytics")).toBeInTheDocument();
     expect(screen.getByText("Notifications")).toBeInTheDocument();
-    // "Account Settings" and "Profile & Company" are no longer listed at all.
-    // The sheet used to carry them as disabled rows with a "Soon" badge; unbuilt
-    // destinations are now omitted from navigation until their flag ships.
+    expect(
+      screen.getByRole("link", { name: "Profile & Company" }),
+    ).toHaveAttribute("href", "/profile");
+    // Account Settings remains omitted until its feature ships.
     expect(screen.queryByText("Account Settings")).not.toBeInTheDocument();
     expect(screen.queryByText("Soon")).not.toBeInTheDocument();
   });

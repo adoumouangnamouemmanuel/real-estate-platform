@@ -38,7 +38,7 @@ Lumavok operators use a separate administrator console for provider approval, ve
 - Verification has an operator-controlled badge and audit trail, but document collection, formal evidence standards, appeals, and ongoing review remain operational work.
 - Reviews and ratings have existing display/data foundations; a complete eligibility-controlled review submission and dispute lifecycle is not implemented.
 - Analytics describe stored portfolio, appointment, and notification activity. Comprehensive real visitor/contact attribution and commercial conversion measurement remain incomplete.
-- Profile/settings editing, advanced notification preferences, and broader self-service provider operations remain limited.
+- Account display names and provider business/contact information can be edited through authenticated account/profile screens. Business-name changes require renewed approval and preserve listings. Credential changes, profile-image uploads, advanced notification preferences, and broader self-service settings remain outside this editor.
 - Responsive layouts and automated test infrastructure exist. Physical lower-end Android usability, constrained-network budgets, actual SMTP deliverability, production monitoring/alert routing, off-host backup retention, and a server release rehearsal remain release conditions.
 - The frontend and API are deployed to Vercel Hobby, with Supabase database and image uploads. SMTP and retry scheduling remain unconfigured, so recovery and guest viewing requests are disabled in production. Provider-flow acceptance testing and operational monitoring/backup ownership remain release work.
 

@@ -89,15 +89,11 @@ describe("Developer profile flow", () => {
       />,
     );
 
-    // The gated slot used to render a disabled "Message on WhatsApp (coming
-    // soon)" button, advertising a channel the product does not have. Nothing
-    // WhatsApp-shaped should be present, and the real contact path must stay.
-    // Scoped to WhatsApp deliberately: MapPlaceholder's "Map view coming soon"
-    // is a different, honest thing — it describes an unbuilt map, not a contact
-    // channel the page is pretending to offer.
-    expect(screen.getByRole("button", { name: /WhatsApp/i })).toBeEnabled();
+    // Both identity and contact sections expose the same real integration.
+    for (const button of screen.getAllByRole("button", { name: /WhatsApp/i }))
+      expect(button).toBeEnabled();
     expect(screen.queryAllByRole("button", { name: /WhatsApp/i })).toHaveLength(
-      1,
+      2,
     );
     expect(
       screen.queryByText(/Message on WhatsApp \(coming soon\)/i),
@@ -107,7 +103,7 @@ describe("Developer profile flow", () => {
     expect(contact).toHaveAttribute("href", "#contact");
   });
 
-  it("shows the map placeholder while FEATURES.MAP_VIEW is off", () => {
+  it("shows location details without advertising an unfinished map", () => {
     renderWithQueryClient(
       <DeveloperProfileView
         developer={makeDeveloperProfile()}
@@ -115,7 +111,26 @@ describe("Developer profile flow", () => {
       />,
     );
 
-    expect(screen.getByText("Map view coming soon")).toBeInTheDocument();
+    expect(screen.queryByText("Map view coming soon")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Location" }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides unavailable public contact and never renders an empty email link", () => {
+    renderWithQueryClient(
+      <DeveloperProfileView
+        developer={makeDeveloperProfile({ contactAvailable: false, email: "" })}
+        activeListings={[]}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: /WhatsApp/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("This provider has not enabled public contact details."),
+    ).toBeInTheDocument();
+    expect(document.querySelector('a[href="mailto:"]')).toBeNull();
   });
 
   it("shows the empty-listings message when the developer has no active listings", () => {

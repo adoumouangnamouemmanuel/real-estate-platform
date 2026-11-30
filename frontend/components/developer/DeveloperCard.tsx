@@ -31,9 +31,9 @@ export function DeveloperCard({ developer, bio }: DeveloperCardProps) {
   return (
     <Link
       href={ROUTES.DEVELOPER_DETAIL(developer.slug)}
-      className="group card-surface card-interactive focus-visible:ring-ring/50 relative flex h-full flex-col gap-4 p-5 outline-none focus-visible:ring-3"
+      className="group partner-card card-surface card-interactive focus-visible:ring-ring/50 relative flex h-full min-w-0 flex-col gap-5 rounded-3xl p-6 outline-none focus-visible:ring-3"
     >
-      <div className="flex items-start gap-4">
+      <div className="bg-primary/5 flex flex-wrap items-start gap-4 rounded-2xl p-4">
         <DeveloperAvatar
           logoUrl={developer.logoUrl}
           name={developer.name}
@@ -64,10 +64,10 @@ export function DeveloperCard({ developer, bio }: DeveloperCardProps) {
             )}
           </div>
 
-          <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+          <p className="text-foreground/75 flex items-center gap-1.5 text-sm">
             <MapPin className="size-3.5 shrink-0" aria-hidden />
             <span className="truncate">
-              {developer.city}, {developer.region}
+              {[developer.city, developer.region].filter(Boolean).join(", ")}
             </span>
           </p>
         </div>
@@ -93,8 +93,14 @@ export function DeveloperCard({ developer, bio }: DeveloperCardProps) {
         <div className="flex items-center gap-4 text-sm">
           <span className="text-muted-foreground flex items-center gap-1.5">
             <Building2 className="size-3.5 shrink-0" aria-hidden />
-            {developer.activeListings}
-            <UiText text={" active"} />
+            <UiText
+              text={
+                developer.activeListings === 1
+                  ? "{{count}} active listing"
+                  : "{{count}} active"
+              }
+              values={{ count: developer.activeListings }}
+            />
           </span>
           {developer.rating !== undefined && (
             <span className="flex items-center gap-1.5">

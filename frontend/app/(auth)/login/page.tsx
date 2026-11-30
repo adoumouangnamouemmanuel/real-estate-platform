@@ -25,13 +25,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <AuthCard
       title="Welcome back"
-      description={`Sign in to your ${APP_NAME} account`}
+      description={`Sign in to your ${APP_NAME} account.`}
       footer={
         <>
           <UiText text={"Don't have an account?"} />{" "}
           <Link
             href={ROUTES.REGISTER}
-            className="font-medium text-white underline underline-offset-2 hover:text-white/80"
+            className="text-primary hover:text-foreground font-semibold underline underline-offset-4"
           >
             <UiText text={"Sign up"} />
           </Link>

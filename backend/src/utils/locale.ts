@@ -5,6 +5,7 @@ export function requestLanguage(request: Request): "en" | "fr" {
 }
 
 const french: Record<string, string> = {
+  "This profile changed. Reload before saving again.": "Ce profil a été modifié. Rechargez-le avant de l’enregistrer à nouveau.",
   Unauthorized: "Veuillez vous connecter.",
   Forbidden: "Vous n’avez pas accès à cette ressource.",
   "Resource not found": "Ressource introuvable.",

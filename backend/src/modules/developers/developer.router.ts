@@ -18,6 +18,7 @@ router.get(
   ),
   developerController.getDevelopers,
 );
+router.get("/locations", developerController.getDeveloperCities);
 router.get("/:slug", developerController.getDeveloperBySlug);
 router.get("/:id/listings", developerController.getDeveloperListings);
 

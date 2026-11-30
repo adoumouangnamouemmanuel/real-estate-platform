@@ -40,8 +40,8 @@ export default async function DevelopersPage({
       */}
       <PageHeader
         eyebrow="Directory"
-        title="The developers behind every Lumavok listing"
-        lede="Every property on Lumavok is listed by a named developer. Browse who they are, where they build, and what they currently have available."
+        title="Find your property partner"
+        lede="Meet developers and agents, explore their available properties and start a conversation."
       />
 
       <DevelopersView filters={filters} />

@@ -30,7 +30,7 @@ export default async function RegisterPage({
           <UiText text={"Already have an account?"} />{" "}
           <Link
             href={ROUTES.LOGIN}
-            className="font-medium text-white underline underline-offset-2 hover:text-white/80"
+            className="text-primary hover:text-foreground font-semibold underline underline-offset-4"
           >
             <UiText text={"Sign in"} />
           </Link>

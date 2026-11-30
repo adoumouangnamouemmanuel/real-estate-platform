@@ -54,6 +54,21 @@ describe("account saved properties", () => {
       screen.getByRole("link", { name: /Browse properties/ }),
     ).toHaveAttribute("href", "/properties");
   });
+  it("does not flash a sign-in invitation while restoring a session", () => {
+    useAuthStore.setState({
+      isAuthenticated: false,
+      isBootstrapping: true,
+      user: null,
+      accessToken: null,
+    });
+    renderWithQueryClient(<SavedPropertiesView />);
+    expect(
+      screen.getByLabelText("Loading your saved properties"),
+    ).toHaveAttribute("aria-busy", "true");
+    expect(
+      screen.queryByRole("link", { name: "Sign in" }),
+    ).not.toBeInTheDocument();
+  });
   it("shows account-backed saved properties and honest storage copy", async () => {
     state.ids = [MOCK_PROPERTIES[0].id];
     renderWithQueryClient(<SavedPropertiesView />);
@@ -90,7 +105,7 @@ describe("account saved properties", () => {
     renderWithQueryClient(<SavedPropertiesView />);
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
-      "/login",
+      "/login?redirect=%2Fsaved",
     );
   });
   it("surfaces loading failures rather than showing an empty saved list", async () => {

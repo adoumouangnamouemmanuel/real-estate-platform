@@ -2,7 +2,8 @@
 import { UiText, useUi } from "@/components/common/UiText";
 
 import { Button } from "@/components/ui/button";
-import { CITIES } from "@/constants/locations";
+import { useQuery } from "@tanstack/react-query";
+import { developerService } from "@/services";
 import type { DeveloperSort, GetDevelopersParams } from "@/services";
 
 interface DeveloperFilterPanelProps {
@@ -27,6 +28,17 @@ export function DeveloperFilterPanel({
   onApply,
 }: DeveloperFilterPanelProps) {
   const ui = useUi();
+  const locations = useQuery({
+    queryKey: ["provider-locations"],
+    queryFn: ({ signal }) => developerService.getCities(signal),
+    staleTime: 300000,
+  });
+  const cities = [
+    ...new Set([
+      ...(locations.data ?? []),
+      ...(filters.city ? [filters.city] : []),
+    ]),
+  ];
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -38,7 +50,7 @@ export function DeveloperFilterPanel({
     <form
       key={filters.q ?? ""}
       onSubmit={handleSubmit}
-      className="border-border flex flex-wrap items-end gap-3 rounded-lg border p-4"
+      className="border-border bg-card grid grid-cols-1 items-end gap-4 rounded-3xl border p-5 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
     >
       <div className="flex flex-col gap-1">
         <label htmlFor="dev-filter-q" className="text-muted-foreground text-xs">
@@ -72,12 +84,24 @@ export function DeveloperFilterPanel({
           <option value="">
             <UiText text={"All locations"} />
           </option>
-          {CITIES.map((city) => (
+          {cities.map((city) => (
             <option key={city} value={city}>
               {city}
             </option>
           ))}
         </select>
+        {locations.isError && (
+          <div className="text-muted-foreground text-xs">
+            <UiText text="Locations are temporarily unavailable. You can still search by name." />
+            <button
+              type="button"
+              className="text-primary ml-1 underline"
+              onClick={() => void locations.refetch()}
+            >
+              <UiText text="Retry" />
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-1">
