@@ -8,7 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit && tsc --project tsconfig.vercel.json",
+    "typecheck": "npm run build && tsc --project tsconfig.vercel.json",
     "typecheck:tests": "tsc --project tsconfig.test.json",
     "test": "tsx --test test/database-safety.test.ts test/auth-crypto.test.ts test/client-address.test.ts",
     "test:integration": "tsx --test --test-concurrency=1 test/api.integration.test.ts test/security.integration.test.ts test/listings.integration.test.ts test/viewings.integration.test.ts test/migrations.integration.test.ts test/pilot-reset.integration.test.ts test/mail-disabled.integration.test.ts test/supabase-storage.integration.test.ts test/supabase-reconciliation.integration.test.ts",
