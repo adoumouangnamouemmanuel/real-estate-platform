@@ -20,6 +20,26 @@ function makeProperty(overrides: Partial<Property> = {}): Property {
   };
 }
 
+it("localizes actual similarity signals while preserving location names", () => {
+  const source = makeProperty({
+    city: "Accra",
+    district: "East Legon",
+    amenities: ["Parking", "Garden"],
+  });
+  const candidate = makeProperty({
+    id: "candidate",
+    city: "Accra",
+    district: "East Legon",
+    amenities: ["Parking", "Garden"],
+  });
+  const [result] = rankSimilarProperties(source, [candidate], 1, "fr");
+  expect(result.reason).toContain("Critères similaires");
+  expect(result.reason).toContain("à Accra");
+  expect(result.reason).toContain("dans le quartier East Legon");
+  expect(result.reason).toContain("2 équipements communs");
+  expect(result.reason).not.toContain("Similar because");
+});
+
 describe("rankSimilarProperties", () => {
   it("ranks a candidate matching city, price range, and bedrooms above a candidate matching nothing extra", () => {
     const source = makeProperty({
