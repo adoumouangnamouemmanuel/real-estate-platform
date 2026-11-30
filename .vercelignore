@@ -1,0 +1,34 @@
+# Vercel CLI uploads must exclude operator credentials and private backups.
+.env*
+**/.env*
+database-details.txt
+infrastructure/backups/**
+**/*.backup
+**/*.dump
+**/*.pem
+**/*.key
+
+# Dependencies and generated output are rebuilt by Vercel.
+node_modules/**
+**/node_modules/**
+**/.next/**
+**/dist/**
+**/coverage/**
+**/playwright-report/**
+**/test-results/**
+**/blob-report/**
+**/*.tsbuildinfo
+backend/uploads/**
+
+# Local tooling, repository internals and deployment state.
+.git/**
+.vercel/**
+**/.vercel/**
+.agents/**
+.codex/**
+.claude/**
+.freebuff/**
+.freebuff
+.idea/**
+.vscode/**
+**/*debug.log*
