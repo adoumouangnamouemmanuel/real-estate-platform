@@ -1,3 +1,4 @@
+import { UiNumber, UiText } from "@/components/common/UiText";
 import { ArrowRight, BadgeCheck, Building2, MapPin, Star } from "lucide-react";
 import Link from "next/link";
 
@@ -58,7 +59,7 @@ export function DeveloperCard({ developer, bio }: DeveloperCardProps) {
             {developer.isVerified && (
               <Badge variant="secondary" className="shrink-0">
                 <BadgeCheck className="size-3.5" aria-hidden />
-                Verified
+                <UiText text={"Verified"} />
               </Badge>
             )}
           </div>
@@ -92,7 +93,8 @@ export function DeveloperCard({ developer, bio }: DeveloperCardProps) {
         <div className="flex items-center gap-4 text-sm">
           <span className="text-muted-foreground flex items-center gap-1.5">
             <Building2 className="size-3.5 shrink-0" aria-hidden />
-            {developer.activeListings} active
+            {developer.activeListings}
+            <UiText text={" active"} />
           </span>
           {developer.rating !== undefined && (
             <span className="flex items-center gap-1.5">
@@ -101,7 +103,7 @@ export function DeveloperCard({ developer, bio }: DeveloperCardProps) {
                 aria-hidden
               />
               <span className="tabular-nums">
-                {developer.rating.toFixed(1)}
+                <UiNumber value={developer.rating} decimals={1} />
               </span>
               <span className="text-muted-foreground">/ 5</span>
             </span>
@@ -117,7 +119,7 @@ export function DeveloperCard({ developer, bio }: DeveloperCardProps) {
           aria-hidden
           className="text-primary flex shrink-0 items-center gap-1 text-sm font-medium"
         >
-          View
+          <UiText text={"View"} />
           <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
         </span>
       </div>
