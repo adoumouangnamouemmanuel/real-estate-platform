@@ -18,7 +18,10 @@ vi.mock("@/services", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/services")>();
   return {
     ...actual,
-    developerService: { getDevelopers: vi.fn() },
+    developerService: {
+      getDevelopers: vi.fn(),
+      getCities: vi.fn(async () => ["Accra", "Kumasi"]),
+    },
   };
 });
 
@@ -86,6 +89,7 @@ describe("Developer listing flow", () => {
     renderWithQueryClient(<DevelopersView filters={{ page: 2 }} />);
     await waitFor(() => expect(getDevelopers).toHaveBeenCalled());
 
+    await screen.findByRole("option", { name: "Kumasi" });
     await user.selectOptions(screen.getByLabelText("Location"), "Kumasi");
 
     expect(push).toHaveBeenCalledWith("/developers?page=1&city=Kumasi", {
