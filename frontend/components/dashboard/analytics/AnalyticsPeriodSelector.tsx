@@ -25,8 +25,13 @@ export function AnalyticsPeriodSelector({
       <select
         id="analytics-period"
         value={period}
-        onChange={(event) => onChange(event.target.value as AnalyticsPeriod)}
-        className="border-border bg-background h-8 rounded-md border px-2 text-sm"
+        onChange={(event) => {
+          const option = ANALYTICS_PERIOD_OPTIONS.find(
+            (item) => item.value === event.target.value,
+          );
+          if (option) onChange(option.value);
+        }}
+        className="border-border bg-background min-h-12 max-w-full rounded-xl border px-4 text-sm"
       >
         {ANALYTICS_PERIOD_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
