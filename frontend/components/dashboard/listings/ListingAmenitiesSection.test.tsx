@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FormProvider, useForm } from "react-hook-form";
 
 import type { PropertyCategory } from "@/constants/categories";
@@ -79,4 +79,21 @@ describe("ListingAmenitiesSection", () => {
       screen.queryByLabelText("Selected features"),
     ).not.toBeInTheDocument();
   });
+});
+
+vi.mock("@/services/feature.service", async () => {
+  const { MOCK_FEATURES } = await import("@/services/mocks/features.mock");
+  return {
+    featureService: {
+      getFeatures: vi.fn(async (category?: string) =>
+        MOCK_FEATURES.filter(
+          (f) =>
+            !category ||
+            f.propertyCategories.includes(
+              category as import("@/constants/categories").PropertyCategory,
+            ),
+        ),
+      ),
+    },
+  };
 });
