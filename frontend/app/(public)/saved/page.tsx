@@ -1,12 +1,15 @@
-import type { Metadata } from "next";
+import { getServerUi } from "@/lib/server-locale";
 
 import { SavedPropertiesView } from "@/components/property/SavedPropertiesView";
 import { APP_NAME } from "@/constants/config";
 
-export const metadata: Metadata = {
-  title: `Saved Properties | ${APP_NAME}`,
-  description: "The property listings you've saved.",
-};
+export async function generateMetadata() {
+  const ui = await getServerUi();
+  return {
+    title: ui("Saved Properties") + " | " + APP_NAME,
+    description: ui("The property listings you've saved."),
+  };
+}
 
 /**
  * No `searchParams`, unlike /properties and /search: this list isn't filtered or
