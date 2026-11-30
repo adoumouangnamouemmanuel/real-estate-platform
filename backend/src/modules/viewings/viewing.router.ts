@@ -5,11 +5,29 @@ import { validate } from "../../middleware/validation.js";
 import { sendSuccess } from "../../utils/response.js";
 import { BadRequestError } from "../../utils/errors.js";
 import * as service from "../appointments/appointment.service.js";
+import { getEnv } from "../../config/env.js";
+import { ApiError } from "../../utils/errors.js";
 const router = Router();
 router.use(rateLimit("viewing", 20));
 const date = z.string().datetime({ offset: true });
 router.post(
   "/",
+  (_req, _res, next) => {
+    const env = getEnv();
+    if (
+      env.MAIL_ENABLED !== "true" ||
+      !env.SMTP_HOST ||
+      !env.MAIL_ENCRYPTION_KEY
+    )
+      return next(
+        new ApiError(
+          503,
+          "Viewing requests are temporarily unavailable.",
+          "DELIVERY_UNAVAILABLE",
+        ),
+      );
+    next();
+  },
   validate(
     z
       .object({
