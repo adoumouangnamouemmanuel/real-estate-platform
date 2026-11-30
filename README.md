@@ -6,7 +6,7 @@ The initial scope is discovery, visibility, and connection. Property purchase pa
 
 ## Current status
 
-Updated 30 November 2026. The Next.js marketplace, Express API, and PostgreSQL/Prisma layer now include the P0 implementation work. This is not a live deployment or a completed production release gate.
+Updated 30 November 2026. The Next.js marketplace, Express API, and PostgreSQL/Prisma layer include the P0 implementation work and are deployed to Vercel with Supabase. Live smoke checks passed; complete provider-flow acceptance testing and operational release review remain outstanding.
 
 | Status | Capabilities |
 | --- | --- |
@@ -18,7 +18,7 @@ Updated 30 November 2026. The Next.js marketplace, Express API, and PostgreSQL/P
 
 Public browsing and guest viewings do not require an account; saved properties do. New providers await approval before publishing. Unknown historical currency values are not guessed. The selected production target is Vercel Hobby with Supabase database and image storage; Docker deployments retain local-volume storage. SMTP is currently disabled, so viewing requests and password recovery must remain unavailable until email delivery and retry scheduling are configured.
 
-The production database migration history has been reconciled. One administrator now owns all nine preserved listings and eight media references through a pending ownership profile. These records require pricing, contact and approval review before public publication. The Vercel release changes are prepared locally and have not been deployed. See the [production reconciliation report](docs/PRODUCTION_RECONCILIATION_REPORT.md) and [Vercel/Supabase release checklist](docs/VERCEL_SUPABASE_DEPLOYMENT.md).
+The production database migration history has been reconciled. One administrator now owns all nine preserved listings and eight media references through a pending ownership profile. These records require pricing, contact and approval review before public publication. All eight saved Cloudinary image URLs return 404 and require original files or replacements. The [web application](https://apparts.lumavok.com) and [API](https://realstate-platform-api.vercel.app/api/health) are live. Sign-in, administrator portfolio, refresh-cookie rotation, logout and mobile login checks passed. See the [production reconciliation report](docs/PRODUCTION_RECONCILIATION_REPORT.md) and [Vercel/Supabase release checklist](docs/VERCEL_SUPABASE_DEPLOYMENT.md).
 
 See the [project overview](docs/PROJECT_OVERVIEW.md), [test baseline](docs/API_INTEGRATION_BASELINE.md), and [deployment runbook](docs/DEPLOYMENT.md) for evidence and limitations.
 
