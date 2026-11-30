@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
       footer={
         <Link
           href={ROUTES.LOGIN}
-          className="font-medium text-white underline underline-offset-2 hover:text-white/80"
+          className="text-primary hover:text-foreground font-semibold underline underline-offset-4"
         >
           <UiText text={"Back to sign in"} />
         </Link>
