@@ -1,5 +1,5 @@
 import express from "express";
-import path from "node:path";
+import { randomUUID } from "node:crypto";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
@@ -16,22 +16,157 @@ import uploadRouter from "./modules/uploads/upload.router.js";
 import favoriteRouter from "./modules/favorites/favorite.router.js";
 import featureRouter from "./modules/features/feature.router.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import { uploadRoot } from "./modules/uploads/upload.service.js";
+import { prisma } from "./config/prisma.js";
+import { sendSuccess } from "./utils/response.js";
+import { rateLimit } from "./middleware/rateLimit.js";
+import { whatsappLink } from "./modules/developers/developer.service.js";
+import { publicWhere } from "./modules/properties/property.service.js";
+import adminRouter from "./modules/admin/admin.router.js";
+import reportRouter from "./modules/reports/report.router.js";
+import viewingRouter from "./modules/viewings/viewing.router.js";
 
 export function createApp() {
   const env = getEnv();
   const app = express();
+  if (env.TRUSTED_PROXY_IP) app.set("trust proxy", [env.TRUSTED_PROXY_IP]);
 
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
+  app.use((req, res, next) => {
+    res.setHeader("X-Request-Id", randomUUID());
+    res.setHeader("Referrer-Policy", "no-referrer");
+    if (req.path.startsWith("/api/"))
+      res.setHeader("Cache-Control", "no-store");
+    if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+      const origin = req.header("Origin");
+      if (
+        (origin && origin !== env.CORS_ORIGIN) ||
+        (!origin &&
+          env.NODE_ENV === "production" &&
+          req.cookies[env.AUTH_COOKIE_NAME])
+      ) {
+        res.status(403).json({
+          success: false,
+          message: "Request origin is not allowed",
+          code: "FORBIDDEN",
+        });
+        return;
+      }
+    }
+    res.on("finish", () => {
+      if (env.NODE_ENV !== "test")
+        console.log(
+          JSON.stringify({
+            event: "http_request",
+            requestId: res.getHeader("X-Request-Id"),
+            method: req.method,
+            route: req.route?.path ?? "unmatched",
+            status: res.statusCode,
+          }),
+        );
+    });
+    next();
+  });
 
   // Serve uploaded files locally
-  app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
+  app.use(
+    "/uploads",
+    express.static(uploadRoot(), {
+      dotfiles: "deny",
+      index: false,
+      maxAge: "1d",
+      setHeaders: (res) =>
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin"),
+    }),
+  );
 
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
   });
+  app.get("/api/ready", async (_req, res) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      if (!env.SMTP_HOST || !env.MAIL_ENCRYPTION_KEY)
+        throw new Error("mail configuration missing");
+      const stalled = await prisma.mailOutbox.count({
+        where: {
+          deliveredAt: null,
+          OR: [
+            { attempts: { gte: 10 } },
+            { availableAt: { lt: new Date(Date.now() - 30 * 60000) } },
+          ],
+        },
+      });
+      res
+        .status(stalled ? 503 : 200)
+        .json({ status: stalled ? "degraded" : "ready" });
+    } catch {
+      res.status(503).json({ status: "unavailable" });
+    }
+  });
+  app.get("/api/v1/locations", async (_req, res, next) => {
+    try {
+      sendSuccess(
+        res,
+        await prisma.city.findMany({
+          where: { isActive: true },
+          select: {
+            id: true,
+            name: true,
+            districts: {
+              where: { isActive: true },
+              select: { id: true, name: true },
+            },
+          },
+          orderBy: { name: "asc" },
+        }),
+      );
+    } catch (e) {
+      next(e);
+    }
+  });
+  app.get(
+    "/api/v1/properties/:id/whatsapp-link",
+    rateLimit("contact", 60),
+    async (req, res, next) => {
+      try {
+        const property = await prisma.property.findFirst({
+          where: { ...publicWhere, id: String(req.params.id) },
+        });
+        if (!property) {
+          res.status(404).json({
+            success: false,
+            message: "Contact unavailable",
+            code: "NOT_FOUND",
+          });
+          return;
+        }
+        sendSuccess(
+          res,
+          await whatsappLink(property.propertyDeveloperId, property.id),
+        );
+      } catch (e) {
+        next(e);
+      }
+    },
+  );
+  app.get(
+    "/api/v1/developers/:id/whatsapp-link",
+    rateLimit("contact", 60),
+    async (req, res, next) => {
+      try {
+        sendSuccess(res, await whatsappLink(String(req.params.id)));
+      } catch (e) {
+        next(e);
+      }
+    },
+  );
+  app.use("/api/v1/viewings", viewingRouter);
+  app.use("/api/v1/reports", reportRouter);
+  app.use("/api/v1/admin", adminRouter);
 
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/properties", propertyRouter);
@@ -48,7 +183,11 @@ export function createApp() {
   app.use("/api/v1/features", featureRouter);
 
   app.use((_req, res) => {
-    res.status(404).json({ success: false, message: "Endpoint not found", code: "NOT_FOUND" });
+    res.status(404).json({
+      success: false,
+      message: "Endpoint not found",
+      code: "NOT_FOUND",
+    });
   });
 
   app.use(errorHandler);
