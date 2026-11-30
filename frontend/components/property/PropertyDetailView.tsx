@@ -1,3 +1,5 @@
+import { ViewingRequestForm } from "@/components/property/ViewingRequestForm";
+import { ReportIssue } from "@/components/common/ReportIssue";
 import { ArrowLeft, Bath, Bed, Ruler } from "lucide-react";
 import Link from "next/link";
 
@@ -94,11 +96,13 @@ export function PropertyDetailView({
                 20px — smaller than a section heading. Raised to the display
                 face so it reads as a headline figure, not body copy. */}
             <p className="font-display text-3xl leading-none font-semibold tracking-tight">
-              {formatPrice(property.price)}
+              {formatPrice(property.price, property.currency)}
               {property.listingType === "RENT" && (
                 <span className="text-muted-foreground text-sm font-normal">
                   {" "}
-                  / month
+                  {property.rentPeriod
+                    ? `/ ${property.rentPeriod.toLowerCase()}`
+                    : "Rental period not provided"}
                 </span>
               )}
             </p>
@@ -139,12 +143,17 @@ export function PropertyDetailView({
           <div className="flex flex-col gap-3">
             <h2 className="text-subsection-title">Contact</h2>
             <DeveloperInfoCard developer={property.developer} />
+            <ViewingRequestForm propertyId={property.id} />
+            <ReportIssue targetId={property.id} targetType="PROPERTY" />
             {/* Rendered only when the flag is on. It previously fell back to a
                 disabled "Contact on WhatsApp (coming soon)" button, which both
                 advertised a capability the product does not have and sat in the
                 visual slot the one working contact action should occupy. */}
             {isFeatureEnabled("WHATSAPP_CONTACT") && (
-              <WhatsAppCTA message={buildWhatsAppMessage(property)} />
+              <WhatsAppCTA
+                endpoint={`/properties/${property.id}/whatsapp-link`}
+                message={buildWhatsAppMessage(property)}
+              />
             )}
           </div>
         </aside>
@@ -152,6 +161,9 @@ export function PropertyDetailView({
         <div className="flex flex-col gap-8 lg:col-span-2 lg:row-start-2">
           <MotionReveal as="section" className="flex flex-col gap-2">
             <h2 className="text-subsection-title">Description</h2>
+            {property.feesDescription && (
+              <p>Fees and terms: {property.feesDescription}</p>
+            )}
             <p className="text-muted-foreground text-sm leading-relaxed">
               {property.description}
             </p>
