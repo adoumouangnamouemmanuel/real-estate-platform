@@ -1,6 +1,17 @@
 import type { Request, Response, NextFunction } from "express";
 import * as developerService from "./developer.service.js";
 import { sendSuccess } from "../../utils/response.js";
+export async function getDeveloperCities(
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    sendSuccess(res, await developerService.getDeveloperCities());
+  } catch (error) {
+    next(error);
+  }
+}
 
 export async function getDevelopers(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
