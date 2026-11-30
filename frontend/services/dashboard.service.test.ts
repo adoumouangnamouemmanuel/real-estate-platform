@@ -1,28 +1,52 @@
-import { describe, expect, it } from "vitest";
-
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
+vi.mock("@/lib/api", () => ({
+  api: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+    put: vi.fn(),
+  },
+}));
+beforeEach(() => vi.resetAllMocks());
 import { dashboardService } from "./dashboard.service";
-
-describe("dashboardService.getMetrics", () => {
-  it("derives every metric it returns from the mock data", async () => {
-    const metrics = await dashboardService.getMetrics();
-
-    expect(metrics.totalProperties).toBeGreaterThan(0);
-    expect(metrics.activeListings).toBeLessThanOrEqual(metrics.totalProperties);
-    expect(metrics.draftListings).toBeLessThanOrEqual(metrics.totalProperties);
+const snapshot = {
+  summary: { name: "Provider" },
+  metrics: { totalListings: 3 },
+  recentListings: [{ id: "p1" }, { id: "p2" }],
+  appointmentOverview: { today: 1 },
+  actionNeeded: [],
+  recentNotifications: [{ id: "n1" }],
+  recentActivity: [{ id: "h1" }],
+};
+describe("dashboard HTTP contract", () => {
+  beforeEach(() => {
+    vi.mocked(api.get).mockResolvedValue({ data: { data: snapshot } });
   });
-
-  /**
-   * Regression guard for Stage 6: `totalPropertyViews` was a hardcoded 3742
-   * with no data behind it — the one fabricated number on the dashboard, and
-   * exactly the claim Analytics refuses to make for want of per-view data
-   * (ADR-016). It must stay absent until a real source exists
-   * (`property_analytics`, ARCHITECTURE.md §11) rather than be replaced with
-   * another constant or a placeholder zero.
-   */
-  it("omits totalPropertyViews entirely — no invented value, not even zero", async () => {
-    const metrics = await dashboardService.getMetrics();
-
-    expect(metrics.totalPropertyViews).toBeUndefined();
-    expect("totalPropertyViews" in metrics).toBe(false);
+  it("unwraps one server aggregate without fabricating data", async () => {
+    expect(await dashboardService.getDashboard()).toBe(snapshot);
+    expect(api.get).toHaveBeenCalledWith("/developers/me/dashboard");
+    expect(await dashboardService.getMetrics()).not.toHaveProperty(
+      "totalPropertyViews",
+    );
+  });
+  it("selects summary, portfolio, activity, and notification slices", async () => {
+    expect(await dashboardService.getSummary()).toEqual(snapshot.summary);
+    expect(await dashboardService.getRecentListings(1)).toEqual([{ id: "p1" }]);
+    expect(await dashboardService.getAppointmentOverview()).toEqual(
+      snapshot.appointmentOverview,
+    );
+    expect(await dashboardService.getActionNeeded()).toEqual([]);
+    expect(await dashboardService.getNotifications()).toEqual(
+      snapshot.recentNotifications,
+    );
+    expect(await dashboardService.getActivity()).toEqual(
+      snapshot.recentActivity,
+    );
+  });
+  it("propagates errors instead of returning demo data", async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error("Unavailable"));
+    await expect(dashboardService.getMetrics()).rejects.toThrow("Unavailable");
   });
 });
