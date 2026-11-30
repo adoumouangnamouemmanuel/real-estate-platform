@@ -1,3 +1,4 @@
+import { UiText } from "@/components/common/UiText";
 import Link from "next/link";
 
 import { APP_NAME } from "@/constants/config";
@@ -48,7 +49,11 @@ export function Footer() {
             {APP_NAME}
           </p>
           <p className="text-muted-foreground max-w-xs text-sm leading-relaxed">
-            Property discovery and trust platform for African markets.
+            <UiText
+              text={
+                "Property discovery and trust platform for African markets."
+              }
+            />
           </p>
         </div>
 
@@ -68,7 +73,7 @@ export function Footer() {
                     href={link.href}
                     className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm transition-colors outline-none focus-visible:ring-3"
                   >
-                    {link.label}
+                    <UiText text={link.label} />
                   </Link>
                 </li>
               ))}
@@ -79,7 +84,8 @@ export function Footer() {
 
       <div className="border-border border-t">
         <div className="container-page text-muted-foreground py-6 text-sm">
-          © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
+          © {new Date().getFullYear()} {APP_NAME}
+          <UiText text={". All rights reserved."} />
         </div>
       </div>
     </footer>
