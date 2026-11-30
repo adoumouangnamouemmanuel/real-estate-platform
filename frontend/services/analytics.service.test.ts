@@ -1,27 +1,37 @@
-import { describe, expect, it } from "vitest";
-
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
+vi.mock("@/lib/api", () => ({
+  api: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+    put: vi.fn(),
+  },
+}));
+beforeEach(() => vi.resetAllMocks());
 import { analyticsService } from "./analytics.service";
-import { MOCK_LISTINGS } from "./mocks/listings.mock";
-
-describe("analyticsService.getSnapshot", () => {
-  it("returns a snapshot for the requested period, sourced from the real listing/appointment mocks", async () => {
-    const snapshot = await analyticsService.getSnapshot("30d");
-
-    expect(snapshot.period).toBe("30d");
-    expect(snapshot.generatedAt).toBeTruthy();
-    expect(snapshot.portfolio.totalListings).toBe(MOCK_LISTINGS.length);
-    expect(Array.isArray(snapshot.stats)).toBe(true);
-    expect(Array.isArray(snapshot.actionNeeded)).toBe(true);
-    expect(snapshot.funnel.period).toBe("30d");
+describe("analytics HTTP contract", () => {
+  it.each(["7d", "30d", "90d"] as const)(
+    "requests %s without recalculating server metrics",
+    async (period) => {
+      const snapshot = { period, portfolio: { totalListings: 12 } };
+      vi.mocked(api.get).mockResolvedValue({ data: { data: snapshot } });
+      expect(await analyticsService.getSnapshot(period)).toBe(snapshot);
+      expect(api.get).toHaveBeenCalledWith("/developers/me/analytics", {
+        params: { period },
+      });
+    },
+  );
+  it("defaults to 30 days", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { data: {} } });
+    await analyticsService.getSnapshot();
+    expect(api.get).toHaveBeenCalledWith("/developers/me/analytics", {
+      params: { period: "30d" },
+    });
   });
-
-  it("defaults to a 30-day period when none is given", async () => {
-    const snapshot = await analyticsService.getSnapshot();
-    expect(snapshot.period).toBe("30d");
-  });
-
-  it("passes the requested period through to the funnel calculation", async () => {
-    const snapshot = await analyticsService.getSnapshot("7d");
-    expect(snapshot.funnel.period).toBe("7d");
+  it("surfaces API failures", async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error("Unavailable"));
+    await expect(analyticsService.getSnapshot()).rejects.toThrow("Unavailable");
   });
 });
