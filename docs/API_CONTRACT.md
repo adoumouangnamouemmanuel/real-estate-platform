@@ -1,6 +1,58 @@
-# ByTe API Contract — Frontend Integration Reference
+# Lumavok Real State API contract
 
-**Status:** Draft, for backend team review. Nothing here is implemented against a real backend yet — every shape below is inferred from the frontend's mock services (`frontend/services/*.service.ts`) and the pre-existing architecture notes in `ARCHITECTURE.md` §5–§11. Where the frontend is making an assumption rather than stating a confirmed contract, it's marked **[ASSUMPTION]** — see `BACKEND_INTEGRATION_ROADMAP.md` §5 for the consolidated list of assumptions that need sign-off before code changes.
+Updated 30 November 2026. Lumavok is the company. The section below describes the current launch additions. The older ByTe reference retained afterward is historical and does not override runtime validation or these security rules.
+
+## Current common behavior
+
+Base path: /api/v1. Success: {success:true,data:...}. Errors: {success:false,message,code}; validation may include field errors. Collections return {items,total,page,pageSize,totalPages}; pages are 1-based and validated. Public property/provider reads apply approval and availability rules consistently. Missing or inaccessible resources return 404; malformed input 400, missing/invalid authentication 401, denied roles/origins 403, conflicts 409 where applicable, and abuse limits 429 with Retry-After. Unexpected errors do not disclose stacks or secrets.
+
+Bearer access tokens identify accounts, with server-side session-version and disabled-account checks. Developer endpoints require the exact provider role and resource ownership; ADMIN has explicitly separate endpoints. Refresh uses the HttpOnly cookie, rotates once atomically, and expires/revokes server-side. Mutations validate Origin; production cookie mutations require it. Production requires HTTPS. API responses are no-store.
+
+Rate buckets are shared in PostgreSQL and hashed by client/account identifiers: authentication 60/10 minutes per IP, login 15/10 minutes per normalized account, recovery 5/10 minutes per account, viewings 20/10 minutes, reports 5/10 minutes, uploads 30/10 minutes, and contact links 60/10 minutes. Only the configured exact proxy address is trusted for forwarded client IPs. Limits are not a substitute for perimeter abuse controls.
+
+## Launch endpoints
+
+| Method/path | Input and purpose | Access and result/side effects |
+| --- | --- | --- |
+| POST /auth/register | fullName, email, password, role; providers also businessName, city, E164 whatsappNumber, contactConsent=true | Anonymous; transactional account/profile; provider PENDING; session returned. ADMIN cannot self-register. |
+| POST /auth/login | email, password | Anonymous; session and refresh cookie; generic invalid-credential errors. |
+| POST /auth/refresh | refresh cookie | Single-use rotation; normalized user/access token; concurrent reuse fails. |
+| POST /auth/logout | no body | Bearer; revokes sessions and refresh tokens. |
+| POST /auth/forgot-password | email | Anonymous; generic acknowledgment for unknown/known accounts; hashes token and enqueues encrypted SMTP intent for eligible account; 503 if delivery is unconfigured. |
+| GET /auth/reset-password/:token | token capability | {valid,expired}; no account details. |
+| POST /auth/reset-password | token, password | Anonymous capability; expiry/single-use; changes hash and revokes sessions atomically. |
+| GET /locations | none | Public city/district catalog. |
+| GET /features | none | Public amenity/category eligibility catalog. |
+| POST /uploads/file | multipart file, supported JPEG/PNG/WebP | Provider; actual image decode, 10MB/input pixel limits, WebP conversion; owned server ID/URL. Client folders rejected. |
+| DELETE /uploads/:publicId | server upload identifier | Owner only, unattached only; no arbitrary storage paths. |
+| POST /developers/me/listings | partial listing draft | Provider; empty city/price/currency allowed in draft; ownership assigned server-side. |
+| PATCH /developers/me/listings/:id | whitelisted listing fields | Owner only; location/catalog/media ownership checked transactionally; no ownership mass assignment. |
+| PATCH /developers/me/listings/:id/status | allowed status | Owner; publication requires approved provider, required text/location, positive price, ISO currency, fee disclosure, valid rental period when renting, land area for land, and owned image. |
+| PUT /favorites/:propertyId | {saved:boolean} | Authenticated; idempotent save/remove with atomic count; only public listings can be saved. Legacy POST toggle retained. |
+| GET /properties/:id/whatsapp-link | none | Public available property and consenting provider; {url} with validated wa.me recipient and property context; no simulated contacts. |
+| GET /developers/:id/whatsapp-link | none | Public approved consenting provider; validated recipient URL. |
+| POST /viewings | propertyId, clientName, clientEmail, scheduledFor ISO with offset, consent=true; Idempotency-Key header 16–128 alphanumeric/hyphen | Guest; 202 acknowledgment; future within 90 days, active property; one appointment/history/notification/mail intent atomically. Identical retries return same result; key/payload conflicts rejected. No management token returned publicly. |
+| GET /viewings/manage/:token | email capability | Minimal appointment/property/time/status; expiring hashed token; invalid/expired unavailable. No client contact disclosed. |
+| PATCH /viewings/manage/:token | {status:CANCELLED} OR {scheduledFor:ISO} | Scoped guest cancellation/reschedule; validation, locked transition, history and mail; no arbitrary provider actions. |
+| POST /reports | targetType PROPERTY or PROPERTY_DEVELOPER, targetId, reason 5–100 chars, optional description max2000 | Guest; 202 {received:true}; bounded report stored; unavailable target404. |
+| GET /admin/developers | page,pageSize<=100 | ADMIN only; paginated provider review data. |
+| PATCH /admin/developers/:id | approvalStatus and/or isVerified, reason 5–1000 chars | ADMIN only; audit in same transaction; suspension revokes sessions and hides public content. |
+| PATCH /admin/listings/:id | status, reason | ADMIN only; withdrawal/restoration to draft with audit. |
+| GET /admin/reports | page,pageSize | ADMIN only; paginated moderation queue. |
+| PATCH /admin/reports/:id | status, reason | ADMIN only; resolution with audit. |
+| GET /admin/audit | page,pageSize | ADMIN only; paginated audit events. Runtime DB role cannot mutate existing audit records. |
+
+Provider appointments support validated status/date/timeframe filters, page/pageSize, and owner-only status/reschedule operations. State changes lock the row, append history, and enqueue notification/mail atomically. Dashboard totals count all matching rows; preview lists are bounded. Guest viewing times are requests, not conflict-free inventory reservations.
+
+Property DTOs include nullable currency, rentPeriod and feesDescription, lowercase category, ordered media, and catalog location/amenities. Public results require known currency; owner drafts may retain unknown values. Do not invent historical currencies or monthly periods. Legacy notification storage types are retained and mapped to SYSTEM for clients.
+
+Health is outside the versioned prefix: GET /api/health is liveness; GET /api/ready checks database, required mail configuration, and stalled/exhausted outbox state. SMTP verification also runs at production startup. Outbox delivery retries with a lease; successful delivery scrubs body and recipient.
+
+## Historical frontend reference
+
+# Original ByTe frontend reference
+
+**Historical status:** Draft, for backend team review. Nothing here is implemented against a real backend yet — every shape below is inferred from the frontend's mock services (`frontend/services/*.service.ts`) and the pre-existing architecture notes in `ARCHITECTURE.md` §5–§11. Where the frontend is making an assumption rather than stating a confirmed contract, it's marked **[ASSUMPTION]** — see `BACKEND_INTEGRATION_ROADMAP.md` §5 for the consolidated list of assumptions that need sign-off before code changes.
 
 This document is organized by domain, one section per frontend service. Each section lists: current mock methods, the future REST endpoint, request/response DTOs, pagination/filter/sort model, error responses, and auth requirements.
 
