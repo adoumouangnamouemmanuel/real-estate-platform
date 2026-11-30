@@ -1,3 +1,4 @@
+import { UiText } from "@/components/common/UiText";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { NotificationCategory } from "@/services";
@@ -36,7 +37,7 @@ export function StatusBadge({ label, tone, className }: StatusBadgeProps) {
         className={cn("size-1.5 rounded-full", TONE_DOT[tone])}
         aria-hidden
       />
-      {label}
+      <UiText text={label} />
     </Badge>
   );
 }
