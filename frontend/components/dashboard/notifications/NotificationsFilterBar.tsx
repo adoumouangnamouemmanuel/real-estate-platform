@@ -28,7 +28,7 @@ export function NotificationsFilterBar({
   onApply,
 }: NotificationsFilterBarProps) {
   return (
-    <div className="border-border flex flex-wrap items-end gap-3 rounded-lg border p-4">
+    <div className="border-border bg-card grid grid-cols-1 items-end gap-4 rounded-3xl border p-5 sm:grid-cols-2 xl:grid-cols-4">
       <div className="flex flex-col gap-1">
         <label
           htmlFor="notification-filter-status"
