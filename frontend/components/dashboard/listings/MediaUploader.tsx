@@ -10,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useUploadQueue } from "@/hooks/useUploadQueue";
 import type { ListingFormValues } from "@/lib/validation/listing";
-import { uploadService } from "@/services";
 
 const MAX_IMAGES = 10;
 const MAX_FILE_SIZE_MB = 10;
@@ -106,9 +105,9 @@ export function MediaUploader() {
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  function handleRemove(index: number, publicId: string) {
+  function handleRemove(index: number) {
+    // Persist detachment first; the server reclaims unreferenced uploads after its grace period.
     remove(index);
-    void uploadService.deleteUpload(publicId);
   }
 
   const sorted = fields
@@ -193,7 +192,7 @@ export function MediaUploader() {
                   variant="destructive"
                   size="icon-xs"
                   aria-label="Remove photo"
-                  onClick={() => handleRemove(item.index, item.publicId)}
+                  onClick={() => handleRemove(item.index)}
                 >
                   <X />
                 </Button>
