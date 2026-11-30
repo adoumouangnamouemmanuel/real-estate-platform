@@ -50,7 +50,7 @@ export function AppointmentDetailsDrawer({
       onOpenChange={onOpenChange}
       swipeDirection="right"
     >
-      <DrawerContent>
+      <DrawerContent className="workspace-appointment-details workspace-dialog">
         {appointment && (
           <>
             <DrawerHeader>
@@ -59,7 +59,7 @@ export function AppointmentDetailsDrawer({
             </DrawerHeader>
 
             <div className="flex flex-col gap-4 overflow-y-auto p-4">
-              <div className="flex items-center justify-between">
+              <div className="bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4">
                 <span className="text-muted-foreground text-sm">
                   <UiText text={"Scheduled for "} />
                   {formatDateTime(appointment.scheduledFor, ui.language)}
