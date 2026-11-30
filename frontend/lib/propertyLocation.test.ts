@@ -58,3 +58,7 @@ describe("buildPropertyLocationLines", () => {
     ).toEqual(["12 Boundary Road", "Accra", "Greater Accra"]);
   });
 });
+
+it("does not leave punctuation when the region is unavailable", () => {
+  expect(formatPropertyLocation({ city: "Accra", region: "" })).toBe("Accra");
+});

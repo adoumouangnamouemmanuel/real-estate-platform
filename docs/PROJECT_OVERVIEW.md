@@ -20,7 +20,7 @@ Lumavok operators use a separate administrator console for provider approval, ve
 
 | Area | Current behavior |
 | --- | --- |
-| Discovery | Public search, filters, property details, related listings, provider directory and profiles. Shared visibility rules exclude drafts, withdrawn/deleted listings, unapproved providers, disabled accounts, and listings without a known currency. |
+| Discovery | A compact search-first header, swipeable listing collections, API-backed city/neighborhood suggestions, URL-based filters, expanded photo galleries, mobile contact actions, related listings, and provider profiles. Shared visibility rules exclude drafts, withdrawn/deleted listings, unapproved providers, disabled accounts, and listings without a known currency. |
 | Accounts | Registration/login, explicit roles, access tokens, single-use refresh rotation, revocation, account suspension checks, password recovery with expiring hashed tokens and SMTP delivery through an encrypted retryable outbox. |
 | Saved properties | Authenticated, account-backed membership with idempotent save/remove operations, optimistic updates, and error handling. |
 | Provider onboarding | Transactional account/profile creation, required business/city/contact consent, pending approval, and restrictions on publication until approved. |

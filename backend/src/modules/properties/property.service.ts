@@ -74,6 +74,8 @@ export async function getProperties(params: GetPropertiesParams = {}) {
       { title: { contains: params.q, mode: "insensitive" } },
       { description: { contains: params.q, mode: "insensitive" } },
       { address: { contains: params.q, mode: "insensitive" } },
+      { cityRef: { name: { contains: params.q, mode: "insensitive" } } },
+      { district: { name: { contains: params.q, mode: "insensitive" } } },
     ];
   if (params.category)
     where.category =

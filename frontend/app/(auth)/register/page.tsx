@@ -15,7 +15,12 @@ export async function generateMetadata() {
   };
 }
 
-export default function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ account?: string }>;
+}) {
+  const { account } = await searchParams;
   return (
     <AuthCard
       title="Create your account"
@@ -32,7 +37,9 @@ export default function RegisterPage() {
         </>
       }
     >
-      <RegisterForm />
+      <RegisterForm
+        defaultRole={account === "provider" ? "PROPERTY_DEVELOPER" : "USER"}
+      />
     </AuthCard>
   );
 }

@@ -84,3 +84,18 @@ describe("focus visibility", () => {
     expect(form?.className).toContain("focus-within:ring-white/70");
   });
 });
+
+it("combines location, transaction and property type into a shareable URL", async () => {
+  const user = userEvent.setup();
+  render(
+    <SearchBar
+      initialFilters={{ q: "Accra", listingType: "SALE", category: "house" }}
+    />,
+  );
+  await user.selectOptions(screen.getByLabelText("Listing type"), "RENT");
+  await user.selectOptions(screen.getByLabelText("Property type"), "apartment");
+  await user.click(screen.getByRole("button", { name: "Search" }));
+  expect(push).toHaveBeenCalledWith(
+    "/search?q=Accra&listingType=RENT&category=apartment",
+  );
+});

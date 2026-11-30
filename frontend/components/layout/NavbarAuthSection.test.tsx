@@ -37,7 +37,7 @@ describe("NavbarAuthSection", () => {
     );
   });
 
-  it("shows the user's name and a Log out button when signed in", () => {
+  it("shows the account identity and logout in the account menu", async () => {
     useAuthStore.getState().setAuth(
       {
         id: "u1",
@@ -49,17 +49,20 @@ describe("NavbarAuthSection", () => {
     );
 
     render(<NavbarAuthSection />);
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: /Ama Boateng/ }));
 
-    expect(screen.getByText("Ama Boateng")).toBeInTheDocument();
+    expect(await screen.findByText("Ama Boateng")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Déconnexion" }),
+      screen.getByRole("menuitem", { name: "Se déconnecter" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Connexion" }),
     ).not.toBeInTheDocument();
   });
 
-  it("does not show a Dashboard link for a plain USER/client", () => {
+  it("does not show a Dashboard link for a plain USER/client", async () => {
     useAuthStore.getState().setAuth(
       {
         id: "u1",
@@ -71,13 +74,17 @@ describe("NavbarAuthSection", () => {
     );
 
     render(<NavbarAuthSection />);
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: /Ama Boateng/ }));
 
+    await screen.findByRole("menu");
     expect(
-      screen.queryByRole("link", { name: /dashboard/i }),
+      screen.queryByRole("menuitem", { name: /tableau de bord/i }),
     ).not.toBeInTheDocument();
   });
 
-  it("shows a Dashboard link for a DEVELOPER, without requiring logout", () => {
+  it("shows a Dashboard link for a DEVELOPER, without requiring logout", async () => {
     useAuthStore.getState().setAuth(
       {
         id: "u1",
@@ -89,12 +96,15 @@ describe("NavbarAuthSection", () => {
     );
 
     render(<NavbarAuthSection />);
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: /Kofi Mensah/ }));
 
     expect(
-      screen.getByRole("link", { name: /tableau de bord/i }),
+      await screen.findByRole("menuitem", { name: /tableau de bord/i }),
     ).toHaveAttribute("href", "/dashboard");
     expect(
-      screen.getByRole("button", { name: "Déconnexion" }),
+      screen.getByRole("menuitem", { name: "Se déconnecter" }),
     ).toBeInTheDocument();
   });
 
@@ -111,7 +121,9 @@ describe("NavbarAuthSection", () => {
     const user = userEvent.setup();
     render(<NavbarAuthSection />);
 
-    await user.click(screen.getByRole("button", { name: "Déconnexion" }));
+    await user.click(screen.getByRole("button", { name: /Ama Boateng/ }));
+    await screen.findByRole("menu");
+    await user.click(screen.getByRole("menuitem", { name: "Se déconnecter" }));
 
     expect(logout).toHaveBeenCalled();
     expect(useAuthStore.getState().isAuthenticated).toBe(false);

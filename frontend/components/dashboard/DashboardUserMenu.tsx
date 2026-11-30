@@ -26,7 +26,9 @@ function initials(fullName: string): string {
 }
 
 /** The dashboard TopBar's account menu — name, role, and the two account-level actions. */
-export function DashboardUserMenu() {
+export function DashboardUserMenu({
+  showDashboardLink = false,
+}: { showDashboardLink?: boolean } = {}) {
   const ui = useUi();
   const { user, logout } = useAuth();
 
@@ -44,7 +46,7 @@ export function DashboardUserMenu() {
         // outside instead makes focus legible against the top bar, and moves
         // the resting ring by 1px — imperceptible. Same ring treatment used
         // everywhere else in the app; previously focus had no indicator at all.
-        className="ring-border focus-visible:ring-ring/50 flex items-center gap-2 rounded-full ring-1 outline-none focus-visible:ring-3"
+        className="ring-border focus-visible:ring-ring/50 flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full ring-1 outline-none focus-visible:ring-3"
       >
         <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full text-xs font-semibold">
           {initials(user.fullName)}
@@ -62,6 +64,19 @@ export function DashboardUserMenu() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        {showDashboardLink &&
+          (user.role === "ADMIN" || user.role === "DEVELOPER") && (
+            <DropdownMenuItem
+              render={
+                <Link
+                  href={user.role === "ADMIN" ? "/admin" : ROUTES.DASHBOARD}
+                />
+              }
+            >
+              <ExternalLink />
+              <UiText text="Dashboard" />
+            </DropdownMenuItem>
+          )}
         <DropdownMenuItem render={<Link href={ROUTES.HOME} />}>
           <ExternalLink />
           <UiText text={"View public site"} />

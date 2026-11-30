@@ -1,10 +1,20 @@
 "use client";
 import { UiText, useUi } from "@/components/common/UiText";
 
-import { Info } from "lucide-react";
+import { Info, SlidersHorizontal } from "lucide-react";
+import { useState } from "react";
+import { CategoryNavigation } from "@/components/search/CategoryNavigation";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 import { FilterChips } from "@/components/common/FilterChips";
-import { PageHeader } from "@/components/common/PageHeader";
 import { Pagination } from "@/components/common/Pagination";
 import { AnimatedNumber } from "@/components/motion";
 import { PropertyGrid } from "@/components/property/PropertyGrid";
@@ -13,6 +23,7 @@ import { SortSelect } from "@/components/search/SortSelect";
 import { useFilterNavigation } from "@/hooks/useFilterNavigation";
 import { useProperties } from "@/hooks/useProperties";
 import {
+  BEDROOM_CATEGORIES,
   buildPropertyFilterChips,
   hasMixedPriceComparison,
 } from "@/lib/propertyFilters";
@@ -37,16 +48,18 @@ interface PropertiesViewProps {
 export function PropertiesView({
   filters,
   heading,
-  eyebrow,
-  lede,
   emptyDescription,
 }: PropertiesViewProps) {
   const ui = useUi();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const { data, isLoading, isError, error, refetch } = useProperties(filters);
   const updateParams = useFilterNavigation<GetPropertiesParams>();
 
   function handleFilterChange(partial: Partial<GetPropertiesParams>) {
-    updateParams({ ...filters, ...partial, page: 1 });
+    const next = { ...filters, ...partial, page: 1 };
+    if (next.category && !BEDROOM_CATEGORIES.includes(next.category))
+      next.minBedrooms = undefined;
+    updateParams(next);
   }
 
   function handleRemoveFilter(key: keyof GetPropertiesParams) {
@@ -55,10 +68,50 @@ export function PropertiesView({
 
   return (
     <div className="flex flex-1 flex-col">
-      <PageHeader eyebrow={eyebrow} title={heading} lede={lede} />
+      <header className="container-page pt-6">
+        <h1 className="text-xl font-semibold tracking-tight">
+          <UiText text={heading} />
+        </h1>
+      </header>
 
       <div className="container-page page-section flex flex-col gap-6">
-        <FilterPanel filters={filters} onApply={handleFilterChange} />
+        <div className="border-border flex min-w-0 items-center gap-4 border-b">
+          <div className="min-w-0 flex-1">
+            <CategoryNavigation
+              variant="pills"
+              value={filters.category}
+              onChange={(category) => handleFilterChange({ category })}
+            />
+          </div>
+          <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+            <DialogTrigger
+              render={
+                <Button
+                  variant="outline"
+                  className="shrink-0 gap-2 rounded-xl"
+                />
+              }
+            >
+              <SlidersHorizontal className="size-4" aria-hidden />
+              <UiText text="Filters" />
+            </DialogTrigger>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl sm:max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>
+                  <UiText text="Filters" />
+                </DialogTitle>
+                <DialogDescription>
+                  <UiText text="Find the space that fits your plans." />
+                </DialogDescription>
+              </DialogHeader>
+              <FilterPanel
+                filters={filters}
+                onApply={handleFilterChange}
+                onApplied={() => setFiltersOpen(false)}
+              />
+            </DialogContent>
+          </Dialog>
+        </div>
         <FilterChips
           chips={buildPropertyFilterChips(filters, ui.language)}
           onRemove={handleRemoveFilter}

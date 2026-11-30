@@ -18,7 +18,11 @@ import { registerSchema, type RegisterValues } from "@/lib/validation/auth";
 import { withPasswordMatchResolver } from "@/lib/validation/withPasswordMatchResolver";
 import { authService } from "@/services";
 
-export function RegisterForm() {
+export function RegisterForm({
+  defaultRole = "USER",
+}: {
+  defaultRole?: "USER" | "PROPERTY_DEVELOPER";
+}) {
   const ui = useUi();
   const router = useRouter();
   const { setAuth } = useAuth();
@@ -31,6 +35,7 @@ export function RegisterForm() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: withPasswordMatchResolver(registerSchema),
+    defaultValues: { role: defaultRole },
   });
 
   const role = useWatch({ control, name: "role" });

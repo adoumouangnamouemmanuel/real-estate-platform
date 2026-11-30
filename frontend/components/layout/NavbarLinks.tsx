@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 
 import { ROUTES } from "@/constants/routes";
+import { House, Building2, Heart, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,14 +22,34 @@ export function NavbarLinks() {
   const { t } = useTranslation("common");
 
   const NAV_LINKS = [
-    { href: ROUTES.PROPERTIES, labelKey: "nav.properties" },
-    { href: ROUTES.DEVELOPERS, labelKey: "nav.developers" },
-    { href: ROUTES.SAVED, labelKey: "nav.saved" },
-    { href: ROUTES.SEARCH, labelKey: "nav.search" },
+    {
+      href: ROUTES.PROPERTIES,
+      icon: House,
+      color: "text-teal-700 bg-teal-100",
+      labelKey: "nav.properties",
+    },
+    {
+      href: ROUTES.DEVELOPERS,
+      icon: Building2,
+      color: "text-amber-700 bg-amber-100",
+      labelKey: "nav.developers",
+    },
+    {
+      href: ROUTES.SAVED,
+      icon: Heart,
+      color: "text-rose-700 bg-rose-100",
+      labelKey: "nav.saved",
+    },
+    {
+      href: ROUTES.SEARCH,
+      icon: Search,
+      color: "text-sky-700 bg-sky-100",
+      labelKey: "nav.search",
+    },
   ];
 
   return (
-    <ul className="flex flex-wrap items-center gap-6 text-sm">
+    <ul className="flex items-center gap-1 text-xs xl:gap-2 xl:text-sm">
       {NAV_LINKS.map((link) => {
         // Nested routes count as their section: /properties/some-slug should
         // still light up "Properties". Home is excluded from the list entirely,
@@ -42,18 +63,24 @@ export function NavbarLinks() {
               href={link.href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                // `py-1.5` is a touch-target fix, not spacing. These links
-                // measured 18px tall on mobile — below the 24px WCAG 2.5.8 (AA)
-                // minimum — on the site's primary navigation. Because the anchor
-                // is inline, vertical padding grows the hit area (and the focus
-                // ring with it) to ~30px without adding to the line box, so the
-                // navbar's height is unchanged and it doesn't turn bulky.
-                "focus-visible:ring-ring/50 rounded-sm py-1.5 transition-colors outline-none focus-visible:ring-3",
+                "focus-visible:ring-ring/50 relative inline-flex min-h-16 items-center gap-2 rounded-xl px-2 py-3 transition-colors outline-none focus-visible:ring-3 xl:gap-2.5 xl:px-3",
                 isActive
-                  ? "text-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "text-foreground after:bg-foreground font-medium after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-full"
+                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
               )}
             >
+              <span
+                className={cn(
+                  "flex size-8 items-center justify-center rounded-xl xl:size-10",
+                  link.color,
+                )}
+              >
+                <link.icon
+                  className="size-5 xl:size-6"
+                  strokeWidth={1.7}
+                  aria-hidden
+                />
+              </span>
               {t(link.labelKey)}
             </Link>
           </li>

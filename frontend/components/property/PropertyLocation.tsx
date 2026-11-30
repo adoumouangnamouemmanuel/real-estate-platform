@@ -1,7 +1,5 @@
 import { MapPin } from "lucide-react";
 
-import { MapPlaceholder } from "@/components/common/MapPlaceholder";
-import { isFeatureEnabled } from "@/constants/features";
 import { buildPropertyLocationLines } from "@/lib/propertyLocation";
 import type { PropertyDetail } from "@/types";
 
@@ -36,8 +34,6 @@ export function PropertyLocation({ property }: PropertyLocationProps) {
           ))}
         </span>
       </p>
-
-      {!isFeatureEnabled("MAP_VIEW") && <MapPlaceholder />}
     </div>
   );
 }

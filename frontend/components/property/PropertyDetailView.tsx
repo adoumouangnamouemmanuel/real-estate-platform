@@ -1,27 +1,35 @@
 "use client";
+
+import {
+  ArrowLeft,
+  Bath,
+  Bed,
+  Ruler,
+  ShieldCheck,
+  ArrowUpRight,
+} from "lucide-react";
+import Link from "next/link";
 import { UiText, useUi } from "@/components/common/UiText";
 import { ViewingRequestForm } from "@/components/property/ViewingRequestForm";
 import { ReportIssue } from "@/components/common/ReportIssue";
-import { ArrowLeft, Bath, Bed, Ruler } from "lucide-react";
-import Link from "next/link";
-
 import { ShareButton } from "@/components/common/ShareButton";
 import { WhatsAppCTA } from "@/components/common/WhatsAppCTA";
 import { DeveloperInfoCard } from "@/components/developer/DeveloperInfoCard";
-import { MotionReveal, MotionRevealItem } from "@/components/motion";
 import { FavoriteButton } from "@/components/property/FavoriteButton";
 import { PropertyAmenities } from "@/components/property/PropertyAmenities";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { PropertyLocation } from "@/components/property/PropertyLocation";
 import { PropertyMediaGallery } from "@/components/property/PropertyMediaGallery";
-import { Badge } from "@/components/ui/badge";
+import { hasDemoPhotos } from "@/lib/demoImagery";
 import { ROUTES } from "@/constants/routes";
 import { isFeatureEnabled } from "@/constants/features";
 import { formatPrice } from "@/lib/formatters";
 import { getPrimaryMeasurement } from "@/lib/propertyMeasurements";
 import { formatPropertyLocation } from "@/lib/propertyLocation";
-import { rankSimilarProperties } from "@/lib/similarProperties";
-import type { ScoredProperty } from "@/lib/similarProperties";
+import {
+  rankSimilarProperties,
+  type ScoredProperty,
+} from "@/lib/similarProperties";
 import { buildWhatsAppMessage } from "@/lib/whatsapp";
 import type { PropertyDetail } from "@/types";
 
@@ -29,13 +37,13 @@ interface PropertyDetailViewProps {
   property: PropertyDetail;
   relatedProperties: ScoredProperty[];
 }
-
 export function PropertyDetailView({
   property,
   relatedProperties,
 }: PropertyDetailViewProps) {
-  const ui = useUi();
-  const displayedRelated =
+  const ui = useUi(),
+    measurement = getPrimaryMeasurement(property);
+  const related =
     ui.language === "fr"
       ? rankSimilarProperties(
           property,
@@ -44,192 +52,238 @@ export function PropertyDetailView({
           ui.language,
         )
       : relatedProperties;
-  const measurement = getPrimaryMeasurement(property);
-  const hasKeyFacts =
-    property.bedrooms !== undefined ||
-    property.bathrooms !== undefined ||
-    Boolean(measurement);
-
+  const price = formatPrice(property.price, property.currency, ui.language);
   return (
-    <div className="container-page flex flex-col gap-10 py-8">
-      <Link
-        href={ROUTES.PROPERTIES}
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mb-2 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm transition-colors outline-none focus-visible:ring-3"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        <UiText text={"Back to properties"} />
-      </Link>
-
-      {/*
-        Explicit grid placement rather than source order. The measured problem
-        was that a full-width 16/9 gallery is 621px tall at 1440 — with the
-        61px navbar that consumed the entire 900px viewport, leaving the title
-        at y=914, the price at 967 and the only contact action at 950. The
-        first screen of a property page showed a photo and the word "Contact".
-
-        The gallery now shares the fold with the decision panel instead of
-        displacing it: at lg the gallery takes two of three columns (~410px
-        tall) and the panel sits beside it carrying identity, price, key facts
-        and the contact action. Row placement keeps the panel spanning both
-        rows so `sticky` still tracks the reading column.
-
-        Below lg the grid collapses to one column and DOM order decides, which
-        is why the panel is written second — mobile then reads gallery →
-        identity/price/contact → description, instead of burying the contact
-        action at y=1431 as it did before.
-      */}
-      <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-3">
-        <div className="lg:col-span-2 lg:row-start-1">
-          <PropertyMediaGallery media={property.media} title={property.title} />
+    <div className="property-detail container-page flex flex-col gap-0 pb-7 md:gap-7 md:py-7">
+      <header className="bg-background relative z-10 order-2 -mx-6 -mt-5 flex flex-col gap-4 rounded-t-3xl px-6 pt-6 pb-7 md:order-1 md:mx-0 md:mt-0 md:rounded-none md:p-0">
+        <Link
+          href="/properties"
+          className="text-muted-foreground hover:text-foreground hidden w-fit items-center gap-2 rounded-full text-xs font-medium md:flex"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          <UiText text="Back to properties" />
+        </Link>
+        <h1 className="max-w-4xl text-2xl leading-tight font-semibold tracking-[-0.045em] sm:text-[2rem]">
+          {property.title}
+        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="bg-muted rounded-full px-3 py-1.5 text-xs font-semibold">
+              {ui(property.listingType === "SALE" ? "For Sale" : "For Rent")}
+            </span>
+            <a
+              href="#property-location"
+              className="text-muted-foreground focus-visible:ring-ring/50 rounded-sm underline underline-offset-4 focus-visible:ring-3"
+            >
+              {formatPropertyLocation(property)}
+            </a>
+          </div>
+          <div className="hidden items-center gap-2 md:flex">
+            <FavoriteButton
+              propertyId={property.id}
+              propertyTitle={property.title}
+              size="lg"
+            />
+            <ShareButton
+              title={property.title}
+              className="size-11 rounded-full"
+            />
+          </div>
         </div>
-
-        {/*
-          Deliberately not wrapped in MotionReveal. Measured at 1440x900 the
-          old header sat outside the viewport on load, so `whileInView` left
-          the h1 at opacity 0 — the property's identity was not merely below
-          the fold, it was unpainted. Above-the-fold identity does not animate
-          in; this is the same rule applied to the developer profile header.
-        */}
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:h-fit lg:self-start">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">
-                {property.listingType === "SALE" ? "For Sale" : "For Rent"}
-              </Badge>
-              <span className="text-muted-foreground text-sm">
-                {formatPropertyLocation(property)}
-              </span>
-            </div>
-
-            <h1 className="font-display text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl">
-              {property.title}
-            </h1>
-
-            {/* Price is the second thing a buyer looks for and was rendering at
-                20px — smaller than a section heading. Raised to the display
-                face so it reads as a headline figure, not body copy. */}
-            <p className="font-display text-3xl leading-none font-semibold tracking-tight">
-              {formatPrice(property.price, property.currency, ui.language)}
-              {property.listingType === "RENT" && (
-                <span className="text-muted-foreground text-sm font-normal">
-                  {" "}
-                  {property.rentPeriod
-                    ? ui("/ {{period}}", { period: ui(property.rentPeriod) })
-                    : ui("Rental period not provided")}
-                </span>
-              )}
-            </p>
-
-            {hasKeyFacts && (
-              <div className="text-muted-foreground border-border flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3 text-sm">
+        {hasDemoPhotos(property.media) && (
+          <p className="text-muted-foreground text-[0.6875rem] leading-relaxed md:hidden">
+            <UiText text="Illustrative demo photos — these do not show the listed property." />
+          </p>
+        )}
+      </header>
+      <div className="relative order-1 -mx-6 md:order-2 md:mx-0">
+        <PropertyMediaGallery media={property.media} title={property.title} />
+        <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex items-center justify-between md:hidden">
+          <Link
+            href="/properties"
+            aria-label={ui("Back to properties")}
+            className="pointer-events-auto flex size-11 items-center justify-center rounded-full border border-black/5 bg-white/95 text-neutral-900 shadow-sm"
+          >
+            <ArrowLeft className="size-5" aria-hidden />
+          </Link>
+          <div className="pointer-events-auto flex items-center gap-2">
+            <ShareButton
+              title={property.title}
+              className="size-11 rounded-full border-black/5 bg-white text-neutral-900"
+            />
+            <FavoriteButton
+              propertyId={property.id}
+              propertyTitle={property.title}
+              size="lg"
+              className="bg-white text-neutral-900"
+            />
+          </div>
+        </div>
+      </div>
+      <div className="order-3 grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="divide-border flex min-w-0 flex-col divide-y">
+          {(property.bedrooms !== undefined ||
+            property.bathrooms !== undefined ||
+            measurement) && (
+            <section className="pb-7">
+              <h2 className="text-xl font-semibold tracking-tight">
+                <UiText text="A closer look at this space" />
+              </h2>
+              <div className="text-muted-foreground mt-5 flex flex-wrap gap-x-8 gap-y-4 text-sm">
                 {property.bedrooms !== undefined && (
-                  <span className="flex items-center gap-1.5">
-                    <Bed className="size-4" aria-hidden />
+                  <span className="flex items-center gap-2">
+                    <Bed className="size-5" strokeWidth={1.6} aria-hidden />
                     {property.bedrooms}
-                    <UiText text={" Bedrooms"} />
+                    <UiText text=" Bedrooms" />
                   </span>
                 )}
                 {property.bathrooms !== undefined && (
-                  <span className="flex items-center gap-1.5">
-                    <Bath className="size-4" aria-hidden />
+                  <span className="flex items-center gap-2">
+                    <Bath className="size-5" strokeWidth={1.6} aria-hidden />
                     {property.bathrooms}
-                    <UiText text={" Bathrooms"} />
+                    <UiText text=" Bathrooms" />
                   </span>
                 )}
                 {measurement && (
-                  <span className="flex items-center gap-1.5">
-                    <Ruler className="size-4" aria-hidden />
-                    <UiText text={measurement.label} />: {measurement.value} m²
+                  <span className="flex items-center gap-2">
+                    <Ruler className="size-5" strokeWidth={1.6} aria-hidden />
+                    {measurement.value} m²
                   </span>
                 )}
               </div>
-            )}
-
-            <div className="flex items-center gap-2">
-              <FavoriteButton
-                propertyId={property.id}
-                propertyTitle={property.title}
-                size="lg"
-              />
-              <ShareButton title={property.title} className="size-11" />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <h2 className="text-subsection-title">
-              <UiText text={"Contact"} />
+            </section>
+          )}
+          <section className="py-8">
+            <h2 className="mb-4 text-xl font-semibold tracking-tight">
+              <UiText text="Description" />
             </h2>
-            <DeveloperInfoCard developer={property.developer} />
+            <p className="text-muted-foreground text-[0.9375rem] leading-7 whitespace-pre-wrap">
+              {property.description}
+            </p>
+            {property.feesDescription && (
+              <div className="bg-muted/60 mt-5 rounded-2xl p-5 text-sm leading-relaxed">
+                <p className="mb-2 font-semibold">
+                  <UiText text="Fees and terms:" />
+                </p>
+                <p className="text-muted-foreground">
+                  {property.feesDescription}
+                </p>
+              </div>
+            )}
+          </section>
+          {property.amenities.length > 0 && (
+            <section className="py-8">
+              <h2 className="mb-5 text-xl font-semibold tracking-tight">
+                <UiText text="Amenities" />
+              </h2>
+              <PropertyAmenities amenities={property.amenities} />
+            </section>
+          )}
+          <section id="property-location" className="scroll-mt-28 py-8">
+            <h2 className="mb-5 text-xl font-semibold tracking-tight">
+              <UiText text="Location" />
+            </h2>
+            <PropertyLocation property={property} />
+          </section>
+          <section className="py-8">
             <ViewingRequestForm propertyId={property.id} />
+          </section>
+          <div className="py-7">
             <ReportIssue targetId={property.id} targetType="PROPERTY" />
-            {/* Rendered only when the flag is on. It previously fell back to a
-                disabled "Contact on WhatsApp (coming soon)" button, which both
-                advertised a capability the product does not have and sat in the
-                visual slot the one working contact action should occupy. */}
+          </div>
+        </div>
+        <aside
+          id="property-contact"
+          className="scroll-mt-28 lg:sticky lg:top-28"
+        >
+          <div className="border-border bg-card flex flex-col gap-6 rounded-3xl border p-6 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.2)] sm:p-7">
+            <div>
+              <p className="text-muted-foreground mb-2 text-xs font-medium">
+                {ui(
+                  property.listingType === "SALE"
+                    ? "Asking price"
+                    : "Rental price",
+                )}
+              </p>
+              <p className="flex flex-wrap items-baseline gap-x-2 text-3xl font-semibold tracking-[-0.05em] [overflow-wrap:anywhere]">
+                {price}
+                {property.listingType === "RENT" && (
+                  <span className="text-muted-foreground text-sm font-normal tracking-normal">
+                    {property.rentPeriod
+                      ? ui("/ {{period}}", { period: ui(property.rentPeriod) })
+                      : ui("Rental period not provided")}
+                  </span>
+                )}
+              </p>
+            </div>
+            <div className="border-border border-t pt-5">
+              <h2 className="mb-4 text-base font-semibold">
+                <UiText text="Contact" />
+              </h2>
+              <DeveloperInfoCard developer={property.developer} />
+            </div>
             {isFeatureEnabled("WHATSAPP_CONTACT") && (
               <WhatsAppCTA
-                endpoint={`/properties/${property.id}/whatsapp-link`}
+                endpoint={"/properties/" + property.id + "/whatsapp-link"}
                 message={buildWhatsAppMessage(property)}
               />
             )}
+            <p className="text-muted-foreground text-center text-xs leading-relaxed">
+              <UiText text="Contact the provider to confirm availability, pricing and terms." />
+            </p>
+          </div>
+          <div className="text-muted-foreground flex items-start gap-3 px-3 pt-5 text-xs leading-relaxed">
+            <ShieldCheck
+              className="size-5 shrink-0"
+              strokeWidth={1.6}
+              aria-hidden
+            />
+            <span>
+              <UiText text="Take time to inspect the property and verify all details before making a commitment." />
+            </span>
           </div>
         </aside>
-
-        <div className="flex flex-col gap-8 lg:col-span-2 lg:row-start-2">
-          <MotionReveal as="section" className="flex flex-col gap-2">
-            <h2 className="text-subsection-title">
-              <UiText text={"Description"} />
-            </h2>
-            {property.feesDescription && (
-              <p>
-                <UiText text={"Fees and terms: "} />
-                {property.feesDescription}
-              </p>
-            )}
-            <p className="text-muted-foreground text-sm leading-relaxed">
-              {property.description}
-            </p>
-          </MotionReveal>
-
-          {property.amenities.length > 0 && (
-            <MotionReveal as="section" className="flex flex-col gap-2">
-              <h2 className="text-subsection-title">
-                <UiText text={"Amenities"} />
-              </h2>
-              <PropertyAmenities amenities={property.amenities} />
-            </MotionReveal>
-          )}
-
-          <MotionReveal as="section" className="flex flex-col gap-2">
-            <h2 className="text-subsection-title">
-              <UiText text={"Location"} />
-            </h2>
-            <PropertyLocation property={property} />
-          </MotionReveal>
-        </div>
       </div>
-
-      {relatedProperties.length > 0 && (
-        <MotionReveal as="section" className="flex flex-col gap-4">
-          <h2 className="text-subsection-title">
-            <UiText text={"Similar properties"} />
-          </h2>
-          <MotionReveal
-            stagger
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            {displayedRelated.map((item) => (
-              <MotionRevealItem key={item.id}>
-                <PropertyCard
-                  property={item}
-                  reason={item.reason}
-                  matchTags={item.tags}
-                />
-              </MotionRevealItem>
+      {related.length > 0 && (
+        <section className="border-border order-4 border-t py-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-section-title">
+              <UiText text="Similar properties" />
+            </h2>
+            <Link
+              href={"/properties?category=" + property.category}
+              className="hover:bg-muted inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold"
+            >
+              <UiText text="Explore more" />
+              <ArrowUpRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+            {related.map((item) => (
+              <PropertyCard
+                key={item.id}
+                property={item}
+                reason={item.reason}
+                matchTags={item.tags}
+              />
             ))}
-          </MotionReveal>
-        </MotionReveal>
+          </div>
+        </section>
       )}
+      <div className="border-border bg-background fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="min-w-0">
+          <p className="truncate text-base font-semibold">{price}</p>
+          <p className="text-muted-foreground text-[0.6875rem]">
+            {ui(property.listingType === "SALE" ? "For Sale" : "For Rent")}
+          </p>
+        </div>
+        <a
+          href={ROUTES.DEVELOPER_CONTACT(property.developer.slug)}
+          className="bg-primary text-primary-foreground flex min-h-12 shrink-0 items-center justify-center rounded-xl px-6 text-sm font-semibold"
+        >
+          <UiText text="Get in touch" />
+        </a>
+      </div>
     </div>
   );
 }

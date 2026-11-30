@@ -81,7 +81,11 @@ test("password recovery delivers a real single-use link and permits a new sign-i
     (response) =>
       response.url().endsWith("/auth/logout") && response.status() === 200,
   );
-  await page.getByRole("button", { name: /log out/i }).click();
+  await page
+    .locator("header")
+    .getByRole("button", { name: /Account menu/ })
+    .click();
+  await page.getByRole("menuitem", { name: /log out/i }).click();
   await loggedOut;
   await page.goto("/reset-password?token=" + token);
   await expect(

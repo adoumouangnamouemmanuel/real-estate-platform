@@ -28,7 +28,7 @@ export function ViewingRequestForm({ propertyId }: { propertyId: string }) {
     );
   if (capabilities.isError)
     return (
-      <p role="alert">
+      <p role="alert" className="text-destructive text-sm">
         <UiText text={"Could not check viewing availability."} />{" "}
         <Button onClick={() => void capabilities.refetch()}>
           <UiText text={"Retry"} />
@@ -59,7 +59,7 @@ export function ViewingRequestForm({ propertyId }: { propertyId: string }) {
     <form
       method="post"
       noValidate
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-5"
       onChange={() => {
         key.current = null;
       }}
@@ -96,18 +96,18 @@ export function ViewingRequestForm({ propertyId }: { propertyId: string }) {
         }
       }}
     >
-      <h3 className="font-semibold">
+      <h3 className="text-xl font-semibold tracking-tight">
         <UiText text={"Request a viewing"} />
       </h3>
-      <label>
+      <label className="flex flex-col gap-2 text-sm font-medium">
         <UiText text={"Your name"} />
         <Input name="clientName" required maxLength={100} autoComplete="name" />
       </label>
-      <label>
+      <label className="flex flex-col gap-2 text-sm font-medium">
         <UiText text={"Email"} />
         <Input name="clientEmail" type="email" required autoComplete="email" />
       </label>
-      <label>
+      <label className="flex flex-col gap-2 text-sm font-medium">
         <UiText text={"Preferred date and time"} />
         <Input name="scheduledFor" type="datetime-local" required />
       </label>
@@ -118,8 +118,13 @@ export function ViewingRequestForm({ propertyId }: { propertyId: string }) {
           }
         />
       </p>
-      <label className="text-sm">
-        <input name="consent" type="checkbox" required />
+      <label className="flex items-start gap-3 text-sm leading-relaxed">
+        <input
+          name="consent"
+          type="checkbox"
+          required
+          className="accent-primary mt-1 size-4 shrink-0"
+        />
         <UiText
           text={
             " I agree that Lumavok may use these details to manage this viewing."
@@ -127,7 +132,7 @@ export function ViewingRequestForm({ propertyId }: { propertyId: string }) {
         />
       </label>
       {error && (
-        <p role="alert">
+        <p role="alert" className="text-destructive text-sm">
           <UiText text={error} />
         </p>
       )}

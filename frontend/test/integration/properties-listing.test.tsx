@@ -98,6 +98,7 @@ describe("Property listing flow", () => {
     );
     await waitFor(() => expect(getProperties).toHaveBeenCalled());
 
+    await user.click(screen.getByRole("button", { name: "Filters" }));
     await user.selectOptions(screen.getByLabelText("Category"), "apartment");
 
     expect(push).toHaveBeenCalledWith(
@@ -134,4 +135,28 @@ describe("Property listing flow", () => {
       scroll: false,
     });
   });
+});
+
+it("removes residential bedroom constraints when changing to land", async () => {
+  const user = userEvent.setup();
+  getProperties.mockResolvedValue({
+    items: [],
+    total: 0,
+    page: 2,
+    pageSize: 12,
+    totalPages: 1,
+  });
+  renderWithQueryClient(
+    <PropertiesView
+      filters={{ page: 2, category: "house", minBedrooms: 3, city: "Accra" }}
+      heading="Properties"
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Land" }));
+  const destination = push.mock.calls.at(-1)?.[0];
+  const params = new URL(destination, "http://localhost").searchParams;
+  expect(params.get("category")).toBe("land");
+  expect(params.get("city")).toBe("Accra");
+  expect(params.get("page")).toBe("1");
+  expect(params.has("minBedrooms")).toBe(false);
 });

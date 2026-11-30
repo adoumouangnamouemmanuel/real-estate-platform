@@ -18,6 +18,7 @@ interface FavoriteButtonProps {
   /** "sm" sits on top of a card's image; "lg" sits inline on the detail page next to Share/Contact. */
   size?: "sm" | "lg";
   className?: string;
+  appearance?: "surface" | "overlay";
 }
 
 /**
@@ -32,6 +33,7 @@ export function FavoriteButton({
   propertyTitle,
   size = "sm",
   className,
+  appearance = "surface",
 }: FavoriteButtonProps) {
   const ui = useUi();
   const authenticated = useAuthStore((state) => state.isAuthenticated);
@@ -45,12 +47,20 @@ export function FavoriteButton({
           propertyTitle: propertyTitle,
         })}
         className={cn(
-          "bg-background/90 focus-visible:ring-ring inline-flex size-9 items-center justify-center rounded-full focus-visible:ring-3",
+          "bg-background/90 focus-visible:ring-ring inline-flex size-11 items-center justify-center rounded-full focus-visible:ring-3",
           size === "lg" && "size-11 border",
+          appearance === "overlay" && "bg-transparent",
           className,
         )}
       >
-        <Heart aria-hidden className="size-4.5" />
+        <Heart
+          aria-hidden
+          className={cn(
+            "size-4.5",
+            appearance === "overlay" &&
+              "size-6 fill-black/50 text-white drop-shadow-sm",
+          )}
+        />
       </Link>
     );
 
@@ -79,8 +89,10 @@ export function FavoriteButton({
       className={cn(
         "focus-visible:ring-ring inline-flex items-center justify-center rounded-full transition-transform duration-150 focus-visible:ring-3 focus-visible:outline-none active:scale-90",
         size === "sm"
-          ? "bg-background/90 size-9 shadow-sm backdrop-blur-sm hover:scale-105"
+          ? "bg-background/90 size-11 shadow-sm backdrop-blur-sm hover:scale-105"
           : "border-border hover:bg-muted size-11 border",
+        appearance === "overlay" &&
+          "bg-transparent shadow-none backdrop-blur-none",
         className,
       )}
     >
@@ -93,6 +105,13 @@ export function FavoriteButton({
           "transition-colors duration-200",
           size === "sm" ? "size-4.5" : "size-5",
           isFavorited ? "fill-brand-gold text-brand-gold" : "text-foreground",
+          appearance === "overlay" &&
+            cn(
+              "size-6 drop-shadow-sm",
+              isFavorited
+                ? "fill-primary text-white"
+                : "fill-black/50 text-white",
+            ),
         )}
       />
     </button>
