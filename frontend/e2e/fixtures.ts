@@ -7,6 +7,11 @@ import {
 import { z } from "zod";
 export const test = base.extend({
   page: async ({ page }, runWithPage) => {
+    await page
+      .context()
+      .addCookies([
+        { name: "lumavok-language", value: "en", url: "http://localhost:3000" },
+      ]);
     await page.addInitScript(() =>
       localStorage.setItem("preferred-language", "en"),
     );
