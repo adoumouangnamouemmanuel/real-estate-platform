@@ -1,3 +1,5 @@
+"use client";
+import { useUi } from "@/components/common/UiText";
 import {
   Building2,
   CalendarCheck,
@@ -38,6 +40,7 @@ interface ActivityTimelineProps {
  * parent decides empty/loading/error; a non-empty list is assumed here.
  */
 export function ActivityTimeline({ items }: ActivityTimelineProps) {
+  const ui = useUi();
   return (
     <ol className="flex flex-col">
       {items.map((item, index) => {
@@ -55,13 +58,17 @@ export function ActivityTimeline({ items }: ActivityTimelineProps) {
               )}
             </div>
             <div className={isLast ? "pb-0" : "pb-5"}>
-              <p className="text-sm">{item.message}</p>
+              <p className="text-sm">
+                {item.type.startsWith("APPOINTMENT_")
+                  ? ui(item.message)
+                  : item.message}
+              </p>
               <time
                 dateTime={item.timestamp}
-                title={formatDateTime(item.timestamp)}
+                title={formatDateTime(item.timestamp, ui.language)}
                 className="text-muted-foreground text-xs"
               >
-                {formatRelativeTime(item.timestamp)}
+                {formatRelativeTime(item.timestamp, undefined, ui.language)}
               </time>
             </div>
           </li>
