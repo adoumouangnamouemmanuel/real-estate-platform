@@ -10,6 +10,19 @@ import { renderWithQueryClient } from "@/test/renderWithQueryClient";
 import { PropertyCard } from "./PropertyCard";
 
 describe("PropertyCard", () => {
+  it("labels cards that contain illustrative demo photography", () => {
+    const property = makeProperty({
+      media: [
+        {
+          url: "/demo/property-photos/test.webp",
+          publicId: "demo/house/photo",
+          order: 0,
+        },
+      ],
+    });
+    renderWithQueryClient(<PropertyCard property={property} />);
+    expect(screen.getByText("Demo photos")).toBeInTheDocument();
+  });
   // favoriteService persists to localStorage (see services/favorite.service.ts) —
   // clear it so one test's toggle can't leak into the next.
   afterEach(() => {
