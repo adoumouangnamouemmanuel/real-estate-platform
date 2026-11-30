@@ -4,9 +4,9 @@ Lumavok is the company. This is the production target-specific runbook for `appa
 
 ## Release state and boundaries
 
-The supplied web and API endpoints returned HTTP 500 during initial inspection on 30 November 2026. Both projects have since been configured, deployed and promoted through the authenticated Vercel CLI. Public API health/readiness, the web-host proxy, administrator sign-in/portfolio, refresh rotation, logout and mobile login checks passed. See the [production reconciliation report](PRODUCTION_RECONCILIATION_REPORT.md) for deployment identifiers and remaining acceptance work. Commits remain local; no Git push was performed.
+The supplied web and API endpoints returned HTTP 500 during initial inspection on 30 November 2026. Both projects were subsequently configured, deployed and promoted through the authenticated Vercel CLI. Public API health/readiness, the web-host proxy, administrator sign-in/portfolio, refresh rotation, logout and mobile login checks passed at that checkpoint. The release branch has since been pushed as [PR #48](https://github.com/adoumouangnamouemmanuel/real-estate-platform/pull/48), with all applicable CI jobs and both Vercel preview builds passing. See the [production reconciliation report](PRODUCTION_RECONCILIATION_REPORT.md) for the historical checkpoint and Git release procedure.
 
-The selected account model is one administrator using `emmanuel.ouangnamou@gmail.com`, owning the preserved listings through a private pending ownership profile. ADMIN does not inherit provider permissions. The administrator console exposes owned records for inspection. Provider publication/editing remains a separate permission boundary. Existing currencies, rental periods, contacts, verification claims and fees must be reviewed; missing values are not invented to make listings public.
+Keep the administrator using `emmanuel.ouangnamou@gmail.com` separate from property providers. ADMIN does not inherit provider permissions. The administrator console exposes its owned records for inspection. When the optional demo workflow below is applied, the nine preserved listings move to the requested pending developer and the administrator's own portfolio becomes empty. Provider publication/editing remains a separate permission boundary. Existing currencies, rental periods, contacts, verification claims and fees must be reviewed; missing values are not invented to make listings public.
 
 ## Migration reconciliation
 
@@ -75,7 +75,7 @@ These additions have no dedicated HTTP rate limiter. Portfolio access requires a
 
 ## Storage
 
-The existing public `uploads` bucket was empty at inspection; eight legacy photo references pointed to Cloudinary. All eight saved Cloudinary URLs returned HTTP 404 on 30 November 2026. Recover originals/backups or provide replacement photos; preserving references does not migrate or recover their contents. New uploads are decoded, bounded and converted to WebP on the backend, then stored in Supabase with owner metadata. Public read URLs are used for property photographs; private identity/verification documents do not belong in this bucket.
+The existing public `uploads` bucket was empty at inspection; eight legacy photo references pointed to Cloudinary. All eight saved URLs returned HTTP 404 on 30 November 2026; the seed generates placeholder Cloudinary URLs. The bundled-photo workflow below provides explicitly illustrative replacements for demo testing. It does not recover original property photographs. New user uploads are decoded, bounded and converted to WebP on the backend, then stored in Supabase with owner metadata. Public read URLs are used for property photographs; private identity/verification documents do not belong in this bucket.
 
 The bucket was configured and verified through the Storage API on 30 November 2026 with a 3 MB file limit and `image/webp` MIME restriction. A subsequent synthetic upload/read/checksum/delete passed. Retain these settings and deny anonymous writes. The backend uses its server key; database credentials are not storage API credentials. Do not modify `storage.objects` directly to create/delete files.
 
@@ -109,7 +109,7 @@ The approved backup is in the ignored `infrastructure/backups/` directory and co
 
 1. Deploy the backend with the prepared environment and verify `/api/health`, `/api/ready`, and `/api/v1/capabilities`.
 2. Deploy the frontend after setting build-time public variables. Verify sign-in through the web-host proxy, HttpOnly/Secure/Strict refresh cookie, reload, and logout. Inspect that no server key appears in browser requests or assets.
-3. Sign in as the administrator using the password configured locally. Confirm exactly nine preserved records in the administrator portfolio and eight retained media references in the database.
+3. Sign in as the administrator using its local configured password. Confirm nine preserved records under their current owner. After the demo workflow, use the demo provider's dashboard to inspect nine records and 18 illustrative media rows; the administrator remains accessible and owns zero listings.
 4. Confirm missing currency/contact/approval details do not silently become public advertisements. ADMIN must still be denied provider endpoints.
 5. For provider-flow testing, register a separate synthetic provider through the normal onboarding flow, approve it explicitly, upload a small image, and publish a complete listing with truthful currency, fees and contact consent.
 6. Check a real Supabase image survives reload; cross-owner attachment/deletion must fail. Check oversized images fail clearly.
