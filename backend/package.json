@@ -8,19 +8,23 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --project tsconfig.vercel.json",
     "typecheck:tests": "tsc --project tsconfig.test.json",
-    "test": "tsx --test test/database-safety.test.ts test/auth-crypto.test.ts",
-    "test:integration": "tsx --test --test-concurrency=1 test/api.integration.test.ts test/security.integration.test.ts test/listings.integration.test.ts test/viewings.integration.test.ts test/migrations.integration.test.ts",
+    "test": "tsx --test test/database-safety.test.ts test/auth-crypto.test.ts test/client-address.test.ts",
+    "test:integration": "tsx --test --test-concurrency=1 test/api.integration.test.ts test/security.integration.test.ts test/listings.integration.test.ts test/viewings.integration.test.ts test/migrations.integration.test.ts test/pilot-reset.integration.test.ts test/mail-disabled.integration.test.ts test/supabase-storage.integration.test.ts test/supabase-reconciliation.integration.test.ts",
     "test:migrations": "tsx test/check-migrations.ts",
     "db:validate": "prisma validate --schema ../database/full-database-design/schema.prisma",
     "db:generate": "prisma generate --schema ../database/full-database-design/schema.prisma",
     "db:migrate": "prisma migrate deploy --schema ../database/full-database-design/schema.prisma",
     "admin:create": "tsx src/scripts/createAdmin.ts",
-    "test:restore": "tsx --test test/recovery.integration.test.ts"
+    "test:restore": "tsx --test test/recovery.integration.test.ts",
+    "vercel-build": "npm ci --prefix ../database/full-database-design && npm run db:generate && npm run build",
+    "admin:reset-pilot": "tsx src/scripts/resetPilotAccounts.ts",
+    "db:reconcile-supabase": "tsx src/scripts/reconcileSupabase.ts"
   },
   "dependencies": {
     "@prisma/client": "5.20.0",
+    "@vercel/functions": "^3.12.0",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
@@ -45,5 +49,8 @@
     "prisma": "5.20.0",
     "tsx": "^4.19.0",
     "typescript": "^5.5.4"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
