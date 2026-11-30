@@ -1,3 +1,4 @@
+import i18n from "@/lib/i18n";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +14,12 @@ vi.mock("@/services", async (importOriginal) => {
 });
 
 const logout = vi.mocked(authService.logout);
+
+beforeEach(async () => {
+  document.cookie = "lumavok-language=fr; Path=/";
+  localStorage.setItem("preferred-language", "fr");
+  await i18n.changeLanguage("fr");
+});
 
 describe("NavbarAuthSection", () => {
   beforeEach(() => {
