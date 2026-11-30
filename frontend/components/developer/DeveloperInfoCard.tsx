@@ -24,7 +24,7 @@ interface DeveloperInfoCardProps {
  */
 export function DeveloperInfoCard({ developer }: DeveloperInfoCardProps) {
   return (
-    <div className="border-border flex flex-col gap-3 rounded-lg border p-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <div className="flex min-w-0 items-center gap-3">
         <DeveloperAvatar logoUrl={developer.logoUrl} name={developer.name} />
         {/* min-w-0: a flex item defaults to min-width:auto, so this column
@@ -71,7 +71,7 @@ export function DeveloperInfoCard({ developer }: DeveloperInfoCardProps) {
           // the default `h-8` is a row-action size, too small for the only
           // contact affordance on the page.
           size: "lg",
-          className: "w-full gap-2",
+          className: "h-12 w-full gap-2 rounded-xl",
         })}
       >
         <Mail className="size-4" aria-hidden />
