@@ -11,7 +11,8 @@ import { cleanupUnattachedUploads } from "./modules/uploads/upload.service.js";
 async function main() {
   const env = getEnv();
   await prisma.$connect();
-  if (env.NODE_ENV === "production") await mailTransport().verify();
+  if (env.NODE_ENV === "production" && env.MAIL_ENABLED === "true")
+    await mailTransport().verify();
   const server = createApp().listen(env.PORT, "0.0.0.0", () =>
     console.log(JSON.stringify({ event: "api_started", port: env.PORT })),
   );
