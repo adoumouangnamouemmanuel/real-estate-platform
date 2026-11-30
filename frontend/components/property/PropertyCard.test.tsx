@@ -1,6 +1,8 @@
+import { useAuthStore } from "@/store/authStore";
+import { favoriteService } from "@/services";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { makeProperty } from "@/test/fixtures";
 import { renderWithQueryClient } from "@/test/renderWithQueryClient";
@@ -34,10 +36,9 @@ describe("PropertyCard", () => {
 
     renderWithQueryClient(<PropertyCard property={property} />);
 
-    expect(screen.getByRole("link")).toHaveAttribute(
-      "href",
-      "/properties/my-test-slug",
-    );
+    expect(
+      screen.getByRole("link", { name: new RegExp(`^${property.title}`) }),
+    ).toHaveAttribute("href", "/properties/my-test-slug");
   });
 
   it.each([
@@ -109,6 +110,26 @@ describe("PropertyCard", () => {
   it("toggles the favorite (save) button independently of the card's link", async () => {
     const user = userEvent.setup();
     const property = makeProperty({ id: "fav-1", title: "Save Me House" });
+    useAuthStore.setState({
+      user: {
+        id: "u1",
+        fullName: "Client",
+        email: "client@example.test",
+        role: "USER",
+      },
+      isAuthenticated: true,
+    });
+    let ids: string[] = [];
+    vi.spyOn(favoriteService, "getState").mockImplementation(async () => ({
+      ids: [...ids],
+      countDeltas: {},
+    }));
+    vi.spyOn(favoriteService, "toggleFavorite").mockImplementation(
+      async (id, saved) => {
+        ids = saved ? [id] : [];
+        return { ids: [...ids], countDeltas: {} };
+      },
+    );
 
     renderWithQueryClient(<PropertyCard property={property} />);
 
