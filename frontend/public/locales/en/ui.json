@@ -1011,5 +1011,15 @@
   "Properties in {{collection}}": "Properties in {{collection}}",
   "Commercial spaces": "Commercial spaces",
   "Offices for your team": "Offices for your team",
-  "Enter a valid non-negative price.": "Enter a valid non-negative price."
+  "Enter a valid non-negative price.": "Enter a valid non-negative price.",
+  "Developer workspace": "Developer workspace",
+  "View marketplace": "View marketplace",
+  "Listing view": "Listing view",
+  "Photo grid": "Photo grid",
+  "Table view": "Table view",
+  "Listing sections": "Listing sections",
+  "Your portfolio, in perspective. Choose a period to explore viewing activity.": "Your portfolio, in perspective. Choose a period to explore viewing activity.",
+  "Measurements": "Measurements",
+  "Loading properties": "Loading properties",
+  "Dashboard statistics": "Dashboard statistics"
 }
