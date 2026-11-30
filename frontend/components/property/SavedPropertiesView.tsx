@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuthStore } from "@/store/authStore";
 import { Heart, Info } from "lucide-react";
 import Link from "next/link";
 
@@ -25,9 +26,18 @@ import { useSavedProperties } from "@/hooks/useProperties";
  * backend doesn't do yet.
  */
 export function SavedPropertiesView() {
+  const authenticated = useAuthStore((state) => state.isAuthenticated);
   const { properties, savedCount, isLoading, isError, error } =
     useSavedProperties();
 
+  if (!authenticated)
+    return (
+      <div className="container-page py-8">
+        <h1>Saved Properties</h1>
+        <p>Sign in to save properties to your account.</p>
+        <Link href="/login">Sign in</Link>
+      </div>
+    );
   return (
     <div className="flex flex-1 flex-col">
       <PageHeader
@@ -56,8 +66,8 @@ export function SavedPropertiesView() {
           <p className="text-muted-foreground border-border flex items-start gap-2 border-l-2 py-1 pl-3 text-sm">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              Saved properties are stored in this browser only — they won&apos;t
-              follow you to another device yet.
+              Saved properties are linked to your account and available when you
+              sign in.
             </span>
           </p>
         )}
