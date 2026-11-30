@@ -5,6 +5,7 @@ import "./globals.css";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { APP_NAME } from "@/constants/config";
 import { FONT_SCALE, PREFERENCES_STORAGE_KEY } from "@/lib/preferences";
+import { getServerLanguage, getServerUi } from "@/lib/server-locale";
 
 import { Providers } from "./providers";
 
@@ -28,19 +29,25 @@ const newsreader = Newsreader({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: APP_NAME,
-  description: "Property discovery and trust platform for African markets.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getServerUi();
+  return {
+    title: APP_NAME,
+    description: ui(
+      "Property discovery and trust platform for African markets.",
+    ),
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const language = await getServerLanguage();
   return (
     <html
-      lang="en"
+      lang={language}
       className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
       // The pre-paint script below writes theme/contrast/motion attributes here.
       // suppressHydrationWarning stops React complaining that the server markup
@@ -79,7 +86,7 @@ d.style.setProperty("--a11y-font-scale",s[p.fontSize]||"1");}catch(e){}})();`,
       </head>
       <body className="flex min-h-full flex-col">
         <ErrorBoundary>
-          <Providers>{children}</Providers>
+          <Providers initialLanguage={language}>{children}</Providers>
         </ErrorBoundary>
       </body>
     </html>
