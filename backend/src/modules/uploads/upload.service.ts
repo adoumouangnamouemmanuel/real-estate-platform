@@ -80,6 +80,20 @@ export async function deleteUpload(publicId: string, ownerId: string) {
         throw new ConflictError(
           "Remove the image from its listing before deleting it",
         );
+      if (
+        (await tx.user.count({ where: { avatarPublicId: publicId } })) ||
+        (await tx.propertyDeveloper.count({
+          where: {
+            OR: [
+              { profileImagePublicId: publicId },
+              { coverImagePublicId: publicId },
+            ],
+          },
+        }))
+      )
+        throw new ConflictError(
+          "Remove the image from its profile before deleting it",
+        );
       await removeImage(publicId);
       await tx.upload.delete({ where: { id: upload.id } });
     },
@@ -90,7 +104,7 @@ export async function cleanupUnattachedUploads(limit = 100) {
   const cutoff = new Date(Date.now() - 86400000);
   const rows = await prisma.$queryRaw<
     Array<{ storageKey: string; ownerId: string }>
-  >`SELECT u.storage_key AS "storageKey",u.owner_id AS "ownerId" FROM upload u WHERE u.created_at<${cutoff} AND NOT EXISTS (SELECT 1 FROM property_media p WHERE p.public_id=u.storage_key) ORDER BY u.created_at LIMIT ${limit}`;
+  >`SELECT u.storage_key AS "storageKey",u.owner_id AS "ownerId" FROM upload u WHERE u.created_at<${cutoff} AND NOT EXISTS (SELECT 1 FROM property_media p WHERE p.public_id=u.storage_key) AND NOT EXISTS (SELECT 1 FROM "user" a WHERE a.avatar_public_id=u.storage_key) AND NOT EXISTS (SELECT 1 FROM property_developer d WHERE d.profile_image_public_id=u.storage_key OR d.cover_image_public_id=u.storage_key) ORDER BY u.created_at LIMIT ${limit}`;
   for (const row of rows)
     try {
       await deleteUpload(row.storageKey, row.ownerId);
