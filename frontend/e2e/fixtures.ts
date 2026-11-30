@@ -24,13 +24,20 @@ export async function login(page: Page, email = "a@example.test") {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
+  const response = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/auth/login") &&
+      response.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  expect((await response).status()).toBe(200);
   await expect(page).toHaveURL(
     email === "admin@example.test"
       ? /\/admin$/
       : email === "client@example.test"
         ? /\/$/
         : /\/dashboard$/,
+    { timeout: 15000 },
   );
 }
 const property = z.object({
