@@ -1,73 +1,126 @@
 import { prisma } from "../../config/prisma.js";
 import { NotFoundError } from "../../utils/errors.js";
 import { parsePagination, paginateResult } from "../../utils/pagination.js";
-import type { PaginatedResult } from "../../utils/pagination.js";
-
-export interface GetDevelopersParams { q?: string; city?: string; sort?: string; page?: number; pageSize?: number; }
-
-export async function getDevelopers(params: GetDevelopersParams = {}): Promise<PaginatedResult<any>> {
-  const { skip, take, page, pageSize } = parsePagination(params);
-  const where: any = { deletedAt: null };
+import {
+  publicWhere,
+  propertyInclude,
+  mapPropertyListItem,
+} from "../properties/property.service.js";
+import type { Prisma } from "@prisma/client";
+export interface GetDevelopersParams {
+  q?: string;
+  city?: string;
+  sort?: string;
+  page?: number;
+  pageSize?: number;
+}
+const visible = {
+  deletedAt: null,
+  approvalStatus: "APPROVED",
+  user: { disabledAt: null },
+} satisfies Prisma.PropertyDeveloperWhereInput;
+const include = {
+  user: { select: { fullName: true } },
+  _count: { select: { properties: { where: publicWhere } } },
+};
+type Developer = Prisma.PropertyDeveloperGetPayload<{
+  include: typeof include;
+}>;
+function map(d: Developer) {
+  return {
+    id: d.id,
+    slug: d.id,
+    name: d.businessName || d.user.fullName || "Developer",
+    logoUrl: d.profileImageUrl || undefined,
+    city: d.city,
+    region: "",
+    isVerified: d.isVerified,
+    rating: Number(d.averageRating) || undefined,
+    activeListings: d._count.properties,
+    bio: d.bio || undefined,
+  };
+}
+export async function getDevelopers(params: GetDevelopersParams = {}) {
+  const { skip, take, page, pageSize } = parsePagination(params),
+    where: Prisma.PropertyDeveloperWhereInput = { ...visible };
   if (params.city) where.city = { contains: params.city, mode: "insensitive" };
-  if (params.q) {
+  if (params.q)
     where.OR = [
       { businessName: { contains: params.q, mode: "insensitive" } },
       { city: { contains: params.q, mode: "insensitive" } },
-      { bio: { contains: params.q, mode: "insensitive" } },
     ];
-  }
-
-  let orderBy: any = { averageRating: "desc" };
-  if (params.sort === "name_asc") orderBy = { businessName: "asc" };
-  else if (params.sort === "listings_desc") orderBy = { properties: { _count: "desc" } };
-
-  const [items, total] = await Promise.all([
+  const orderBy: Prisma.PropertyDeveloperOrderByWithRelationInput =
+    params.sort === "name_asc"
+      ? { businessName: "asc" }
+      : params.sort === "listings_desc"
+        ? { properties: { _count: "desc" } }
+        : { averageRating: "desc" };
+  const [rows, total] = await Promise.all([
     prisma.propertyDeveloper.findMany({
-      where, skip, take, orderBy,
-      include: { user: { select: { fullName: true } }, _count: { select: { properties: { where: { status: "ACTIVE", deletedAt: null } } } } },
+      where,
+      skip,
+      take,
+      orderBy: [orderBy, { id: "asc" }],
+      include,
     }),
     prisma.propertyDeveloper.count({ where }),
   ]);
-  return paginateResult(items.map(mapDeveloper), total, page, pageSize);
+  return paginateResult(rows.map(map), total, page, pageSize);
 }
-
-export async function getDeveloperBySlug(slug: string) {
-  const developers = await prisma.propertyDeveloper.findMany({
-    where: { deletedAt: null },
-    include: { user: { select: { fullName: true, email: true } }, _count: { select: { properties: { where: { deletedAt: null } } } } },
+export async function getDeveloperBySlug(id: string) {
+  const row = await prisma.propertyDeveloper.findFirst({
+    where: { ...visible, id },
+    include,
   });
-  const developer = developers.find(d => {
-    const dSlug = (d.businessName || d.user?.fullName || d.id).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-    return dSlug === slug;
-  });
-  if (!developer) throw new NotFoundError("Developer not found");
-  return mapDeveloperProfile(developer);
+  if (!row) throw new NotFoundError();
+  return {
+    ...map(row),
+    bio: row.bio || "",
+    coverImageUrl: row.coverImageUrl || undefined,
+    email: "",
+    socialLinks: {},
+    totalListings: row._count.properties,
+    yearsActive: row.yearsOfExperience ?? 0,
+  };
 }
-
-export async function getDeveloperListings(developerId: string, params: { page?: number; pageSize?: number } = {}): Promise<PaginatedResult<any>> {
+export async function getDeveloperListings(
+  id: string,
+  params: { page?: number; pageSize?: number } = {},
+) {
+  if (
+    !(await prisma.propertyDeveloper.findFirst({ where: { ...visible, id } }))
+  )
+    throw new NotFoundError();
   const { skip, take, page, pageSize } = parsePagination(params);
-  const where = { propertyDeveloperId: developerId, status: "ACTIVE" as const, deletedAt: null };
-  const [items, total] = await Promise.all([
+  const where = { ...publicWhere, propertyDeveloperId: id };
+  const [rows, total] = await Promise.all([
     prisma.property.findMany({
-      where, skip, take, orderBy: { createdAt: "desc" },
-      include: { media: { orderBy: { order: "asc" } }, cityRef: { select: { name: true } } },
+      where,
+      skip,
+      take,
+      include: propertyInclude,
+      orderBy: { createdAt: "desc" },
     }),
     prisma.property.count({ where }),
   ]);
-  return paginateResult(items.map(p => ({
-    id: p.id, slug: p.slug, title: p.title, description: p.description,
-    price: Number(p.price), listingType: p.listingType, category: p.category,
-    city: p.cityRef?.name ?? "", region: "", status: p.status,
-    media: (p.media ?? []).map((m: any) => ({ url: m.url, publicId: m.publicId, order: m.order })),
-    favoriteCount: p.favoriteCount, bedrooms: p.bedrooms ?? undefined,
-  })), total, page, pageSize);
+  return paginateResult(rows.map(mapPropertyListItem), total, page, pageSize);
 }
-
-function mapDeveloper(d: any) {
-  const slug = (d.businessName || d.user?.fullName || d.id).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-  return { id: d.id, slug, name: d.businessName || d.user?.fullName || "Developer", logoUrl: d.profileImageUrl ?? undefined, city: d.city, region: "", isVerified: d.isVerified, rating: Number(d.averageRating) || undefined, activeListings: d._count?.properties ?? 0, bio: d.bio ?? undefined };
-}
-
-function mapDeveloperProfile(d: any) {
-  return { ...mapDeveloper(d), bio: d.bio || "", coverImageUrl: d.coverImageUrl ?? undefined, email: d.user?.email ?? "", socialLinks: { website: undefined, facebook: undefined, instagram: undefined }, totalListings: d._count?.properties ?? 0, yearsActive: d.yearsOfExperience ?? 0 };
+export async function whatsappLink(id: string, propertyId?: string) {
+  const dev = await prisma.propertyDeveloper.findFirst({
+    where: { ...visible, id, contactConsent: true },
+  });
+  if (!dev || !/^\+[1-9]\d{7,14}$/.test(dev.whatsappNumber))
+    throw new NotFoundError("Contact is not available");
+  const property = propertyId
+    ? await prisma.property.findFirst({
+        where: { ...publicWhere, id: propertyId, propertyDeveloperId: id },
+      })
+    : null;
+  if (propertyId && !property) throw new NotFoundError();
+  const message = property
+    ? `Hi, I'm interested in ${property.title}, listed on Lumavok Real State.`
+    : `Hi, I'd like to learn more about ${dev.businessName || "your properties"} on Lumavok Real State.`;
+  return {
+    deeplink: `https://wa.me/${dev.whatsappNumber.slice(1)}?text=${encodeURIComponent(message)}`,
+  };
 }
