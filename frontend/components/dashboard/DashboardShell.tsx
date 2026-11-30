@@ -23,7 +23,7 @@ import { DashboardTopBar } from "@/components/dashboard/DashboardTopBar";
  */
 export function DashboardShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="developer-workspace flex min-h-dvh flex-col">
       <SkipToContentLink targetId="dashboard-main-content" />
       <DashboardTopBar />
       <div className="flex flex-1">
