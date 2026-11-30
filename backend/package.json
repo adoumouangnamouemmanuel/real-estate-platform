@@ -9,8 +9,15 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "db:generate": "cd ../database/full-database-design && npx prisma generate",
-    "db:migrate": "cd ../database/full-database-design && npx prisma migrate deploy"
+    "typecheck:tests": "tsc --project tsconfig.test.json",
+    "test": "tsx --test test/database-safety.test.ts test/auth-crypto.test.ts",
+    "test:integration": "tsx --test --test-concurrency=1 test/api.integration.test.ts test/security.integration.test.ts test/listings.integration.test.ts test/viewings.integration.test.ts test/migrations.integration.test.ts",
+    "test:migrations": "tsx test/check-migrations.ts",
+    "db:validate": "prisma validate --schema ../database/full-database-design/schema.prisma",
+    "db:generate": "prisma generate --schema ../database/full-database-design/schema.prisma",
+    "db:migrate": "prisma migrate deploy --schema ../database/full-database-design/schema.prisma",
+    "admin:create": "tsx src/scripts/createAdmin.ts",
+    "test:restore": "tsx --test test/recovery.integration.test.ts"
   },
   "dependencies": {
     "@prisma/client": "5.20.0",
@@ -18,11 +25,13 @@
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
-    "express": "^4.21.2",
+    "express": "^4.22.3",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^2.3.0",
-    "zod": "^3.23.8"
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -32,6 +41,7 @@
     "@types/jsonwebtoken": "^9.0.7",
     "@types/multer": "^2.2.0",
     "@types/node": "^20.19.43",
+    "@types/nodemailer": "^8.0.2",
     "prisma": "5.20.0",
     "tsx": "^4.19.0",
     "typescript": "^5.5.4"
