@@ -37,6 +37,9 @@ describe("AnalyticsStatsRow", () => {
     expect(screen.getByText("6")).toBeInTheDocument();
     expect(screen.getByText("Response Rate")).toBeInTheDocument();
     expect(screen.getByText("75%")).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Dashboard statistics" }),
+    ).toHaveAttribute("tabindex", "0");
   });
 
   it("shows loading skeletons when isLoading", () => {
