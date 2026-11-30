@@ -29,10 +29,10 @@ export function DashboardSidebar() {
   const hasUnread = Boolean(unreadCount);
 
   return (
-    <aside className="border-sidebar-border bg-sidebar hidden shrink-0 border-r md:flex md:w-16 lg:w-60">
+    <aside className="workspace-sidebar border-border bg-background hidden shrink-0 border-r md:flex md:w-20 lg:w-64">
       <nav
         aria-label={ui("Dashboard")}
-        className="flex w-full flex-col gap-1 p-2 lg:p-3"
+        className="flex w-full flex-col gap-2 p-3 lg:p-5"
       >
         {getAvailableNavItems().map((item) => {
           const Icon = item.icon;
@@ -47,9 +47,9 @@ export function DashboardSidebar() {
               aria-current={active ? "page" : undefined}
               title={ui(item.label)}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors",
+                "flex min-h-12 items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium transition-colors",
                 active
-                  ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                  ? "bg-primary/8 text-primary ring-primary/10 ring-1"
                   : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               )}
             >
