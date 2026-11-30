@@ -25,7 +25,7 @@ interface SortSelectProps {
  */
 export function SortSelect({ value, onChange }: SortSelectProps) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <label
         htmlFor="filter-sort"
         className="text-muted-foreground shrink-0 text-sm"
@@ -35,8 +35,13 @@ export function SortSelect({ value, onChange }: SortSelectProps) {
       <select
         id="filter-sort"
         value={value ?? "newest"}
-        onChange={(event) => onChange(event.target.value as PropertySort)}
-        className="border-border bg-background hover:border-foreground/30 focus-visible:ring-ring/50 h-9 rounded-md border px-2.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        onChange={(event) => {
+          const option = SORT_OPTIONS.find(
+            (option) => option.value === event.target.value,
+          );
+          if (option) onChange(option.value);
+        }}
+        className="border-border bg-background hover:border-foreground/30 focus-visible:ring-ring/50 h-11 max-w-full min-w-0 rounded-xl border px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
       >
         {SORT_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
