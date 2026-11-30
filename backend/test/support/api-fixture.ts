@@ -22,12 +22,19 @@ export const errorSchema = z.object({
   code: z.string(),
   message: z.string(),
 });
-export async function createApiFixture(port = 0) {
+export async function createApiFixture(
+  port = 0,
+  options: { mailEnabled?: boolean; storageDriver?: "local" | "supabase" } = {},
+) {
   const database = await createTestDatabase("migrations"),
     db = database.client;
   const uploads = await mkdtemp(path.join(tmpdir(), "lumavok-upload-test-"));
   Object.assign(process.env, {
     NODE_ENV: "test",
+    VERCEL: "",
+    MAIL_ENABLED: options.mailEnabled === false ? "false" : "true",
+    STORAGE_DRIVER: options.storageDriver ?? "local",
+    MAX_UPLOAD_MB: "10",
     DATABASE_URL: database.url,
     DIRECT_URL: database.url,
     JWT_SECRET: "synthetic-integration-secret-32-chars",
