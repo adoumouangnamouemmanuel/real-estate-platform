@@ -75,6 +75,14 @@ test("password recovery delivers a real single-use link and permits a new sign-i
     .fill("Browser-new-password-123!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL("/");
+  // Authenticated visitors are redirected out of the auth route group.
+  // Check the consumed link as an anonymous visitor, who can see its error state.
+  const loggedOut = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/auth/logout") && response.status() === 200,
+  );
+  await page.getByRole("button", { name: /log out/i }).click();
+  await loggedOut;
   await page.goto("/reset-password?token=" + token);
   await expect(
     page.getByText(/invalid|already been used/i).first(),
