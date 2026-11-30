@@ -162,3 +162,29 @@ describe("PropertyCard", () => {
     expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 });
+
+it("previews photographs without nesting controls in the detail link", async () => {
+  const user = userEvent.setup();
+  const property = makeProperty({
+    title: "Gallery home",
+    media: [
+      { url: "/one.webp", publicId: "one", order: 0 },
+      { url: "/two.webp", publicId: "two", order: 1 },
+    ],
+  });
+  renderWithQueryClient(<PropertyCard property={property} />);
+  const next = screen.getByRole("button", {
+    name: "Next photo of Gallery home",
+  });
+  expect(next.closest("a")).toBeNull();
+  await user.click(next);
+  expect(screen.getByRole("img", { name: property.title })).toHaveAttribute(
+    "src",
+    expect.stringContaining("url=%2Ftwo.webp"),
+  );
+  await user.click(next);
+  expect(screen.getByRole("img", { name: property.title })).toHaveAttribute(
+    "src",
+    expect.stringContaining("url=%2Fone.webp"),
+  );
+});
