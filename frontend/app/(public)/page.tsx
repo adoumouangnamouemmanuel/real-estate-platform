@@ -50,7 +50,7 @@ export default async function Home() {
       <div className="container-page border-border border-b lg:hidden">
         <CategoryNavigation variant="pills" />
       </div>
-      <div className="container-page hidden pt-7 pb-2 lg:block">
+      <div className="container-page pt-5 pb-2 lg:pt-7">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-[1.3125rem] font-semibold tracking-tight">
             <UiText text="Find your kind of space" />
@@ -59,7 +59,7 @@ export default async function Home() {
             <UiText text="Illustrative photography" />
           </span>
         </div>
-        <div className="grid grid-cols-6 gap-4">
+        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-6 lg:gap-4">
           {[
             {
               value: undefined,
@@ -78,14 +78,14 @@ export default async function Home() {
                   ? "/properties?category=" + category.value
                   : "/properties"
               }
-              className="group focus-visible:ring-ring/50 min-w-0 rounded-2xl outline-none focus-visible:ring-3"
+              className="group focus-visible:ring-ring/50 w-40 shrink-0 snap-start rounded-2xl outline-none focus-visible:ring-3 lg:w-auto lg:min-w-0"
             >
               <div className="bg-muted relative aspect-[16/9] overflow-hidden rounded-[20px]">
                 <Image
                   src={category.image}
                   alt=""
                   fill
-                  sizes="16vw"
+                  sizes="(min-width: 1024px) 16vw, 160px"
                   className="object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               </div>
