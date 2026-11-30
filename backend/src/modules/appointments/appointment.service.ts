@@ -1,121 +1,361 @@
+import { randomBytes } from "node:crypto";
+import type {
+  Prisma,
+  AppointmentStatus,
+  NotificationType,
+} from "@prisma/client";
 import { prisma } from "../../config/prisma.js";
-import { NotFoundError, BadRequestError } from "../../utils/errors.js";
+import { getEnv } from "../../config/env.js";
+import { tokenHash } from "../../utils/auth.js";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+} from "../../utils/errors.js";
 import { parsePagination, paginateResult } from "../../utils/pagination.js";
-import type { PaginatedResult } from "../../utils/pagination.js";
-
-type AptStatus = "REQUESTED" | "CONFIRMED" | "RESCHEDULED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
-
-const VALID_TRANSITIONS: Record<AptStatus, AptStatus[]> = {
-  REQUESTED: ["CONFIRMED", "CANCELLED"],
+import { publicWhere } from "../properties/property.service.js";
+import { enqueueMail } from "../mail/mail.service.js";
+const transitions: Record<AppointmentStatus, AppointmentStatus[]> = {
+  REQUESTED: ["CONFIRMED", "CANCELLED", "RESCHEDULED"],
   CONFIRMED: ["RESCHEDULED", "COMPLETED", "NO_SHOW", "CANCELLED"],
-  RESCHEDULED: ["RESCHEDULED", "COMPLETED", "NO_SHOW", "CANCELLED"],
-  COMPLETED: [], CANCELLED: [], NO_SHOW: [],
+  RESCHEDULED: [
+    "CONFIRMED",
+    "RESCHEDULED",
+    "COMPLETED",
+    "NO_SHOW",
+    "CANCELLED",
+  ],
+  COMPLETED: [],
+  CANCELLED: [],
+  NO_SHOW: [],
 };
-const TERMINAL: AptStatus[] = ["COMPLETED", "CANCELLED", "NO_SHOW"];
-
-const HISTORY_MESSAGES: Record<AptStatus, string> = {
-  REQUESTED: "Viewing requested.", CONFIRMED: "You confirmed the viewing.", RESCHEDULED: "You rescheduled the viewing.",
-  COMPLETED: "Viewing marked complete.", CANCELLED: "You cancelled the request.", NO_SHOW: "Client did not show up.",
+const include = {
+  property: { select: { id: true, title: true } },
+  history: { orderBy: { createdAt: "asc" as const } },
 };
-
-function isTerminal(s: string): boolean { return TERMINAL.includes(s as AptStatus); }
-function isToday(d: Date): boolean { const n = new Date(); return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate(); }
-
-export interface GetAppointmentsParams { q?: string; status?: string; timeframe?: string; sort?: string; page?: number; pageSize?: number; }
-
-export async function getAppointments(developerId: string, params: GetAppointmentsParams = {}): Promise<PaginatedResult<any>> {
+type AppointmentRow = Prisma.AppointmentGetPayload<{ include: typeof include }>;
+export function mapAppointment(a: AppointmentRow) {
+  return {
+    id: a.id,
+    propertyId: a.propertyId,
+    propertyTitle: a.property.title,
+    clientName: a.clientName,
+    scheduledFor: a.scheduledFor.toISOString(),
+    status: a.status,
+    previousScheduledFor: a.previousScheduledFor?.toISOString(),
+    history: a.history.map((h) => ({
+      id: h.id,
+      type: h.type,
+      message: h.message,
+      timestamp: h.createdAt.toISOString(),
+    })),
+  };
+}
+export interface GetAppointmentsParams {
+  q?: string;
+  status?: string;
+  timeframe?: string;
+  sort?: string;
+  page?: number;
+  pageSize?: number;
+}
+export async function getAppointments(
+  owner: string,
+  params: GetAppointmentsParams = {},
+) {
   const { skip, take, page, pageSize } = parsePagination(params);
-  const where: any = { propertyDeveloperId: developerId };
-  if (params.status) where.status = params.status;
-  if (params.q) {
+  const where: Prisma.AppointmentWhereInput = { propertyDeveloperId: owner };
+  if (params.status) where.status = params.status as AppointmentStatus;
+  if (params.q)
     where.OR = [
       { clientName: { contains: params.q, mode: "insensitive" } },
       { property: { title: { contains: params.q, mode: "insensitive" } } },
     ];
-  }
-
-  let items = await prisma.appointment.findMany({
-    where,
-    orderBy: params.sort === "date_desc" ? { scheduledFor: "desc" } : { scheduledFor: "asc" },
-    include: { property: { select: { id: true, title: true } }, history: { orderBy: { createdAt: "asc" } } },
-  });
-
+  const now = new Date(),
+    start = new Date(now);
+  start.setUTCHours(0, 0, 0, 0);
+  const end = new Date(start.getTime() + 86400000);
   if (params.timeframe) {
-    items = items.filter(item => {
-      if (isTerminal(item.status)) return false;
-      const d = new Date(item.scheduledFor);
-      if (params.timeframe === "today") return isToday(d);
-      if (params.timeframe === "upcoming") return d.getTime() > Date.now();
-      if (params.timeframe === "overdue") return d.getTime() < Date.now() && !isToday(d);
-      return true;
-    });
+    where.status = { notIn: ["COMPLETED", "CANCELLED", "NO_SHOW"] };
+    where.scheduledFor =
+      params.timeframe === "today"
+        ? { gte: start, lt: end }
+        : params.timeframe === "upcoming"
+          ? { gt: now }
+          : { lt: start };
   }
-
-  const total = items.length;
-  return paginateResult(items.map(mapAppointment), total, page, pageSize);
+  const [rows, total] = await Promise.all([
+    prisma.appointment.findMany({
+      where,
+      skip,
+      take,
+      orderBy: [
+        { scheduledFor: params.sort === "date_desc" ? "desc" : "asc" },
+        { id: "asc" },
+      ],
+      include,
+    }),
+    prisma.appointment.count({ where }),
+  ]);
+  return paginateResult(rows.map(mapAppointment), total, page, pageSize);
 }
-
-export async function getStatusCounts(developerId: string) {
-  const counts = await prisma.appointment.groupBy({ by: ["status"], where: { propertyDeveloperId: developerId }, _count: { status: true } });
-  const result: Record<AptStatus, number> = { REQUESTED: 0, CONFIRMED: 0, RESCHEDULED: 0, COMPLETED: 0, CANCELLED: 0, NO_SHOW: 0 };
-  for (const c of counts) { const s = c.status as AptStatus; if (s in result) result[s] = c._count.status; }
+export async function getStatusCounts(owner: string) {
+  const counts = await prisma.appointment.groupBy({
+    by: ["status"],
+    where: { propertyDeveloperId: owner },
+    _count: { status: true },
+  });
+  const result = {
+    REQUESTED: 0,
+    CONFIRMED: 0,
+    RESCHEDULED: 0,
+    COMPLETED: 0,
+    CANCELLED: 0,
+    NO_SHOW: 0,
+  };
+  for (const r of counts) result[r.status] = r._count.status;
   return result;
 }
-
-export async function getAppointment(developerId: string, id: string) {
-  const apt = await prisma.appointment.findFirst({
-    where: { id, propertyDeveloperId: developerId },
-    include: { property: { select: { id: true, title: true } }, history: { orderBy: { createdAt: "asc" } } },
+export async function getAppointment(owner: string, id: string) {
+  const row = await prisma.appointment.findFirst({
+    where: { id, propertyDeveloperId: owner },
+    include,
   });
-  if (!apt) throw new NotFoundError("Appointment not found");
-  return mapAppointment(apt);
+  if (!row) throw new NotFoundError();
+  return mapAppointment(row);
 }
-
-export async function updateStatus(developerId: string, id: string, status: string) {
-  const apt = await prisma.appointment.findFirst({ where: { id, propertyDeveloperId: developerId }, include: { property: { select: { id: true, title: true } } } });
-  if (!apt) throw new NotFoundError("Appointment not found");
-  if (!VALID_TRANSITIONS[apt.status as AptStatus]?.includes(status as AptStatus)) {
-    throw new BadRequestError(`Cannot move an appointment from ${apt.status} to ${status}.`, "INVALID_TRANSITION");
-  }
-  await prisma.appointment.update({ where: { id }, data: { status } });
-  await prisma.appointmentHistory.create({ data: { appointmentId: id, type: `APPOINTMENT_${status}`, message: HISTORY_MESSAGES[status as AptStatus] } });
-  const final = await prisma.appointment.findUnique({ where: { id }, include: { property: { select: { id: true, title: true } }, history: { orderBy: { createdAt: "asc" } } } });
-  return mapAppointment(final!);
+function future(value: string) {
+  const date = new Date(value);
+  if (
+    !Number.isFinite(date.getTime()) ||
+    date.getTime() <= Date.now() ||
+    date.getTime() > Date.now() + 90 * 86400000
+  )
+    throw new BadRequestError(
+      "Choose a future time within 90 days, including its time zone.",
+    );
+  return date;
 }
-
-export async function reschedule(developerId: string, id: string, scheduledFor: string) {
-  const apt = await prisma.appointment.findFirst({ where: { id, propertyDeveloperId: developerId } });
-  if (!apt) throw new NotFoundError("Appointment not found");
-  if (isTerminal(apt.status)) throw new BadRequestError(`A ${apt.status.toLowerCase()} appointment can't be rescheduled.`, "TERMINAL_STATUS");
-
-  const prev = apt.scheduledFor;
-  await prisma.appointment.update({ where: { id }, data: { previousScheduledFor: prev, scheduledFor: new Date(scheduledFor), status: "RESCHEDULED" } });
-  await prisma.appointmentHistory.create({ data: { appointmentId: id, type: "APPOINTMENT_RESCHEDULED", message: `Viewing rescheduled.` } });
-  const final = await prisma.appointment.findUnique({ where: { id }, include: { property: { select: { id: true, title: true } }, history: { orderBy: { createdAt: "asc" } } } });
-  return mapAppointment(final!);
+async function change(
+  tx: Prisma.TransactionClient,
+  id: string,
+  owner: string | undefined,
+  status: AppointmentStatus,
+  time?: string,
+) {
+  await tx.$queryRaw`SELECT id FROM appointment WHERE id=${id} FOR UPDATE`;
+  const row = await tx.appointment.findFirst({
+    where: { id, ...(owner ? { propertyDeveloperId: owner } : {}) },
+  });
+  if (!row) throw new NotFoundError();
+  if (row.status === status && !time)
+    return mapAppointment(
+      await tx.appointment.findUniqueOrThrow({ where: { id }, include }),
+    );
+  if (!transitions[row.status].includes(status))
+    throw new ConflictError(
+      "Appointment status changed or this transition is not allowed.",
+    );
+  const scheduled = time ? future(time) : undefined;
+  await tx.appointment.update({
+    where: { id },
+    data: {
+      status,
+      version: { increment: 1 },
+      ...(scheduled
+        ? {
+            previousScheduledFor: row.scheduledFor,
+            scheduledFor: scheduled,
+            ...(row.managementHash
+              ? {
+                  managementExpiresAt: new Date(
+                    scheduled.getTime() + 7 * 86400000,
+                  ),
+                }
+              : {}),
+          }
+        : {}),
+    },
+  });
+  await tx.appointmentHistory.create({
+    data: {
+      appointmentId: id,
+      type: `APPOINTMENT_${status}`,
+      message: scheduled
+        ? "Viewing rescheduled."
+        : `Viewing ${status.toLowerCase()}.`,
+    },
+  });
+  await tx.notification.create({
+    data: {
+      propertyDeveloperId: row.propertyDeveloperId,
+      type: `APPOINTMENT_${status}` as NotificationType,
+      title: "Viewing updated",
+      message: `Viewing ${status.toLowerCase()}.`,
+    },
+  });
+  if (row.clientEmail)
+    await enqueueMail(
+      tx,
+      row.clientEmail,
+      "Your Lumavok viewing was updated",
+      `Viewing status: ${status}. Scheduled time (UTC): ${(scheduled ?? row.scheduledFor).toISOString()}.`,
+      new Date(Date.now() + 86400000),
+    );
+  return mapAppointment(
+    await tx.appointment.findUniqueOrThrow({ where: { id }, include }),
+  );
 }
-
-export async function bulkUpdateStatus(developerId: string, ids: string[], status: string) {
-  if (!["CONFIRMED", "CANCELLED"].includes(status)) throw new BadRequestError("Bulk actions only for Confirm and Cancel.", "INVALID_BULK_ACTION");
-  const updated: string[] = [], skipped: string[] = [];
-  const apts = await prisma.appointment.findMany({ where: { id: { in: ids }, propertyDeveloperId: developerId } });
-  const map = new Map(apts.map(a => [a.id, a]) as [string, any][]);
-  for (const id of ids) {
-    const a = map.get(id);
-    if (a && VALID_TRANSITIONS[a.status as AptStatus]?.includes(status as AptStatus)) {
-      await prisma.appointment.update({ where: { id }, data: { status } });
-      await prisma.appointmentHistory.create({ data: { appointmentId: id, type: `APPOINTMENT_${status}`, message: HISTORY_MESSAGES[status as AptStatus] } });
+export async function updateStatus(owner: string, id: string, status: string) {
+  return prisma.$transaction((tx) =>
+    change(tx, id, owner, status as AppointmentStatus),
+  );
+}
+export async function reschedule(
+  owner: string,
+  id: string,
+  scheduledFor: string,
+) {
+  return prisma.$transaction((tx) =>
+    change(tx, id, owner, "RESCHEDULED", scheduledFor),
+  );
+}
+export async function bulkUpdateStatus(
+  owner: string,
+  ids: string[],
+  status: string,
+) {
+  const updated: string[] = [],
+    skipped: string[] = [];
+  for (const id of [...new Set(ids)])
+    try {
+      await updateStatus(owner, id, status);
       updated.push(id);
-    } else skipped.push(id);
-  }
+    } catch (error) {
+      if (error instanceof ConflictError || error instanceof NotFoundError)
+        skipped.push(id);
+      else throw error;
+    }
   return { updated, skipped };
 }
-
-function mapAppointment(a: any) {
-  return {
-    id: a.id, propertyId: a.propertyId, propertyTitle: a.property?.title ?? "", clientName: a.clientName,
-    scheduledFor: a.scheduledFor?.toISOString?.() ?? a.scheduledFor, status: a.status,
-    previousScheduledFor: a.previousScheduledFor?.toISOString?.() ?? a.previousScheduledFor,
-    history: (a.history ?? []).map((h: any) => ({ id: h.id, type: h.type, message: h.message, timestamp: h.createdAt?.toISOString?.() ?? h.createdAt })),
-  };
+export interface ViewingRequest {
+  propertyId: string;
+  clientName: string;
+  clientEmail: string;
+  scheduledFor: string;
+  consent: true;
+}
+export async function requestViewing(
+  input: ViewingRequest,
+  idempotencyKey: string,
+) {
+  const scheduledFor = new Date(input.scheduledFor),
+    requestKey = tokenHash(idempotencyKey);
+  const requestFingerprint = tokenHash(
+    JSON.stringify([
+      input.propertyId,
+      input.clientName,
+      input.clientEmail,
+      input.scheduledFor,
+    ]),
+  );
+  return prisma.$transaction(async (tx) => {
+    // Serialize on a stable key without exposing the key or relying on client identity.
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${requestKey},0))::text`;
+    const existing = await tx.appointment.findUnique({ where: { requestKey } });
+    if (existing) {
+      if (existing.requestFingerprint !== requestFingerprint)
+        throw new ConflictError(
+          "This request key was already used for another request.",
+        );
+      return { received: true };
+    }
+    future(input.scheduledFor);
+    const property = await tx.property.findFirst({
+      where: { ...publicWhere, id: input.propertyId },
+    });
+    if (!property) throw new NotFoundError("Property is no longer available");
+    const raw = randomBytes(32).toString("hex"),
+      expiresAt = new Date(scheduledFor.getTime() + 7 * 86400000);
+    const appointment = await tx.appointment.create({
+      data: {
+        propertyId: property.id,
+        propertyDeveloperId: property.propertyDeveloperId,
+        clientName: input.clientName,
+        clientEmail: input.clientEmail,
+        scheduledFor,
+        requestKey,
+        requestFingerprint,
+        managementHash: tokenHash(raw),
+        managementExpiresAt: expiresAt,
+        history: {
+          create: {
+            type: "APPOINTMENT_REQUESTED",
+            message: "Viewing requested.",
+          },
+        },
+      },
+    });
+    await tx.notification.create({
+      data: {
+        propertyDeveloperId: property.propertyDeveloperId,
+        type: "APPOINTMENT_REQUESTED",
+        title: "New viewing request",
+        message: `Viewing requested for ${property.title}`,
+        link: `/appointments?appointment=${appointment.id}`,
+      },
+    });
+    await enqueueMail(
+      tx,
+      input.clientEmail,
+      "Lumavok viewing request received",
+      `Your viewing request was received, not yet confirmed. Time (UTC): ${scheduledFor.toISOString()}. Manage your request: ${getEnv().PUBLIC_WEB_URL}/viewings/manage?token=${raw}`,
+      new Date(Date.now() + 86400000),
+    );
+    return { received: true };
+  });
+}
+async function managed(tx: Prisma.TransactionClient, raw: string) {
+  if (!/^[a-f0-9]{64}$/.test(raw)) throw new NotFoundError();
+  const row = await tx.appointment.findUnique({
+    where: { managementHash: tokenHash(raw) },
+    include,
+  });
+  if (!row || !row.managementExpiresAt || row.managementExpiresAt < new Date())
+    throw new NotFoundError("Viewing link expired or invalid");
+  return row;
+}
+export async function manageViewing(
+  raw: string,
+  status?: "CANCELLED",
+  scheduledFor?: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const row = await managed(tx, raw);
+    if (status || scheduledFor) {
+      if (
+        scheduledFor &&
+        !(await tx.property.findFirst({
+          where: { ...publicWhere, id: row.propertyId },
+        }))
+      )
+        throw new BadRequestError("Property is no longer available");
+      await change(
+        tx,
+        row.id,
+        undefined,
+        status ?? "RESCHEDULED",
+        scheduledFor,
+      );
+    }
+    const updated = await tx.appointment.findUniqueOrThrow({
+      where: { id: row.id },
+      include,
+    });
+    return {
+      propertyTitle: updated.property.title,
+      scheduledFor: updated.scheduledFor.toISOString(),
+      status: updated.status,
+    };
+  });
 }
