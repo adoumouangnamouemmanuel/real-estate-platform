@@ -18,7 +18,7 @@ export function formatPropertyLocation(
   property: Pick<Property, "city" | "region" | "district">,
 ): string {
   if (property.district) return `${property.district}, ${property.city}`;
-  return `${property.city}, ${property.region}`;
+  return [property.city, property.region].filter(Boolean).join(", ");
 }
 
 /**
