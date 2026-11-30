@@ -342,6 +342,23 @@ test("WhatsApp links address only the consenting provider of an available proper
   ).data;
   assert.match(data.deeplink, /^https:\/\/wa\.me\/233200000000\?/);
   assert(decodeURIComponent(data.deeplink).includes(f.propertyA.title));
+  assert.equal(
+    new URL(data.deeplink).searchParams.get("text")?.split("\n\n").at(-1),
+    `http://localhost:3000/properties/${f.propertyA.slug}`,
+  );
+  const french = await fetch(
+    `${f.url}/properties/${f.propertyA.id}/whatsapp-link`,
+    { headers: { "Accept-Language": "fr" } },
+  );
+  const frenchLink = envelope(z.object({ deeplink: z.string() })).parse(
+    await french.json(),
+  ).data.deeplink;
+  assert(new URL(frenchLink).searchParams.get("text")?.startsWith("Bonjour"));
+  assert(
+    new URL(frenchLink).searchParams
+      .get("text")
+      ?.includes(`/properties/${f.propertyA.slug}`),
+  );
   const provider = await f.db.propertyDeveloper.create({
     data: {
       userId: (
