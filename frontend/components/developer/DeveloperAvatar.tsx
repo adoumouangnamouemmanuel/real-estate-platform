@@ -52,7 +52,7 @@ export function DeveloperAvatar({
           alt={`${name} logo`}
           fill
           sizes={`${size}px`}
-          className="object-cover"
+          className="bg-white object-contain p-1.5"
         />
       ) : (
         <span

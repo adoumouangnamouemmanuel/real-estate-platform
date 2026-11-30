@@ -91,14 +91,18 @@ before(
 );
 after(async () => {
   if (database) {
-    const schema = new URL(database.url).searchParams.get("schema")!;
-    for (const role of createdRoles) {
-      await database.client.$executeRawUnsafe(
-        `REVOKE ALL ON SCHEMA "${schema}" FROM "${role}"`,
-      );
-      await database.client.$executeRawUnsafe(`DROP ROLE "${role}"`);
-    }
     await database.dispose();
+    for (const role of createdRoles) {
+      const { PrismaClient } = await import("@prisma/client");
+      const cleanup = new PrismaClient({
+        datasources: { db: { url: database.url } },
+      });
+      try {
+        await cleanup.$executeRawUnsafe(`DROP ROLE "${role}"`);
+      } finally {
+        await cleanup.$disconnect();
+      }
+    }
   }
   if (directory) {
     assert(
@@ -116,6 +120,7 @@ test("alternate Supabase upgrade preserves authoritative READ and ARCHIVED state
     (
       await database.client.user.findUniqueOrThrow({
         where: { id: "aug-user" },
+        select: { fullName: true },
       })
     ).fullName,
     "Original full name",
@@ -131,22 +136,7 @@ test("alternate Supabase upgrade preserves authoritative READ and ARCHIVED state
     ),
   );
 });
-test("equivalent launch state can be recorded without deleting historical migration rows", async () => {
-  assert.equal(
-    runPrisma(
-      [
-        "migrate",
-        "diff",
-        "--from-url",
-        database.url,
-        "--to-schema-datamodel",
-        schemaFile,
-        "--exit-code",
-      ],
-      database.url,
-    ),
-    0,
-  );
+test("historical launch state can be recorded before later forward migrations without deleting history", async () => {
   assert.equal(
     runPrisma(
       [
@@ -196,6 +186,21 @@ test("Supabase browser roles lose direct access to server-owned tables while the
     assert.equal(result[0].allowed, false);
   }
   assert.equal(await database.client.user.count(), 1);
+  assert.equal(
+    runPrisma(
+      [
+        "migrate",
+        "diff",
+        "--from-url",
+        database.url,
+        "--to-schema-datamodel",
+        schemaFile,
+        "--exit-code",
+      ],
+      database.url,
+    ),
+    0,
+  );
   const state = await database.client.$queryRaw<
     Array<{ enabled: boolean }>
   >`SELECT c.relrowsecurity AS enabled FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=${schema} AND c.relname='mail_outbox'`;

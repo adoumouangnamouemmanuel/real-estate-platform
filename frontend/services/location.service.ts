@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 const locationSchema = z.object({
   id: z.string(),
   name: z.string(),
+  countryCode: z.enum(["BF", "GH", "CM"]).nullable().optional(),
   districts: z.array(z.object({ id: z.string(), name: z.string() })),
 });
 export type SearchLocation = z.infer<typeof locationSchema>;

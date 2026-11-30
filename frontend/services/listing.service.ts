@@ -89,30 +89,45 @@ export function getAvailableTransitions(
 }
 
 /** The subset of Property fields the editor can write — id/slug/status/updatedAt are server-managed. */
+type NullableMeasurement =
+  | "bedrooms"
+  | "bathrooms"
+  | "carSpaces"
+  | "yearBuilt"
+  | "landSizeSqm"
+  | "buildingSizeSqm";
 export type ListingPatch = Partial<
-  Pick<
-    Property,
-    | "title"
-    | "description"
-    | "price"
-    | "currency"
-    | "feesDescription"
-    | "listingType"
-    | "category"
-    | "city"
-    | "district"
-    | "region"
-    | "address"
-    | "amenities"
-    | "bedrooms"
-    | "bathrooms"
-    | "carSpaces"
-    | "yearBuilt"
-    | "landSizeSqm"
-    | "buildingSizeSqm"
-    | "media"
+  Omit<
+    Pick<
+      Property,
+      | "title"
+      | "countryCode"
+      | "details"
+      | "description"
+      | "price"
+      | "currency"
+      | "feesDescription"
+      | "listingType"
+      | "category"
+      | "city"
+      | "district"
+      | "region"
+      | "address"
+      | "amenities"
+      | "bedrooms"
+      | "bathrooms"
+      | "carSpaces"
+      | "yearBuilt"
+      | "landSizeSqm"
+      | "buildingSizeSqm"
+      | "media"
+    >,
+    NullableMeasurement
   >
-> & { rentPeriod?: "DAY" | "WEEK" | "MONTH" | "YEAR" | "" };
+> &
+  Partial<Record<NullableMeasurement, number | null>> & {
+    rentPeriod?: "DAY" | "WEEK" | "MONTH" | "YEAR" | "";
+  };
 
 export const listingService = {
   getListings: ({

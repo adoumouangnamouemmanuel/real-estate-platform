@@ -31,14 +31,14 @@ describe("ListingMeasurementsSection", () => {
     expect(screen.getByText("No category selected yet.")).toBeInTheDocument();
   });
 
-  it("shows bedrooms/bathrooms/car spaces/building size/year built for House, never land size", () => {
+  it("shows bedrooms/bathrooms/car spaces/building size/year built for House, including optional plot size", () => {
     render(<Harness category="house" />);
     expect(screen.getByLabelText("Bedrooms")).toBeInTheDocument();
     expect(screen.getByLabelText("Bathrooms")).toBeInTheDocument();
     expect(screen.getByLabelText("Car spaces")).toBeInTheDocument();
     expect(screen.getByLabelText("Building size (m²)")).toBeInTheDocument();
     expect(screen.getByLabelText("Year built")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Land size (m²)")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Land size (m²)")).toBeInTheDocument();
   });
 
   it("shows only land size for Land — no bedrooms/bathrooms/car spaces/year built", () => {
@@ -67,10 +67,10 @@ describe("ListingMeasurementsSection", () => {
     render(<Harness category="house" />);
 
     const bedrooms = screen.getByLabelText("Bedrooms");
-    await user.selectOptions(bedrooms, "3");
-    expect(bedrooms).toHaveValue("3");
+    await user.type(bedrooms, "13");
+    expect(bedrooms).toHaveValue(13);
 
-    await user.selectOptions(bedrooms, "");
-    expect(bedrooms).toHaveValue("");
+    await user.clear(bedrooms);
+    expect(bedrooms).toHaveValue(null);
   });
 });

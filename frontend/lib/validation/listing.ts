@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { propertyDetailsSchema } from "./property-details";
 
 import { PROPERTY_CATEGORIES } from "@/constants/categories";
 
@@ -21,10 +22,9 @@ const mediaSchema = z.object({
  * publish profile is always a superset of this base, never a parallel copy.
  */
 export const listingSchema = z.object({
-  currency: z
-    .enum(["GHS", "XOF", "XAF", "NGN", "KES", "ZAR", "USD", "EUR", "GBP"])
-    .optional()
-    .or(z.literal("")),
+  countryCode: z.enum(["BF", "GH", "CM"]).optional().or(z.literal("")),
+  details: propertyDetailsSchema.optional(),
+  currency: z.enum(["GHS", "XOF", "XAF"]).optional().or(z.literal("")),
   rentPeriod: z
     .enum(["DAY", "WEEK", "MONTH", "YEAR"])
     .optional()
@@ -38,7 +38,7 @@ export const listingSchema = z.object({
   description: z
     .string()
     .trim()
-    .max(2000, "Description is too long.")
+    .max(10000, "Description is too long.")
     .optional()
     .or(z.literal("")),
   // The price field's `register` call uses `setValueAs` (not `valueAsNumber`)
@@ -62,17 +62,18 @@ export const listingSchema = z.object({
   // The category-conditional land-size rule below is the one exception,
   // since a LAND listing's size is closer to a required identifying fact
   // than an optional nicety.
-  bedrooms: z.number().int().nonnegative().optional(),
-  bathrooms: z.number().int().nonnegative().optional(),
-  carSpaces: z.number().int().nonnegative().optional(),
+  bedrooms: z.number().int().nonnegative().nullable().optional(),
+  bathrooms: z.number().int().nonnegative().nullable().optional(),
+  carSpaces: z.number().int().nonnegative().nullable().optional(),
   yearBuilt: z
     .number()
     .int()
     .min(1800, "Enter a realistic year.")
     .max(new Date().getFullYear() + 1, "Enter a realistic year.")
+    .nullable()
     .optional(),
-  landSizeSqm: z.number().positive().optional(),
-  buildingSizeSqm: z.number().positive().optional(),
+  landSizeSqm: z.number().positive().nullable().optional(),
+  buildingSizeSqm: z.number().positive().nullable().optional(),
   media: z.array(mediaSchema).optional(),
 });
 
@@ -90,10 +91,9 @@ export type ListingFormValues = z.infer<typeof listingSchema>;
  */
 export const publishListingSchema = listingSchema
   .extend({
-    currency: z.enum(
-      ["GHS", "XOF", "XAF", "NGN", "KES", "ZAR", "USD", "EUR", "GBP"],
-      { error: "Choose a currency before publishing." },
-    ),
+    currency: z.enum(["GHS", "XOF", "XAF"], {
+      error: "Choose a currency before publishing.",
+    }),
     feesDescription: z
       .string()
       .trim()
@@ -126,6 +126,17 @@ export const publishListingSchema = listingSchema
       .min(1, "Add at least one photo before publishing."),
   })
   .superRefine((values, ctx) => {
+    if (
+      values.details?.additional?.some(
+        (item) => !item.label.trim() || !item.value.trim(),
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["details"],
+        message:
+          "Complete both fields in each extra detail, or remove the empty row.",
+      });
     if (values.listingType === "RENT" && !values.rentPeriod)
       ctx.addIssue({
         code: "custom",

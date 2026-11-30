@@ -121,6 +121,7 @@ model User {
   role         Role
   createdAt    DateTime @default(now()) @map("created_at")
   fullName     String?  @map("full_name")
+  avatarPublicId String? @map("avatar_public_id")
   disabledAt   DateTime? @map("disabled_at")
   sessionVersion Int @default(0) @map("session_version")
   passwordResets PasswordReset[]
@@ -196,6 +197,11 @@ model Property {
   rentPeriod          String?          @map("rent_period")
   feesDescription     String?          @map("fees_description")
   address             String
+  countryCode         String? @map("country_code") @db.VarChar(2)
+  cityText            String? @map("city_text") @db.VarChar(100)
+  districtText        String? @map("district_text") @db.VarChar(100)
+  region              String? @db.VarChar(100)
+  details             Json?
   cityId              String?          @map("city_id")
   districtId          String?          @map("district_id")
   bedrooms            Int?
@@ -240,6 +246,7 @@ model Property {
 model City {
   id        String   @id @default(cuid())
   name      String   @unique
+  countryCode String? @map("country_code") @db.VarChar(2)
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
 

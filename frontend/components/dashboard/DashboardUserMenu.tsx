@@ -2,6 +2,7 @@
 import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
+import Image from "next/image";
 import { ExternalLink, LogOut } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +50,17 @@ export function DashboardUserMenu({
         className="ring-border focus-visible:ring-ring/50 flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full ring-1 outline-none focus-visible:ring-3"
       >
         <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full text-xs font-semibold">
-          {initials(user.fullName)}
+          {user.avatarUrl ? (
+            <Image
+              src={user.avatarUrl}
+              alt=""
+              width={32}
+              height={32}
+              className="size-8 rounded-full object-cover"
+            />
+          ) : (
+            initials(user.fullName)
+          )}
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

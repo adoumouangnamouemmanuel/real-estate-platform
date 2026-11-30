@@ -20,6 +20,8 @@ The interface supports French and English throughout public pages, authenticatio
 
 Account holders can edit their display name; providers can also maintain business information and contact consent from the dashboard. Business-name changes require renewed approval while preserving listings. Email, password, verification and ownership cannot be changed through the profile editor. See the [premium platform standard](docs/PREMIUM_PLATFORM_STANDARD.md) for the remaining-page redesign and account contract.
 
+Account photos and company logos use the existing Supabase upload pipeline. Property creation defaults to the Burkina Faso pilot, supports country-aware suggestions and custom places, and persists richer optional specifications and free-form details. New currency choices are XOF, XAF and GHS. See [profile media and pilot property creation](docs/PROFILE_MEDIA_AND_PILOT_LISTINGS.md) for behavior, contracts and migration safety.
+
 Public browsing and guest viewings do not require an account; saved properties do. New providers await approval before publishing. Unknown historical currency values are not guessed. The selected production target is Vercel Hobby with Supabase database and image storage; Docker deployments retain local-volume storage. SMTP is currently disabled, so viewing requests and password recovery must remain unavailable until email delivery and retry scheduling are configured.
 
 The production database migration history has been reconciled and all nine original listings preserved. They require pricing, contact and approval review before public publication. The eight legacy Cloudinary URLs were placeholders returning 404; 18 reviewed illustrative photographs are now bundled for Vercel in `frontend/public/demo/property-photos/`. The guarded demo workflow can transfer the portfolio to a pending developer and assign two category-matched photographs per listing while preserving administrator access and listing content. Demo images are explicitly labelled and must be replaced before advertising real properties.
@@ -81,6 +83,7 @@ Real API tests and migration-parity checks additionally require an explicitly ex
 - [Marketplace UI redesign, verification and file inventory](docs/MARKETPLACE_UI_UPGRADE.md)
 - [Developer dashboard UI, verification and file inventory](docs/DEVELOPER_DASHBOARD_UI_UPGRADE.md)
 - [Premium public/account surfaces and profile editing](docs/PREMIUM_PLATFORM_STANDARD.md)
+- [Profile photos, company logos and Burkina-first listing creation](docs/PROFILE_MEDIA_AND_PILOT_LISTINGS.md)
 - [Prioritized implementation roadmap and launch gates](docs/IMPLEMENTATION_ROADMAP.md)
 - [API integration and regression baseline](docs/API_INTEGRATION_BASELINE.md)
 - [Implementation evidence and changed-file inventory](docs/P0_IMPLEMENTATION_REPORT.md)

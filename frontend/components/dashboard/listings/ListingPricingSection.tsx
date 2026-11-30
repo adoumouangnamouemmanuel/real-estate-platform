@@ -54,11 +54,9 @@ export function ListingPricingSection() {
           <option value="">
             <UiText text={"Choose currency"} />
           </option>
-          {["GHS", "XOF", "XAF", "NGN", "KES", "ZAR", "USD", "EUR", "GBP"].map(
-            (currency) => (
-              <option key={currency}>{currency}</option>
-            ),
-          )}
+          {["XOF", "XAF", "GHS"].map((currency) => (
+            <option key={currency}>{currency}</option>
+          ))}
         </select>
       </FormField>
       {listingType === "RENT" && (
@@ -83,8 +81,11 @@ export function ListingPricingSection() {
         label={ui("Additional fees and payment terms")}
         htmlFor="listing-fees"
       >
-        <Input
+        <textarea
           id="listing-fees"
+          rows={3}
+          maxLength={1000}
+          className="border-border bg-background w-full rounded-xl border p-3 text-base"
           placeholder={ui(
             "Disclose fees, or state that there are no additional fees.",
           )}

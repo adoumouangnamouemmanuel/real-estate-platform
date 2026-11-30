@@ -2,6 +2,8 @@ import { MapPin } from "lucide-react";
 
 import { buildPropertyLocationLines } from "@/lib/propertyLocation";
 import type { PropertyDetail } from "@/types";
+import { COUNTRIES } from "@/constants/countries";
+import { UiText } from "@/components/common/UiText";
 
 interface PropertyLocationProps {
   property: PropertyDetail;
@@ -32,6 +34,17 @@ export function PropertyLocation({ property }: PropertyLocationProps) {
               {line}
             </span>
           ))}
+          {property.countryCode && (
+            <span className="text-muted-foreground">
+              <UiText
+                text={
+                  COUNTRIES.find(
+                    (country) => country.code === property.countryCode,
+                  )?.name ?? property.countryCode
+                }
+              />
+            </span>
+          )}
         </span>
       </p>
     </div>

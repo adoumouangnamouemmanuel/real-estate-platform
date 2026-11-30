@@ -16,11 +16,13 @@ const snapshotSchema = z.object({
         role === "PROPERTY_DEVELOPER" ? ("DEVELOPER" as const) : role,
       ),
     developerId: z.string().optional(),
+    avatarUrl: z.string().optional(),
   }),
   provider: accountFormSchema.shape.provider
     .unwrap()
     .extend({
       id: z.string(),
+      logoUrl: z.string().optional(),
       approvalStatus: z.enum(["PENDING", "APPROVED", "SUSPENDED"]),
       isVerified: z.boolean(),
     })
@@ -30,6 +32,27 @@ const envelope = z.object({ success: z.literal(true), data: snapshotSchema });
 export type AccountProfile = z.infer<typeof snapshotSchema>;
 
 export const accountService = {
+  uploadImage: async (
+    kind: "avatar" | "logo",
+    file: File,
+    onProgress?: (percent: number) => void,
+  ): Promise<AccountProfile> => {
+    const body = new FormData();
+    body.append("file", file);
+    return envelope.parse(
+      (
+        await api.post<unknown>(`/account/images/${kind}`, body, {
+          onUploadProgress: (event) => {
+            if (event.total)
+              onProgress?.(Math.round((event.loaded * 100) / event.total));
+          },
+        })
+      ).data,
+    ).data;
+  },
+  removeImage: async (kind: "avatar" | "logo"): Promise<AccountProfile> =>
+    envelope.parse((await api.delete<unknown>(`/account/images/${kind}`)).data)
+      .data,
   getProfile: async (signal?: AbortSignal): Promise<AccountProfile> =>
     envelope.parse(
       (await api.get<unknown>("/account/profile", { signal })).data,

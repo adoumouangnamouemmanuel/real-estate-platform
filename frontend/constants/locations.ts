@@ -1,4 +1,4 @@
-// TODO(backend): derive from distinct cities with active listings once GET /api/v1/properties exists.
+// Legacy fixture compatibility. Production editors and filters use /locations via useLocations.
 export const CITIES = ["Accra", "Kumasi", "Takoradi", "Tema"] as const;
 
 export type City = (typeof CITIES)[number];

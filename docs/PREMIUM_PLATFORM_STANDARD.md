@@ -2,6 +2,8 @@
 
 Lumavok is the company; Lumavok Real State is the project. This reference describes the remaining public/account surface upgrade after the developer dashboard release in PR #55. It is intended for maintainers reviewing behavior, testing and release scope.
 
+The subsequent [profile-media and pilot-listing upgrade](PROFILE_MEDIA_AND_PILOT_LISTINGS.md) adds photo/logo uploads and country-aware rich property creation; its contracts supersede the corresponding limits in this earlier release note.
+
 ## Implemented behavior
 
 - Developer directory: responsive identity cards, consistent filter surfaces, real provider-city options, retry feedback and keyword fallback. Existing search/sort/pagination remain API backed.

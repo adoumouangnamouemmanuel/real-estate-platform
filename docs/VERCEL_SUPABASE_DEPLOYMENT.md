@@ -10,6 +10,8 @@ Keep the administrator using `emmanuel.ouangnamou@gmail.com` separate from prope
 
 ## Migration reconciliation
 
+For the subsequent avatar/logo and country-aware editor release, follow [profile media and pilot-listing migration safety](PROFILE_MEDIA_AND_PILOT_LISTINGS.md#migration-verification-and-release). Its additive migration must precede the new app deployments. Rehearse it on an isolated restore, preserve existing account/listing/media rows and ledger checksums, then run the idempotent location seed. Do not rerun the historical reconciliation or reset the database for this upgrade.
+
 The database already had the initial migration, two successful August migrations, and three rolled-back attempts. The original August SQL files are absent from Git; do not fabricate replacement files or edit those ledger checksums. The inspected structural snapshot is retained in `backend/test/fixtures/supabase-august.prisma` for regression tests; it contains schema metadata, not user records or database credentials.
 
 `database/full-database-design/reconciliation/supabase-launch.sql` is an alternate forward path for this exact inspected schema. It retains existing objects/data and backfills the new `is_read` column from the authoritative live notification status, including ARCHIVED. This differs deliberately from the fresh-install migration, where legacy `is_read` is authoritative.

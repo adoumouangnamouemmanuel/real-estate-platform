@@ -9,15 +9,6 @@ import { Input } from "@/components/ui/input";
 import type { PropertyCategory } from "@/constants/categories";
 import type { ListingFormValues } from "@/lib/validation/listing";
 
-/** Covers every mock listing today (max 5) with headroom — see services/mocks/properties.mock.ts. */
-const BEDROOM_BATHROOM_OPTIONS = Array.from(
-  { length: 11 },
-  (_, index) => index,
-);
-
-const SELECT_CLASSNAME =
-  "border-border bg-background h-9 w-full rounded-md border px-3 text-sm";
-
 /**
  * Which measurement/structural fields apply to each category — the same
  * "don't show every field to every property type" rule the reconciliation
@@ -42,7 +33,7 @@ const CATEGORY_FIELDS: Record<
     carSpaces: true,
     yearBuilt: true,
     buildingSize: true,
-    landSize: false,
+    landSize: true,
   },
   apartment: {
     bedrooms: true,
@@ -83,7 +74,8 @@ const numberField = (
   name: "bedrooms" | "bathrooms" | "carSpaces" | "yearBuilt",
 ) =>
   register(name, {
-    setValueAs: (value: string) => (value === "" ? undefined : Number(value)),
+    setValueAs: (value: string) =>
+      value === "" || value == null ? null : Number(value),
   });
 
 /**
@@ -139,7 +131,7 @@ export function ListingMeasurementsSection() {
               aria-invalid={!!errors.landSizeSqm}
               {...register("landSizeSqm", {
                 setValueAs: (value: string) =>
-                  value === "" ? undefined : Number(value),
+                  value === "" || value == null ? null : Number(value),
               })}
             />
           </FormField>
@@ -159,7 +151,7 @@ export function ListingMeasurementsSection() {
               aria-invalid={!!errors.buildingSizeSqm}
               {...register("buildingSizeSqm", {
                 setValueAs: (value: string) =>
-                  value === "" ? undefined : Number(value),
+                  value === "" || value == null ? null : Number(value),
               })}
             />
           </FormField>
@@ -171,21 +163,15 @@ export function ListingMeasurementsSection() {
             htmlFor="listing-bedrooms"
             error={errors.bedrooms?.message}
           >
-            <select
+            <Input
               id="listing-bedrooms"
+              type="number"
+              min={0}
+              max={100}
+              inputMode="numeric"
               aria-invalid={!!errors.bedrooms}
-              className={SELECT_CLASSNAME}
               {...numberField(register, "bedrooms")}
-            >
-              <option value="">
-                <UiText text={"Select…"} />
-              </option>
-              {BEDROOM_BATHROOM_OPTIONS.map((count) => (
-                <option key={count} value={count}>
-                  {count === 0 ? ui("Studio (0)") : count}
-                </option>
-              ))}
-            </select>
+            />
           </FormField>
         )}
 
@@ -195,21 +181,15 @@ export function ListingMeasurementsSection() {
             htmlFor="listing-bathrooms"
             error={errors.bathrooms?.message}
           >
-            <select
+            <Input
               id="listing-bathrooms"
+              type="number"
+              min={0}
+              max={100}
+              inputMode="numeric"
               aria-invalid={!!errors.bathrooms}
-              className={SELECT_CLASSNAME}
               {...numberField(register, "bathrooms")}
-            >
-              <option value="">
-                <UiText text={"Select…"} />
-              </option>
-              {BEDROOM_BATHROOM_OPTIONS.map((count) => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </select>
+            />
           </FormField>
         )}
 

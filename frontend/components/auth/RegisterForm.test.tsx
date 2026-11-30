@@ -170,3 +170,10 @@ it("opens the provider account fields for the provider entry point", () => {
   );
   expect(screen.getByLabelText("Business name")).toBeInTheDocument();
 });
+
+vi.mock("@/hooks/useLocations", () => ({
+  useLocations: () => ({
+    data: [{ id: "gh-accra", name: "Accra", countryCode: "GH", districts: [] }],
+    isError: false,
+  }),
+}));

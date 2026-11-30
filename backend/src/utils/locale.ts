@@ -5,6 +5,10 @@ export function requestLanguage(request: Request): "en" | "fr" {
 }
 
 const french: Record<string, string> = {
+  "Choose a city in the selected country": "Choisissez une ville du pays sélectionné.",
+  "Re-enter the city after changing country": "Saisissez à nouveau la ville après avoir changé de pays.",
+  "Complete both fields in each extra detail, or remove the empty row.": "Complétez les deux champs de chaque caractéristique ou supprimez la ligne vide.",
+  "Remove the image from its profile before deleting it": "Retirez l’image de son profil avant de la supprimer.",
   "This profile changed. Reload before saving again.": "Ce profil a été modifié. Rechargez-le avant de l’enregistrer à nouveau.",
   Unauthorized: "Veuillez vous connecter.",
   Forbidden: "Vous n’avez pas accès à cette ressource.",

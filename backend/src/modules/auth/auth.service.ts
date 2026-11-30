@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { User } from "@prisma/client";
+import { uploadUrl } from "../uploads/storage.js";
 import { prisma } from "../../config/prisma.js";
 import { getEnv } from "../../config/env.js";
 import {
@@ -32,6 +33,7 @@ export interface AuthSession {
     email: string;
     role: string;
     developerId?: string;
+    avatarUrl?: string;
   };
   accessToken: string;
 }
@@ -49,6 +51,9 @@ async function session(user: User): Promise<AuthSession> {
     user: {
       id: user.id,
       fullName: user.fullName,
+      avatarUrl: user.avatarPublicId
+        ? uploadUrl(user.avatarPublicId)
+        : undefined,
       email: user.email,
       role: user.role,
       developerId: profile?.id,

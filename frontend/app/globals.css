@@ -892,3 +892,36 @@ select:disabled {
 [data-slot="dropdown-menu-label"] {
   overflow-wrap: anywhere;
 }
+
+/* Listing creation follows the same readable, touch-friendly account standard. */
+.workspace-editor > section,
+.workspace-editor-nav {
+  width: 100%;
+  max-width: 56rem;
+  margin-inline: auto;
+}
+.workspace-editor [data-slot="input"] {
+  min-height: 52px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  font-size: 1rem;
+}
+.workspace-editor textarea {
+  line-height: 1.7;
+  border-radius: 12px;
+  font-size: 1rem;
+}
+.workspace-editor .grid > *,
+.workspace-editor :is(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace-editor-grid {
+  overflow-wrap: anywhere;
+}
+.workspace-editor [data-slot="card-header"] {
+  padding-bottom: 20px;
+}
+.workspace-editor [data-slot="card-content"] {
+  padding-bottom: 24px;
+}

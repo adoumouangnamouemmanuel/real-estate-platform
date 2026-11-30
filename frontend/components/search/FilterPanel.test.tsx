@@ -108,3 +108,10 @@ describe("FilterPanel", () => {
     expect(screen.getByLabelText("Min price")).toHaveValue(50000);
   });
 });
+
+vi.mock("@/hooks/useLocations", () => ({
+  useLocations: () => ({
+    data: [{ id: "gh-accra", name: "Accra", countryCode: "GH", districts: [] }],
+    isError: false,
+  }),
+}));

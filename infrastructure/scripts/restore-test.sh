@@ -14,7 +14,9 @@ if docker inspect "$name" >/dev/null 2>&1; then echo 'Restore container already 
 docker run -d --name "$name" -e POSTGRES_USER=restore_test -e POSTGRES_PASSWORD=synthetic-restore-only -e POSTGRES_DB=lumavok_restore_test postgres:16 >/dev/null
 created=1
 attempt=0
-until docker exec "$name" pg_isready -U restore_test -d lumavok_restore_test >/dev/null; do attempt=$((attempt+1)); [ "$attempt" -lt 30 ] || exit 1; sleep 1; done
+# Initialization temporarily accepts socket connections before restarting PostgreSQL.
+# TCP readiness waits for the final server rather than that temporary instance.
+until docker exec "$name" pg_isready -h 127.0.0.1 -U restore_test -d lumavok_restore_test >/dev/null; do attempt=$((attempt+1)); [ "$attempt" -lt 30 ] || exit 1; sleep 1; done
 docker exec -i "$name" pg_restore -U restore_test -d lumavok_restore_test --exit-on-error --no-owner --no-privileges < "$1"
 # Reject archive entries that could escape the isolated extraction directory.
 if tar -tzf "$2" | grep -E '(^/|(^|/)\.\.(/|$))' >/dev/null; then echo 'Unsafe media archive.' >&2; exit 1; fi

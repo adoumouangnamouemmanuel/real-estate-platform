@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { AccountImageUploader } from "./AccountImageUploader";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
@@ -73,16 +75,18 @@ function ProfileForm({ snapshot }: { snapshot: AccountProfile }) {
     defaultValues: valuesFor(snapshot),
   });
   const { errors, isDirty } = form.formState;
+  const [imageBusy, setImageBusy] = useState(false);
+  function acceptProfile(updated: AccountProfile) {
+    form.reset(valuesFor(updated));
+    cache.setQueryData(["account-profile", updated.user.id], updated);
+    const state = useAuthStore.getState();
+    if (state.accessToken) state.setAuth(updated.user, state.accessToken);
+    void cache.invalidateQueries();
+    toast.success(ui("Profile updated."));
+  }
   const mutation = useMutation({
     mutationFn: accountService.updateProfile,
-    onSuccess: (updated) => {
-      form.reset(valuesFor(updated));
-      cache.setQueryData(["account-profile", updated.user.id], updated);
-      const state = useAuthStore.getState();
-      if (state.accessToken) state.setAuth(updated.user, state.accessToken);
-      void cache.invalidateQueries();
-      toast.success(ui("Profile updated."));
-    },
+    onSuccess: acceptProfile,
   });
   const guard = useNavigationGuard({
     shouldBlock: isDirty && !mutation.isPending,
@@ -107,6 +111,26 @@ function ProfileForm({ snapshot }: { snapshot: AccountProfile }) {
     <div
       className={`premium-account flex min-w-0 flex-col gap-6 ${snapshot.provider ? "" : "mx-auto w-full max-w-xl"}`}
     >
+      <div
+        className={`grid gap-4 ${snapshot.provider ? "md:grid-cols-2" : ""}`}
+      >
+        <AccountImageUploader
+          kind="avatar"
+          url={snapshot.user.avatarUrl}
+          disabled={isDirty || mutation.isPending || imageBusy}
+          onSaved={acceptProfile}
+          onBusy={setImageBusy}
+        />
+        {snapshot.provider && (
+          <AccountImageUploader
+            kind="logo"
+            url={snapshot.provider.logoUrl}
+            disabled={isDirty || mutation.isPending || imageBusy}
+            onSaved={acceptProfile}
+            onBusy={setImageBusy}
+          />
+        )}
+      </div>
       {snapshot.provider && (
         <div className="border-border bg-card flex flex-wrap items-center justify-between gap-4 rounded-3xl border p-5">
           <div>
@@ -139,7 +163,7 @@ function ProfileForm({ snapshot }: { snapshot: AccountProfile }) {
         className="flex min-w-0 flex-col gap-6"
       >
         <fieldset
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || imageBusy}
           className={`grid min-w-0 items-start gap-6 ${snapshot.provider ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]" : ""}`}
         >
           <legend className="sr-only">{ui("Edit your profile")}</legend>

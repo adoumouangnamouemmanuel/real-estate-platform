@@ -29,7 +29,7 @@ export const publicWhere: Prisma.PropertyWhereInput = {
 };
 export const propertyInclude = {
   media: { orderBy: { order: "asc" as const } },
-  cityRef: { select: { name: true } },
+  cityRef: { select: { name: true, countryCode: true } },
   district: { select: { name: true } },
 } satisfies Prisma.PropertyInclude;
 type ListingRow = Prisma.PropertyGetPayload<{
@@ -47,9 +47,11 @@ export function mapPropertyListItem(p: ListingRow) {
     feesDescription: p.feesDescription ?? undefined,
     listingType: p.listingType,
     category: p.category.toLowerCase(),
-    city: p.cityRef?.name ?? "",
-    region: "",
-    district: p.district?.name,
+    city: p.cityText || p.cityRef?.name || "",
+    countryCode: p.countryCode ?? undefined,
+    region: p.region ?? "",
+    district: p.districtText || p.district?.name || undefined,
+    details: p.details ?? undefined,
     status: p.status,
     media: p.media.map((m) => ({
       url: m.url.startsWith("/uploads/") ? uploadUrl(m.publicId) : m.url,
@@ -74,6 +76,8 @@ export async function getProperties(params: GetPropertiesParams = {}) {
       { title: { contains: params.q, mode: "insensitive" } },
       { description: { contains: params.q, mode: "insensitive" } },
       { address: { contains: params.q, mode: "insensitive" } },
+      { cityText: { contains: params.q, mode: "insensitive" } },
+      { districtText: { contains: params.q, mode: "insensitive" } },
       { cityRef: { name: { contains: params.q, mode: "insensitive" } } },
       { district: { name: { contains: params.q, mode: "insensitive" } } },
     ];
@@ -83,7 +87,14 @@ export async function getProperties(params: GetPropertiesParams = {}) {
   if (params.listingType)
     where.listingType = params.listingType as "SALE" | "RENT";
   if (params.city)
-    where.cityRef = { name: { contains: params.city, mode: "insensitive" } };
+    where.AND = [
+      {
+        OR: [
+          { cityRef: { name: { contains: params.city, mode: "insensitive" } } },
+          { cityText: { contains: params.city, mode: "insensitive" } },
+        ],
+      },
+    ];
   if (params.minPrice !== undefined || params.maxPrice !== undefined)
     where.price = { gte: params.minPrice, lte: params.maxPrice };
   if (params.minBedrooms !== undefined)

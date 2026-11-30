@@ -6,16 +6,19 @@ import {
   NotFoundError,
 } from "../../utils/errors.js";
 import type { AccountProfilePatch } from "./account.schema.js";
+import { uploadUrl } from "../uploads/storage.js";
 
 const accountSelect = {
   id: true,
   fullName: true,
+  avatarPublicId: true,
   email: true,
   role: true,
   disabledAt: true,
   developerProfile: {
     select: {
       id: true,
+      profileImageUrl: true,
       businessName: true,
       city: true,
       bio: true,
@@ -45,6 +48,9 @@ function serialize(account: Account | null) {
     user: {
       id: account.id,
       fullName: account.fullName ?? "",
+      avatarUrl: account.avatarPublicId
+        ? uploadUrl(account.avatarPublicId)
+        : undefined,
       email: account.email,
       role: account.role,
       ...(profile ? { developerId: profile.id } : {}),
@@ -52,6 +58,7 @@ function serialize(account: Account | null) {
     provider: profile
       ? {
           id: profile.id,
+          logoUrl: profile.profileImageUrl || undefined,
           businessName: profile.businessName ?? "",
           city: profile.city,
           bio: profile.bio ?? "",
@@ -84,6 +91,7 @@ export async function updateAccountProfile(
   input: AccountProfilePatch,
 ) {
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "user" WHERE id=${userId} FOR UPDATE`;
     const account = await tx.user.findUnique({
       where: { id: userId },
       select: accountSelect,

@@ -19,6 +19,8 @@ import {
 } from "@/components/dashboard/listings/ListingEditorProvider";
 import { ListingLocationSection } from "@/components/dashboard/listings/ListingLocationSection";
 import { ListingMeasurementsSection } from "@/components/dashboard/listings/ListingMeasurementsSection";
+import { ListingDetailsSection } from "@/components/dashboard/listings/ListingDetailsSection";
+import { ListingEditorGuide } from "@/components/dashboard/listings/ListingEditorGuide";
 import { ListingPricingSection } from "@/components/dashboard/listings/ListingPricingSection";
 import { ListingPublishBar } from "@/components/dashboard/listings/ListingPublishBar";
 import { MediaUploader } from "@/components/dashboard/listings/MediaUploader";
@@ -115,25 +117,45 @@ interface ListingFormProps {
 
 function toFormValues(listing?: Property): ListingFormValues {
   return {
+    countryCode: listing ? listing.countryCode : "BF",
+    details: {
+      condition: undefined,
+      furnishing: undefined,
+      waterSupply: undefined,
+      electricity: undefined,
+      roadAccess: undefined,
+      landDocument: undefined,
+      livingRooms: undefined,
+      kitchens: undefined,
+      floorNumber: undefined,
+      totalFloors: undefined,
+      availableFrom: undefined,
+      minimumLeaseMonths: undefined,
+      depositMonths: undefined,
+      documentNotes: "",
+      additional: [],
+      ...listing?.details,
+    },
     title: listing?.title ?? "",
     description: listing?.description ?? "",
     price: listing?.price ? listing.price : undefined,
-    currency: (listing?.currency ?? "") as ListingFormValues["currency"],
+    currency: (listing?.currency ??
+      (listing ? "" : "XOF")) as ListingFormValues["currency"],
     rentPeriod: listing?.rentPeriod ?? "",
     feesDescription: listing?.feesDescription ?? "",
-    listingType: listing?.listingType,
-    category: listing?.category,
+    listingType: listing?.listingType ?? "SALE",
+    category: listing?.category ?? "house",
     city: listing?.city ?? "",
     district: listing?.district ?? "",
     region: listing?.region ?? "",
     address: listing?.address ?? "",
     amenities: listing?.amenities ?? [],
-    bedrooms: listing?.bedrooms,
-    bathrooms: listing?.bathrooms,
-    carSpaces: listing?.carSpaces,
-    yearBuilt: listing?.yearBuilt,
-    landSizeSqm: listing?.landSizeSqm,
-    buildingSizeSqm: listing?.buildingSizeSqm,
+    bedrooms: listing?.bedrooms ?? null,
+    bathrooms: listing?.bathrooms ?? null,
+    carSpaces: listing?.carSpaces ?? null,
+    yearBuilt: listing?.yearBuilt ?? null,
+    landSizeSqm: listing?.landSizeSqm ?? null,
+    buildingSizeSqm: listing?.buildingSizeSqm ?? null,
     media: listing?.media ?? [],
   };
 }
@@ -224,9 +246,10 @@ function ListingFormInner({
       .then(async () => {
         const current = identityRef.current;
         if (!current) {
-          const created = await createListing.mutateAsync(
-            patch as ListingPatch,
-          );
+          const created = await createListing.mutateAsync({
+            ...form.getValues(),
+            ...patch,
+          } as ListingPatch);
           const next = { id: created.id, slug: created.slug };
           identityRef.current = next;
           setIdentity(next);
@@ -276,7 +299,10 @@ function ListingFormInner({
     guardNavigation,
     confirmNavigation,
     cancelNavigation,
-  } = useNavigationGuard({ shouldBlock: shouldBlockNavigation });
+  } = useNavigationGuard({
+    shouldBlock: shouldBlockNavigation,
+    onNavigate: (href) => router.push(href),
+  });
 
   function handleBack() {
     guardNavigation(() => router.push(ROUTES.LISTINGS));
@@ -359,6 +385,7 @@ function ListingFormInner({
         onSubmit={(event) => event.preventDefault()}
         className="workspace-editor flex flex-1 flex-col gap-6 pb-4 [&_[data-slot=card]]:overflow-visible"
       >
+        <ListingEditorGuide />
         <nav
           aria-label={ui("Listing sections")}
           className="workspace-editor-nav flex gap-2 overflow-x-auto pb-2"
@@ -367,7 +394,7 @@ function ListingFormInner({
             "Basics",
             "Location",
             "Pricing",
-            "Measurements",
+            "Details",
             "Amenities",
             "Photos",
           ].map((label, index) => (
@@ -380,7 +407,7 @@ function ListingFormInner({
             </a>
           ))}
         </nav>
-        <div className="workspace-editor-grid grid min-w-0 gap-6 xl:grid-cols-2">
+        <div className="workspace-editor-grid mx-auto grid w-full max-w-4xl min-w-0 gap-7">
           <div id="listing-section-0" className="scroll-mt-28">
             <ListingBasicsSection />
           </div>
@@ -390,13 +417,17 @@ function ListingFormInner({
           <div id="listing-section-2" className="scroll-mt-28">
             <ListingPricingSection />
           </div>
-          <div id="listing-section-3" className="scroll-mt-28">
+          <div
+            id="listing-section-3"
+            className="flex scroll-mt-28 flex-col gap-6"
+          >
             <ListingMeasurementsSection />
+            <ListingDetailsSection />
           </div>
-          <div id="listing-section-4" className="scroll-mt-28 xl:col-span-2">
+          <div id="listing-section-4" className="scroll-mt-28">
             <ListingAmenitiesSection />
           </div>
-          <div id="listing-section-5" className="scroll-mt-28 xl:col-span-2">
+          <div id="listing-section-5" className="scroll-mt-28">
             <MediaUploader />
           </div>
         </div>

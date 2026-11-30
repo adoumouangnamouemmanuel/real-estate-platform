@@ -12,7 +12,8 @@ test("a complete listing publishes from the actual editor with a decoded upload 
     .fill("A synthetic browser publication with complete details.");
   await page.getByLabel("Listing type", { exact: true }).selectOption("SALE");
   await page.getByLabel("Category", { exact: true }).selectOption("house");
-  await page.getByLabel("City", { exact: true }).selectOption("Accra");
+  await page.getByLabel("Country", { exact: true }).selectOption("GH");
+  await page.getByLabel("City", { exact: true }).fill("Accra");
   await page.getByLabel("Address", { exact: true }).fill("Synthetic address");
   await page.getByLabel("Price", { exact: true }).fill("1500");
   await page.getByLabel("Currency", { exact: true }).selectOption("GHS");
