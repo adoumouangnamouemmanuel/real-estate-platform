@@ -1,8 +1,21 @@
 import type { NextConfig } from "next";
 
+const mediaOrigin = new URL(
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1",
+);
 const nextConfig: NextConfig = {
+  output: "standalone",
   images: {
+    unoptimized: ["localhost", "127.0.0.1", "[::1]"].includes(
+      mediaOrigin.hostname,
+    ),
     remotePatterns: [
+      {
+        protocol: mediaOrigin.protocol === "https:" ? "https" : "http",
+        hostname: mediaOrigin.hostname,
+        port: mediaOrigin.port,
+        pathname: "/uploads/**",
+      },
       // Property and developer media is served from Cloudinary in production — see docs/ARCHITECTURE.md §7.
       {
         protocol: "https",
@@ -72,7 +85,7 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           {
             key: "Referrer-Policy",
-            value: "strict-origin-when-cross-origin",
+            value: "no-referrer",
           },
           {
             key: "Permissions-Policy",
