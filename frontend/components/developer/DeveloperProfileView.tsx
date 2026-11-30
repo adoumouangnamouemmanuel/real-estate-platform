@@ -1,9 +1,9 @@
 import { UiNumber, UiText } from "@/components/common/UiText";
+import type { ReactNode } from "react";
 import { ReportIssue } from "@/components/common/ReportIssue";
 import { BadgeCheck, Building2, Globe, Mail, MapPin, Star } from "lucide-react";
 
 import { WhatsAppCTA } from "@/components/common/WhatsAppCTA";
-import { MapPlaceholder } from "@/components/common/MapPlaceholder";
 import { ScrollToHash } from "@/components/common/ScrollToHash";
 import { DeveloperAvatar } from "@/components/developer/DeveloperAvatar";
 import { MotionReveal } from "@/components/motion";
@@ -17,6 +17,7 @@ import type { DeveloperProfile, Property } from "@/types";
 interface DeveloperProfileViewProps {
   developer: DeveloperProfile;
   activeListings: Property[];
+  pagination?: ReactNode;
 }
 
 const SOCIAL_LINKS: {
@@ -31,6 +32,7 @@ const SOCIAL_LINKS: {
 export function DeveloperProfileView({
   developer,
   activeListings,
+  pagination,
 }: DeveloperProfileViewProps) {
   return (
     <div className="flex flex-1 flex-col">
@@ -52,7 +54,7 @@ export function DeveloperProfileView({
         because partial opacity lightens the muted-foreground token. Settled,
         the same text is #737373 at 4.54:1.
       */}
-      <header className="border-border border-b">
+      <header className="partner-profile-header border-border border-b">
         <div className="container-page flex flex-col gap-6 py-10 sm:py-14">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -85,13 +87,20 @@ export function DeveloperProfileView({
                 <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
                   <span className="flex items-center gap-1.5">
                     <MapPin className="size-3.5 shrink-0" aria-hidden />
-                    {developer.city}, {developer.region}
+                    {[developer.city, developer.region]
+                      .filter(Boolean)
+                      .join(", ")}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <Building2 className="size-3.5 shrink-0" aria-hidden />
-                    {developer.activeListings}
-                    <UiText text={" active"} />{" "}
-                    {developer.activeListings === 1 ? "listing" : "listings"}
+                    <UiText
+                      text={
+                        developer.activeListings === 1
+                          ? "{{count}} active listing"
+                          : "{{count}} active listings"
+                      }
+                      values={{ count: developer.activeListings }}
+                    />
                   </span>
                   {developer.rating !== undefined && (
                     <span className="flex items-center gap-1.5">
@@ -122,13 +131,14 @@ export function DeveloperProfileView({
                   "Message on WhatsApp (coming soon)" button, which advertised a
                   channel the product does not have. The `#contact` action above
                   remains the real, always-available contact path. */}
-              {isFeatureEnabled("WHATSAPP_CONTACT") && (
-                <WhatsAppCTA
-                  endpoint={`/developers/${developer.id}/whatsapp-link`}
-                  message={buildDeveloperWhatsAppMessage(developer)}
-                  label="Message on WhatsApp"
-                />
-              )}
+              {isFeatureEnabled("WHATSAPP_CONTACT") &&
+                developer.contactAvailable !== false && (
+                  <WhatsAppCTA
+                    endpoint={`/developers/${developer.id}/whatsapp-link`}
+                    message={buildDeveloperWhatsAppMessage(developer)}
+                    label="Message on WhatsApp"
+                  />
+                )}
             </div>
           </div>
 
@@ -148,9 +158,11 @@ export function DeveloperProfileView({
           {/* The bio sits in the header rather than under a separate "About"
               heading: it is the developer's own description of who they are,
               which belongs to identity, not to a downstream section. */}
-          <p className="text-muted-foreground max-w-3xl leading-relaxed">
-            {developer.bio}
-          </p>
+          {developer.bio && (
+            <p className="text-muted-foreground max-w-3xl leading-relaxed">
+              {developer.bio}
+            </p>
+          )}
         </div>
       </header>
 
@@ -166,7 +178,7 @@ export function DeveloperProfileView({
       <div className="container-page flex flex-col gap-10 py-10">
         <MotionReveal
           as="aside"
-          className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:max-w-3xl"
+          className="grid grid-cols-1 gap-6 sm:grid-cols-2"
         >
           {/* `id`/`scroll-mt` are load-bearing: a property detail page links
                 straight here via ROUTES.DEVELOPER_CONTACT (`#contact`), and the
@@ -175,7 +187,7 @@ export function DeveloperProfileView({
           <section
             id="contact"
             aria-labelledby="developer-contact-heading"
-            className="flex scroll-mt-24 flex-col gap-2"
+            className="bg-card border-border flex min-w-0 scroll-mt-28 flex-col gap-4 rounded-3xl border p-6"
           >
             <h2
               id="developer-contact-heading"
@@ -183,22 +195,36 @@ export function DeveloperProfileView({
             >
               <UiText text={"Contact"} />
             </h2>
-            <div className="border-border flex flex-col gap-2 rounded-lg border p-4 text-sm">
+            <div className="flex flex-col gap-3 text-sm">
               {/* An email address has no spaces, so it has no natural wrap
                   opportunity: at 150% text scaling this one needed 350px inside
                   a 277px column and pushed the whole document to 399px on a
                   375px screen. `anywhere` lets it break only when it otherwise
                   would not fit, and `min-w-0` lets the flex child actually
                   shrink to its container instead of forcing it wider. */}
-              <a
-                href={`mailto:${developer.email}`}
-                className="focus-visible:ring-ring/50 flex min-w-0 items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-3"
-              >
-                <Mail className="size-3.5 shrink-0" aria-hidden />
-                <span className="[overflow-wrap:anywhere]">
-                  {developer.email}
-                </span>
-              </a>
+              {developer.email && (
+                <a
+                  href={`mailto:${developer.email}`}
+                  className="focus-visible:ring-ring/50 flex min-w-0 items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-3"
+                >
+                  <Mail className="size-3.5 shrink-0" aria-hidden />
+                  <span className="[overflow-wrap:anywhere]">
+                    {developer.email}
+                  </span>
+                </a>
+              )}
+              {isFeatureEnabled("WHATSAPP_CONTACT") &&
+              developer.contactAvailable !== false ? (
+                <WhatsAppCTA
+                  endpoint={`/developers/${developer.id}/whatsapp-link`}
+                  message={buildDeveloperWhatsAppMessage(developer)}
+                  label="Message on WhatsApp"
+                />
+              ) : (
+                <p className="text-muted-foreground leading-relaxed">
+                  <UiText text="This provider has not enabled public contact details." />
+                </p>
+              )}
               {/* Only the social links this developer actually has — the mock
                     records vary (one has all three, one has only Instagram). */}
               {SOCIAL_LINKS.map(
@@ -219,23 +245,32 @@ export function DeveloperProfileView({
             </div>
           </section>
 
-          <div className="flex flex-col gap-2">
+          <div className="bg-card border-border flex min-w-0 flex-col gap-4 rounded-3xl border p-6">
             <h2 className="text-subsection-title">
               <UiText text={"Location"} />
             </h2>
-            {!isFeatureEnabled("MAP_VIEW") && <MapPlaceholder />}
+            <p className="flex items-center gap-2">
+              <MapPin className="text-primary size-5 shrink-0" aria-hidden />
+              {[developer.city, developer.region].filter(Boolean).join(", ")}
+            </p>
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              <UiText text="Explore the provider’s available properties for individual addresses and details." />
+            </p>
           </div>
         </MotionReveal>
 
-        <MotionReveal as="section" className="flex flex-col gap-4">
-          {/* The count comes straight off the resolved list, so the heading and
-              the grid can never disagree. */}
+        <MotionReveal
+          as="section"
+          id="provider-listings"
+          className="flex scroll-mt-28 flex-col gap-4"
+        >
+          {/* Show the full portfolio count rather than the current page size. */}
           <h2 className="text-subsection-title">
             <UiText text={"Active listings"} />
-            {activeListings.length > 0 && (
+            {developer.activeListings > 0 && (
               <span className="text-muted-foreground font-normal">
                 {" "}
-                ({activeListings.length})
+                ({developer.activeListings})
               </span>
             )}
           </h2>
@@ -245,6 +280,7 @@ export function DeveloperProfileView({
             isError={false}
             emptyDescription="This developer has no active listings right now."
           />
+          {pagination}
         </MotionReveal>
       </div>
     </div>
