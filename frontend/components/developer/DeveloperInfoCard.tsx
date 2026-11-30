@@ -1,4 +1,3 @@
-import { UiText } from "@/components/common/UiText";
 import { BadgeCheck, Mail } from "lucide-react";
 import Link from "next/link";
 
@@ -42,13 +41,13 @@ export function DeveloperInfoCard({ developer }: DeveloperInfoCardProps) {
             {developer.isVerified && (
               <Badge variant="secondary">
                 <BadgeCheck className="size-3.5" aria-hidden />
-                <UiText text={"Verified"} />{" "}
+                Verified
               </Badge>
             )}
           </div>
           {developer.rating !== undefined && (
             <p className="text-muted-foreground text-sm">
-              {developer.rating.toFixed(1)} <UiText text={"/ 5 rating"} />{" "}
+              {developer.rating.toFixed(1)} / 5 rating
             </p>
           )}
         </div>
@@ -74,9 +73,7 @@ export function DeveloperInfoCard({ developer }: DeveloperInfoCardProps) {
         })}
       >
         <Mail className="size-4" aria-hidden />
-        <span className="truncate">
-          <UiText text={"Contact"} /> {developer.name}
-        </span>
+        <span className="truncate">Contact {developer.name}</span>
       </Link>
     </div>
   );

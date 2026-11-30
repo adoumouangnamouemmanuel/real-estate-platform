@@ -1,4 +1,3 @@
-import { UiText } from "@/components/common/UiText";
 import Link from "next/link";
 
 import {
@@ -46,12 +45,10 @@ export function AuthCard({
         >
           <div className="flex flex-col gap-1 text-center">
             <h1 className="font-display text-2xl leading-tight font-semibold tracking-tight">
-              <UiText text={title} />
+              {title}
             </h1>
             {description && (
-              <p className="text-muted-foreground text-sm">
-                <UiText text={description} />
-              </p>
+              <p className="text-muted-foreground text-sm">{description}</p>
             )}
           </div>
 

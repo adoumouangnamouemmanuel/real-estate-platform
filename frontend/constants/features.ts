@@ -5,10 +5,10 @@
  * or change without a deploy.
  */
 export const FEATURES = {
-  WHATSAPP_CONTACT: false,
+  WHATSAPP_CONTACT: true,
   MAP_VIEW: false,
   DEVELOPER_ANALYTICS: true,
-  ADMIN_REPORTS: false,
+  ADMIN_REPORTS: true,
   // Dashboard modules land phase by phase (see docs/ARCHITECTURE.md's Phase 6 ADR) —
   // each flips to true when its phase ships, same pattern as WHATSAPP_CONTACT/MAP_VIEW.
   // Phase 6.2 shipped listing management (the /listings table) but deliberately not
@@ -19,7 +19,7 @@ export const FEATURES = {
   DASHBOARD_PROPERTY_EDITOR: true,
   DASHBOARD_APPOINTMENTS: true,
   DASHBOARD_NOTIFICATIONS: true,
-  DASHBOARD_PROFILE: true,
+  DASHBOARD_PROFILE: false,
   DASHBOARD_SETTINGS: false,
 } as const;
 

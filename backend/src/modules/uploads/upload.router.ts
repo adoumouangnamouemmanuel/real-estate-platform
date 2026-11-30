@@ -1,10 +1,11 @@
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
-import type { AuthenticatedRequest } from "../../types/index.js";
 import multer from "multer";
 import type { RequestHandler } from "express";
 import * as uploadController from "./upload.controller.js";
 import { authenticate, authorize } from "../../middleware/auth.js";
+import { BadRequestError } from "../../utils/errors.js";
+import { rateLimit } from "../../middleware/rateLimit.js";
+import { getEnv } from "../../config/env.js";
 
 const router = Router();
 const authenticateHandler = authenticate as unknown as RequestHandler;
@@ -16,7 +17,20 @@ const developerOnly = authorize(
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB for images
+    files: 1,
+    fields: 1,
+    parts: 3,
+    fieldSize: 64,
+    fieldNameSize: 32,
+    fileSize: getEnv().MAX_UPLOAD_MB * 1024 * 1024,
+  },
+  fileFilter: (_req, file, cb) => {
+    const allowedMimes = ["image/jpeg", "image/png", "image/webp"];
+    if (allowedMimes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new BadRequestError("Only JPEG, PNG, and WebP images are allowed"));
+    }
   },
 });
 
@@ -25,18 +39,7 @@ router.post(
   "/file",
   authenticateHandler,
   developerOnly,
-  rateLimit({
-    windowMs: 60 * 60 * 1000,
-    limit: 100,
-    keyGenerator: (req) => (req as AuthenticatedRequest).user.developerId!,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    message: {
-      success: false,
-      code: "RATE_LIMITED",
-      message: "Upload limit reached. Try again later.",
-    },
-  }),
+  rateLimit("uploads", 30),
   upload.single("file"),
   uploadController.uploadFile,
 );

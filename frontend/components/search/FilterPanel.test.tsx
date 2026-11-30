@@ -20,7 +20,7 @@ describe("FilterPanel", () => {
     const onApply = vi.fn();
     render(<FilterPanel filters={{}} onApply={onApply} />);
 
-    await user.selectOptions(screen.getByLabelText("Listing Type"), "RENT");
+    await user.selectOptions(screen.getByLabelText("Listing type"), "RENT");
 
     expect(onApply).toHaveBeenCalledWith({ listingType: "RENT" });
   });
@@ -30,7 +30,7 @@ describe("FilterPanel", () => {
     const onApply = vi.fn();
     render(<FilterPanel filters={{ listingType: "RENT" }} onApply={onApply} />);
 
-    await user.selectOptions(screen.getByLabelText("Listing Type"), "");
+    await user.selectOptions(screen.getByLabelText("Listing type"), "");
 
     expect(onApply).toHaveBeenCalledWith({ listingType: undefined });
   });
@@ -40,9 +40,9 @@ describe("FilterPanel", () => {
     const onApply = vi.fn();
     render(<FilterPanel filters={{}} onApply={onApply} />);
 
-    await user.selectOptions(screen.getByLabelText("Location"), "Ouagadougou");
+    await user.selectOptions(screen.getByLabelText("Location"), "Accra");
 
-    expect(onApply).toHaveBeenCalledWith({ city: "Ouagadougou" });
+    expect(onApply).toHaveBeenCalledWith({ city: "Accra" });
   });
 
   // Sorting moved out to SortSelect (see SortSelect.test.tsx) — it reorders the
@@ -76,8 +76,8 @@ describe("FilterPanel", () => {
     const onApply = vi.fn();
     render(<FilterPanel filters={{}} onApply={onApply} />);
 
-    await user.type(screen.getByLabelText("Min Price"), "100000");
-    await user.type(screen.getByLabelText("Max Price"), "500000");
+    await user.type(screen.getByLabelText("Min price"), "100000");
+    await user.type(screen.getByLabelText("Max price"), "500000");
     await user.click(screen.getByRole("button", { name: "Apply" }));
 
     expect(onApply).toHaveBeenCalledWith({
@@ -91,29 +91,20 @@ describe("FilterPanel", () => {
     render(
       <FilterPanel
         filters={{
-          q: "Bobo-Dioulasso",
+          q: "Kumasi",
           category: "land",
           listingType: "SALE",
-          city: "Bobo-Dioulasso",
+          city: "Kumasi",
           minPrice: 50000,
         }}
         onApply={vi.fn()}
       />,
     );
 
-    expect(screen.getByLabelText("Keyword")).toHaveValue("Bobo-Dioulasso");
+    expect(screen.getByLabelText("Keyword")).toHaveValue("Kumasi");
     expect(screen.getByLabelText("Category")).toHaveValue("land");
-    expect(screen.getByLabelText("Listing Type")).toHaveValue("SALE");
-    expect(screen.getByLabelText("Location")).toHaveValue("Bobo-Dioulasso");
-    expect(screen.getByLabelText("Min Price")).toHaveValue(50000);
+    expect(screen.getByLabelText("Listing type")).toHaveValue("SALE");
+    expect(screen.getByLabelText("Location")).toHaveValue("Kumasi");
+    expect(screen.getByLabelText("Min price")).toHaveValue(50000);
   });
 });
-
-vi.mock("@/hooks/useLocations", () => ({
-  useLocations: () => ({
-    data: [
-      { id: "c1", name: "Ouagadougou", districts: [] },
-      { id: "c2", name: "Bobo-Dioulasso", districts: [] },
-    ],
-  }),
-}));

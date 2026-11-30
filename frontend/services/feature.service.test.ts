@@ -1,101 +1,45 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api";
-import { AxiosError, AxiosHeaders } from "axios";
-import { setStoredLanguage } from "@/lib/locale";
-import { useAuthStore } from "@/store/authStore";
-const calls: {
-  method?: string;
-  url?: string;
-  params: Record<string, unknown>;
-  body: unknown;
-}[] = [];
-let response: unknown;
-let failure: number | undefined;
-const originalAdapter = api.defaults.adapter;
-beforeEach(() => {
-  calls.length = 0;
-  response = { id: "canonical-id" };
-  failure = undefined;
-  useAuthStore.getState().clearAuth();
-  api.defaults.adapter = async (config) => {
-    calls.push({
-      method: config.method,
-      url: config.url,
-      params: config.params,
-      body: config.data ? JSON.parse(config.data) : undefined,
-    });
-    if (failure)
-      throw new AxiosError(
-        "Request failed",
-        "ERR_BAD_RESPONSE",
-        config,
-        undefined,
-        {
-          status: failure,
-          statusText: "Failed",
-          data: { success: false, code: "CONFLICT" },
-          headers: new AxiosHeaders(),
-          config,
-        },
-      );
-    return {
-      data: { success: true, data: response },
-      status: 200,
-      statusText: "OK",
-      headers: new AxiosHeaders(),
-      config,
-    };
-  };
-});
-afterEach(() => {
-  api.defaults.adapter = originalAdapter;
-  vi.restoreAllMocks();
-});
-import { featureService } from "./feature.service";
-
-type Case = [
-  string,
-  () => Promise<unknown>,
-  string,
-  string,
-  unknown?,
-  Record<string, unknown>?,
-];
-const cases: Case[] = [
-  ["catalogue", () => featureService.getFeatures(), "get", "/features"],
-  [
-    "category",
-    () => featureService.getFeatures("land"),
-    "get",
-    "/features",
-    undefined,
-    { category: "land" },
-  ],
-];
-describe("HTTP adapter contract", () => {
-  it.each(cases)("%s", async (_name, call, method, url, body, params) => {
-    const result = await call();
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toEqual({
-      method,
-      url,
-      body,
-      params: { lang: "en", ...params },
-    });
-    if (method !== "delete") expect(result).toEqual(response);
+vi.mock("@/lib/api", () => ({
+  api: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+    put: vi.fn(),
+  },
+}));
+beforeEach(() => vi.resetAllMocks());
+import {
+  featureService,
+  getFeatureByName,
+  getFeatureNamesForCategory,
+} from "./feature.service";
+import { MOCK_FEATURES } from "./mocks/features.mock";
+describe("feature HTTP contract", () => {
+  it("does not issue a request merely by importing the module", () => {
+    expect(api.get).not.toHaveBeenCalled();
   });
-  it.each([400, 403, 404, 409, 500, 503])(
-    "propagates HTTP %s for visible error handling",
-    async (status) => {
-      failure = status;
-      await expect(cases[0][1]()).rejects.toMatchObject({
-        response: { status },
-      });
-    },
-  );
-  it("sends the selected French language", async () => {
-    setStoredLanguage("fr");
-    await cases[0][1]();
-    expect(calls[0].params.lang).toBe("fr");
+  it("loads the catalog and populates synchronous display lookups", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { data: MOCK_FEATURES } });
+    expect(await featureService.getFeatures()).toEqual(MOCK_FEATURES);
+    expect(api.get).toHaveBeenCalledWith("/features", { params: undefined });
+    expect(getFeatureByName("Parking")?.iconName).toBe("Car");
+    expect(getFeatureByName("Unknown")).toBeUndefined();
+    expect(getFeatureNamesForCategory("land")).toContain("Registered Title");
+  });
+  it("passes category filters to the API", async () => {
+    const features = MOCK_FEATURES.filter((f) =>
+      f.propertyCategories.includes("office"),
+    );
+    vi.mocked(api.get).mockResolvedValue({ data: { data: features } });
+    expect(await featureService.getFeatures("office")).toEqual(features);
+    expect(api.get).toHaveBeenCalledWith("/features", {
+      params: { category: "office" },
+    });
+  });
+  it("reports failed catalog loads", async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error("Offline"));
+    await expect(featureService.getFeatures()).rejects.toThrow("Offline");
   });
 });

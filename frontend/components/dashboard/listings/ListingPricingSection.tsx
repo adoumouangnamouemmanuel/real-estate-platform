@@ -1,7 +1,5 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
-import { useContentLocale } from "@/hooks/useContentLocale";
 import { useFormContext, useWatch } from "react-hook-form";
 
 import { DashboardSection } from "@/components/dashboard/DashboardSection";
@@ -11,7 +9,6 @@ import type { ListingFormValues } from "@/lib/validation/listing";
 
 /** Price, labeled per Sale vs. Rent (chosen in Basics) so "price" always reads unambiguously. */
 export function ListingPricingSection() {
-  const ui = useUi();
   const {
     register,
     control,
@@ -19,12 +16,10 @@ export function ListingPricingSection() {
   } = useFormContext<ListingFormValues>();
   const listingType = useWatch({ control, name: "listingType" });
 
-  const { language } = useContentLocale();
-  const fr = language === "fr";
-  const label = fr ? "Prix" : ui("Price");
+  const label = listingType === "RENT" ? "Rent" : "Price";
 
   return (
-    <DashboardSection title={ui("Pricing")} description={ui("What it costs.")}>
+    <DashboardSection title="Pricing" description="What it costs.">
       <FormField
         label={label}
         htmlFor="listing-price"
@@ -45,34 +40,47 @@ export function ListingPricingSection() {
         />
       </FormField>
       <FormField
-        label={fr ? "Devise" : ui("Currency")}
+        label="Currency"
         htmlFor="listing-currency"
+        error={errors.currency?.message}
       >
-        <select id="listing-currency" {...register("currencyCode")}>
-          <option value="">
-            {fr ? "À confirmer" : ui("Confirm currency")}
-          </option>
-          <option value="XOF">
-            <UiText text={"XOF / CFA"} />
-          </option>
+        <select
+          id="listing-currency"
+          className="border-input rounded-md border p-2"
+          {...register("currency")}
+        >
+          <option value="">Choose currency</option>
+          {["GHS", "XOF", "XAF", "NGN", "KES", "ZAR", "USD", "EUR", "GBP"].map(
+            (currency) => (
+              <option key={currency}>{currency}</option>
+            ),
+          )}
         </select>
       </FormField>
       {listingType === "RENT" && (
-        <FormField
-          label={fr ? "Période du loyer" : ui("Rental period")}
-          htmlFor="listing-rent-period"
-        >
-          <select id="listing-rent-period" {...register("rentPeriod")}>
-            <option value="">
-              {fr ? "Choisir une période" : ui("Choose a period")}
-            </option>
-            <option value="DAY">{fr ? "Jour" : ui("Day")}</option>
-            <option value="WEEK">{fr ? "Semaine" : ui("Week")}</option>
-            <option value="MONTH">{fr ? "Mois" : ui("Month")}</option>
-            <option value="YEAR">{fr ? "Année" : ui("Year")}</option>
+        <FormField label="Rental period" htmlFor="listing-period">
+          <select
+            id="listing-period"
+            className="border-input rounded-md border p-2"
+            {...register("rentPeriod")}
+          >
+            <option value="">Choose period</option>
+            {["DAY", "WEEK", "MONTH", "YEAR"].map((period) => (
+              <option key={period}>{period}</option>
+            ))}
           </select>
         </FormField>
       )}
+      <FormField
+        label="Additional fees and payment terms"
+        htmlFor="listing-fees"
+      >
+        <Input
+          id="listing-fees"
+          placeholder="Disclose fees, or state that there are no additional fees."
+          {...register("feesDescription")}
+        />
+      </FormField>
     </DashboardSection>
   );
 }

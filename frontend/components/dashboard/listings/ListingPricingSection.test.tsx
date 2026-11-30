@@ -1,8 +1,3 @@
-import i18n from "@/lib/i18n";
-import { beforeEach } from "vitest";
-beforeEach(async () => {
-  await i18n.changeLanguage("en");
-});
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -35,9 +30,9 @@ describe("ListingPricingSection", () => {
     expect(screen.getByLabelText("Price")).toBeInTheDocument();
   });
 
-  it("labels the field 'Monthly rent' when Rent is chosen", () => {
+  it("labels the field 'Rent' when Rent is chosen", () => {
     render(<Harness listingType="RENT" />);
-    expect(screen.getByLabelText("Price")).toBeInTheDocument();
+    expect(screen.getByLabelText("Rent")).toBeInTheDocument();
   });
 
   it("accepts a numeric price", async () => {

@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { Button } from "@/components/ui/button";
 import { AppointmentActionPolicy } from "@/lib/appointmentActionPolicy";
@@ -33,7 +32,6 @@ export function AppointmentsBulkActionsBar({
   isPending,
   selectedStatuses,
 }: AppointmentsBulkActionsBarProps) {
-  const ui = useUi();
   if (selectedCount === 0) return null;
 
   const bulkActions = AppointmentActionPolicy.getBulkActions();
@@ -41,12 +39,10 @@ export function AppointmentsBulkActionsBar({
   return (
     <div
       role="toolbar"
-      aria-label={ui("Bulk actions")}
+      aria-label="Bulk actions"
       className="border-border bg-muted/50 animate-in fade-in slide-in-from-top-1 flex flex-wrap items-center gap-3 rounded-lg border p-3 duration-200"
     >
-      <span className="text-sm font-medium">
-        {selectedCount} <UiText text={"selected"} />
-      </span>
+      <span className="text-sm font-medium">{selectedCount} selected</span>
       <div className="ml-auto flex flex-wrap gap-2">
         {bulkActions.map((action) => {
           const noneEligible =
@@ -63,20 +59,17 @@ export function AppointmentsBulkActionsBar({
               disabled={isPending || noneEligible}
               title={
                 noneEligible
-                  ? ui(
-                      'None of the selected appointments are eligible for "{{value0}}".',
-                      { value0: ui(action.label) },
-                    )
+                  ? `None of the selected appointments are eligible for "${action.label}".`
                   : undefined
               }
               onClick={() => onBulkStatus(action.target!)}
             >
-              <UiText text={action.label} />
+              {action.label}
             </Button>
           );
         })}
         <Button variant="ghost" size="sm" onClick={onClearSelection}>
-          <UiText text={"Clear selection"} />{" "}
+          Clear selection
         </Button>
       </div>
     </div>

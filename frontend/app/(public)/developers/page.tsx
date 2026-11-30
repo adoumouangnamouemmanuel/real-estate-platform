@@ -1,4 +1,3 @@
-import { localizedMetadata } from "@/lib/localizedMetadata";
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/common/PageHeader";
@@ -9,12 +8,10 @@ import {
   type RawDeveloperSearchParams,
 } from "@/lib/developerFilters";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return localizedMetadata({
-    title: `Developers | ${APP_NAME}`,
-    description: "Browse property developers in Burkina Faso.",
-  });
-}
+export const metadata: Metadata = {
+  title: `Developers | ${APP_NAME}`,
+  description: "Browse property developers across African markets.",
+};
 
 interface DevelopersPageProps {
   searchParams: Promise<RawDeveloperSearchParams>;

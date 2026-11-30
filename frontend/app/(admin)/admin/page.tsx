@@ -1,4 +1,4 @@
-import { SellerApprovals } from "@/components/account/AccountViews";
+import { AdminConsole } from "@/components/admin/AdminConsole";
 export default function Page() {
-  return <SellerApprovals />;
+  return <AdminConsole />;
 }

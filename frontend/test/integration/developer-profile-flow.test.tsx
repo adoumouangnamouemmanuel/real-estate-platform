@@ -1,4 +1,3 @@
-import { vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -82,7 +81,7 @@ describe("Developer profile flow", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("offers no WhatsApp affordance at all while FEATURES.WHATSAPP_CONTACT is off", () => {
+  it("offers WhatsApp contact when the enabled integration is available", () => {
     renderWithQueryClient(
       <DeveloperProfileView
         developer={makeDeveloperProfile()}
@@ -96,9 +95,9 @@ describe("Developer profile flow", () => {
     // Scoped to WhatsApp deliberately: MapPlaceholder's "Map view coming soon"
     // is a different, honest thing — it describes an unbuilt map, not a contact
     // channel the page is pretending to offer.
-    expect(screen.queryByText(/WhatsApp/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /WhatsApp/i })).toBeEnabled();
     expect(screen.queryAllByRole("button", { name: /WhatsApp/i })).toHaveLength(
-      0,
+      1,
     );
     expect(
       screen.queryByText(/Message on WhatsApp \(coming soon\)/i),
@@ -132,5 +131,3 @@ describe("Developer profile flow", () => {
     ).toBeInTheDocument();
   });
 });
-
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 
@@ -69,9 +68,7 @@ function NotificationCard({
                 className="bg-primary size-2 shrink-0 rounded-full"
                 aria-hidden
               />
-              <span className="sr-only">
-                <UiText text={"Unread:"} />{" "}
-              </span>
+              <span className="sr-only">Unread: </span>
             </>
           )}
           <span className="text-sm font-medium">{notification.title}</span>
@@ -95,7 +92,7 @@ function NotificationCard({
             href={notification.link}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            <UiText text={"View"} />{" "}
+            View
           </Link>
         )}
         {isUnread && (
@@ -105,7 +102,7 @@ function NotificationCard({
             disabled={isPending}
             onClick={() => onMarkAsRead(notification.id)}
           >
-            <UiText text={"Mark as read"} />{" "}
+            Mark as read
           </Button>
         )}
       </div>
@@ -116,9 +113,7 @@ function NotificationCard({
 function NotificationsListSkeleton() {
   return (
     <ul role="status" aria-live="polite" className="flex flex-col gap-2">
-      <span className="sr-only">
-        <UiText text={"Loading notifications…"} />
-      </span>
+      <span className="sr-only">Loading notifications…</span>
       {Array.from({ length: 6 }).map((_, index) => (
         <li key={index}>
           <Skeleton className="h-20 w-full" aria-hidden />
@@ -146,11 +141,10 @@ export function NotificationsList({
   hasActiveFilters,
   onClearFilters,
 }: NotificationsListProps) {
-  const ui = useUi();
   if (isError) {
     return (
       <ErrorState
-        title={ui("Couldn't load your notifications.")}
+        title="Couldn't load your notifications."
         description={getErrorMessage(error)}
       />
     );
@@ -163,22 +157,22 @@ export function NotificationsList({
   if (notifications.length === 0) {
     return hasActiveFilters ? (
       <EmptyState
-        title={ui("No notifications match your filters")}
-        description={ui("Try adjusting or clearing your filters.")}
+        title="No notifications match your filters"
+        description="Try adjusting or clearing your filters."
         action={
           <button
             type="button"
             onClick={onClearFilters}
             className="text-primary text-sm font-medium hover:underline"
           >
-            <UiText text={"Clear filters"} />{" "}
+            Clear filters
           </button>
         }
       />
     ) : (
       <EmptyState
-        title={ui("You're all caught up")}
-        description={ui("New notifications will show up here.")}
+        title="You're all caught up"
+        description="New notifications will show up here."
       />
     );
   }

@@ -1,11 +1,10 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
-import { useContentLocale } from "@/hooks/useContentLocale";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
+import { CITIES } from "@/constants/locations";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,44 +17,26 @@ import { registerSchema, type RegisterValues } from "@/lib/validation/auth";
 import { withPasswordMatchResolver } from "@/lib/validation/withPasswordMatchResolver";
 import { authService } from "@/services";
 
-function policyUrl(value?: string): string | undefined {
-  try {
-    const url = new URL(value ?? "");
-    return url.protocol === "https:" ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
-export function RegisterForm({
-  termsUrl,
-  privacyUrl,
-}: { termsUrl?: string; privacyUrl?: string } = {}) {
-  const termsHref = policyUrl(termsUrl),
-    privacyHref = policyUrl(privacyUrl);
-  const ui = useUi();
+export function RegisterForm() {
   const router = useRouter();
-  const { language } = useContentLocale();
-  const [confirmationPending, setConfirmationPending] = useState(false);
   const { setAuth } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: withPasswordMatchResolver(registerSchema),
   });
 
+  const role = useWatch({ control, name: "role" });
   async function onSubmit(values: RegisterValues) {
     setFormError(null);
 
     try {
       const session = await authService.register(values);
-      if ("requiresEmailConfirmation" in session) {
-        setConfirmationPending(true);
-        return;
-      }
       // Auto-login after registration — low-friction onboarding matches the
       // product's public-access-first philosophy (docs/ARCHITECTURE.md §1).
       setAuth(session.user, session.accessToken);
@@ -64,15 +45,6 @@ export function RegisterForm({
       setFormError(getErrorMessage(error));
     }
   }
-
-  if (confirmationPending)
-    return (
-      <p role="status">
-        {language === "fr"
-          ? "Vérifiez votre e-mail pour confirmer votre compte."
-          : ui("Check your email to confirm your account.")}
-      </p>
-    );
 
   // `method="post"` keeps a pre-hydration native submit out of the URL — see
   // the full explanation in LoginForm.
@@ -83,8 +55,68 @@ export function RegisterForm({
       noValidate
       className="flex flex-col gap-4"
     >
+      <FormField label="Account type" htmlFor="register-role">
+        <select
+          id="register-role"
+          className="border-input rounded-md border p-2"
+          {...register("role")}
+        >
+          <option value="USER">Property seeker</option>
+          <option value="PROPERTY_DEVELOPER">Developer or agent</option>
+        </select>
+      </FormField>
+      {role === "PROPERTY_DEVELOPER" && (
+        <>
+          <FormField
+            label="Business name"
+            htmlFor="register-business"
+            error={errors.businessName?.message}
+          >
+            <Input id="register-business" {...register("businessName")} />
+          </FormField>
+          <FormField
+            label="City of operation"
+            htmlFor="register-city"
+            error={errors.city?.message}
+          >
+            <select
+              id="register-city"
+              className="border-input rounded-md border p-2"
+              {...register("city")}
+            >
+              <option value="">Choose a city</option>
+              {CITIES.map((city) => (
+                <option key={city}>{city}</option>
+              ))}
+            </select>
+          </FormField>
+          <FormField
+            label="WhatsApp number with country code"
+            htmlFor="register-phone"
+            error={errors.whatsappNumber?.message}
+          >
+            <Input
+              id="register-phone"
+              type="tel"
+              placeholder="+233..."
+              {...register("whatsappNumber")}
+            />
+          </FormField>
+          <label>
+            <input type="checkbox" {...register("contactConsent")} /> I agree to
+            receive property inquiries on this number.
+          </label>
+          {errors.contactConsent && (
+            <p role="alert">{errors.contactConsent.message}</p>
+          )}
+          <p className="text-muted-foreground text-sm">
+            You can prepare drafts immediately. Lumavok reviews your provider
+            application before listings can be published.
+          </p>
+        </>
+      )}
       <FormField
-        label={ui("Full name")}
+        label="Full name"
         htmlFor="register-name"
         error={errors.fullName?.message}
       >
@@ -97,7 +129,7 @@ export function RegisterForm({
       </FormField>
 
       <FormField
-        label={ui("Email")}
+        label="Email"
         htmlFor="register-email"
         error={errors.email?.message}
       >
@@ -111,7 +143,7 @@ export function RegisterForm({
       </FormField>
 
       <FormField
-        label={ui("Password")}
+        label="Password"
         htmlFor="register-password"
         error={errors.password?.message}
       >
@@ -124,7 +156,7 @@ export function RegisterForm({
       </FormField>
 
       <FormField
-        label={ui("Confirm password")}
+        label="Confirm password"
         htmlFor="register-confirm-password"
         error={errors.confirmPassword?.message}
       >
@@ -155,44 +187,15 @@ export function RegisterForm({
             }
             {...register("acceptTerms")}
           />
-          <span>
-            <UiText
-              text={"I agree to the Terms of Service and Privacy Policy."}
-            />
-          </span>
+          <span>I agree to the Terms of Service and Privacy Policy.</span>
         </label>
-        {(termsHref || privacyHref) && (
-          <p className="text-muted-foreground text-sm">
-            {termsHref && (
-              <a
-                href={termsHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline"
-              >
-                <UiText text="Terms of Service" />
-              </a>
-            )}
-            {termsHref && privacyHref && " · "}
-            {privacyHref && (
-              <a
-                href={privacyHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline"
-              >
-                <UiText text="Privacy Policy" />
-              </a>
-            )}
-          </p>
-        )}
         {errors.acceptTerms?.message && (
           <p
             id="register-terms-error"
             role="alert"
             className="text-destructive text-xs"
           >
-            {ui(errors.acceptTerms.message)}
+            {errors.acceptTerms.message}
           </p>
         )}
       </div>
@@ -204,7 +207,7 @@ export function RegisterForm({
       )}
 
       <Button type="submit" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? ui("Creating account…") : ui("Create account")}
+        {isSubmitting ? "Creating account…" : "Create account"}
       </Button>
     </form>
   );

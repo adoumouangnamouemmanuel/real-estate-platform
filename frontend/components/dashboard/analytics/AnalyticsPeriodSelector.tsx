@@ -1,5 +1,4 @@
 "use client";
-import { UiText } from "@/components/common/UiText";
 
 import { ANALYTICS_PERIOD_OPTIONS } from "@/lib/analyticsFilters";
 import type { AnalyticsPeriod } from "@/types";
@@ -20,7 +19,7 @@ export function AnalyticsPeriodSelector({
         htmlFor="analytics-period"
         className="text-muted-foreground text-xs"
       >
-        <UiText text={"Period"} />{" "}
+        Period
       </label>
       <select
         id="analytics-period"
@@ -30,7 +29,7 @@ export function AnalyticsPeriodSelector({
       >
         {ANALYTICS_PERIOD_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
-            <UiText text={option.label} />
+            {option.label}
           </option>
         ))}
       </select>

@@ -1,0 +1,48 @@
+import { test, expect, login } from "./fixtures";
+import { randomUUID } from "node:crypto";
+test("a complete listing publishes from the actual editor with a decoded upload and explicit pricing", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/listings/new");
+  const title = `Browser publication ${randomUUID().slice(0, 8)}`;
+  await page.getByLabel("Title", { exact: true }).fill(title);
+  await page
+    .getByLabel("Description", { exact: true })
+    .fill("A synthetic browser publication with complete details.");
+  await page.getByLabel("Listing type", { exact: true }).selectOption("SALE");
+  await page.getByLabel("Category", { exact: true }).selectOption("house");
+  await page.getByLabel("City", { exact: true }).selectOption("Accra");
+  await page.getByLabel("Address", { exact: true }).fill("Synthetic address");
+  await page.getByLabel("Price", { exact: true }).fill("1500");
+  await page.getByLabel("Currency", { exact: true }).selectOption("GHS");
+  await page
+    .getByLabel("Additional fees and payment terms")
+    .fill("No additional fees");
+  const buffer = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAD0lEQVQImWP4jwMwDC0JALoev0GybL49AAAAAElFTkSuQmCC",
+    "base64",
+  );
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "test.png", mimeType: "image/png", buffer });
+  await expect(page.getByRole("img", { name: "Cover photo" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Retry", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: /publish/i })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/listings$/);
+  await expect(page.getByRole("row").filter({ hasText: title })).toContainText(
+    "Active",
+  );
+  await expect(
+    page.getByRole("row").filter({ hasText: title }).locator("img").first(),
+  ).toHaveJSProperty("naturalWidth", 8);
+  await page.reload();
+  await expect(page.getByRole("row").filter({ hasText: title })).toContainText(
+    "Active",
+  );
+});

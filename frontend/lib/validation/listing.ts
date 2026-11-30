@@ -21,8 +21,15 @@ const mediaSchema = z.object({
  * publish profile is always a superset of this base, never a parallel copy.
  */
 export const listingSchema = z.object({
-  currencyCode: z.literal("XOF").optional().or(z.literal("")),
-  rentPeriod: z.enum(["DAY", "WEEK", "MONTH", "YEAR"]).nullable().optional(),
+  currency: z
+    .enum(["GHS", "XOF", "XAF", "NGN", "KES", "ZAR", "USD", "EUR", "GBP"])
+    .optional()
+    .or(z.literal("")),
+  rentPeriod: z
+    .enum(["DAY", "WEEK", "MONTH", "YEAR"])
+    .optional()
+    .or(z.literal("")),
+  feesDescription: z.string().max(1000).optional(),
   title: z
     .string()
     .trim()
@@ -43,8 +50,6 @@ export const listingSchema = z.object({
   // undefined — accept it as equivalent to "not chosen yet" for a draft.
   listingType: z.enum(["SALE", "RENT"]).optional().or(z.literal("")),
   category: z.enum(CATEGORY_VALUES).optional().or(z.literal("")),
-  cityId: z.string().optional(),
-  districtId: z.string().nullable().optional(),
   city: z.string().trim().optional().or(z.literal("")),
   // Additive alongside `region` — see constants/locations.ts's doc comment on
   // why `district` isn't a rename of `region`.
@@ -85,6 +90,14 @@ export type ListingFormValues = z.infer<typeof listingSchema>;
  */
 export const publishListingSchema = listingSchema
   .extend({
+    currency: z.enum(
+      ["GHS", "XOF", "XAF", "NGN", "KES", "ZAR", "USD", "EUR", "GBP"],
+      { error: "Choose a currency before publishing." },
+    ),
+    feesDescription: z
+      .string()
+      .trim()
+      .min(1, "Disclose any fees or state that there are none."),
     description: z
       .string()
       .trim()
@@ -113,6 +126,12 @@ export const publishListingSchema = listingSchema
       .min(1, "Add at least one photo before publishing."),
   })
   .superRefine((values, ctx) => {
+    if (values.listingType === "RENT" && !values.rentPeriod)
+      ctx.addIssue({
+        code: "custom",
+        path: ["rentPeriod"],
+        message: "Choose a rental period before publishing.",
+      });
     if (values.category === "land" && !values.landSizeSqm) {
       ctx.addIssue({
         code: "custom",

@@ -1,5 +1,4 @@
 "use client";
-import { useContentLocale as useLanguage } from "@/hooks/useContentLocale";
 
 import {
   keepPreviousData,
@@ -17,26 +16,23 @@ const APPOINTMENTS_KEY = ["appointments"] as const;
 
 /** Keeps the previous page visible while the next page/filter loads, same as useListings. */
 export function useAppointments(params: GetAppointmentsParams = {}) {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: [...APPOINTMENTS_KEY, params, language],
+    queryKey: [...APPOINTMENTS_KEY, params],
     queryFn: () => appointmentService.getAppointments(params),
     placeholderData: keepPreviousData,
   });
 }
 
 export function useAppointmentStatusCounts() {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: [...APPOINTMENTS_KEY, "counts", language],
+    queryKey: [...APPOINTMENTS_KEY, "counts"],
     queryFn: () => appointmentService.getStatusCounts(),
   });
 }
 
 export function useAppointment(id: string | undefined) {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: [...APPOINTMENTS_KEY, "detail", id, language],
+    queryKey: [...APPOINTMENTS_KEY, "detail", id],
     queryFn: () => appointmentService.getAppointment(id!),
     enabled: Boolean(id),
   });

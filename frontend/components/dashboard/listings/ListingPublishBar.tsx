@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { useRef } from "react";
 import { CircleCheck, CircleAlert } from "lucide-react";
@@ -70,7 +69,7 @@ function PublishReadiness({
     return (
       <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <CircleCheck className="text-primary size-3.5" aria-hidden />
-        <UiText text={"Ready to publish"} />{" "}
+        Ready to publish
       </span>
     );
   }
@@ -87,8 +86,7 @@ function PublishReadiness({
         })}
       >
         <CircleAlert className="size-3.5" aria-hidden />
-        {count} {count === 1 ? "thing needs" : "things need"}{" "}
-        <UiText text={"attention"} />{" "}
+        {count} {count === 1 ? "thing needs" : "things need"} attention
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
@@ -154,12 +152,11 @@ export function ListingPublishBar({
   onDeleteRequest,
   onBack,
 }: ListingPublishBarProps) {
-  const ui = useUi();
   return (
     <div className="bg-background/95 border-border bottom-dashboard-mobile-nav sticky z-10 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 backdrop-blur-sm md:bottom-0">
       <div className="flex items-center gap-3">
         <Button type="button" variant="ghost" size="sm" onClick={onBack}>
-          <UiText text={"Back to My Properties"} />{" "}
+          Back to My Properties
         </Button>
         {isDraft ? (
           <span aria-live="polite" className="flex items-center gap-2 text-xs">
@@ -179,7 +176,7 @@ export function ListingPublishBar({
                 size="xs"
                 onClick={onRetrySave}
               >
-                <UiText text={"Retry"} />{" "}
+                Retry
               </Button>
             )}
           </span>
@@ -191,7 +188,7 @@ export function ListingPublishBar({
             disabled={isSaving}
             onClick={onSaveChanges}
           >
-            {isSaving ? ui("Saving…") : ui("Save changes")}
+            {isSaving ? "Saving…" : "Save changes"}
           </Button>
         )}
       </div>
@@ -205,7 +202,7 @@ export function ListingPublishBar({
             size="sm"
             onClick={onDeleteRequest}
           >
-            <UiText text={"Delete"} />{" "}
+            Delete
           </Button>
         )}
         {transitions.map((transition) => (
@@ -216,12 +213,12 @@ export function ListingPublishBar({
             disabled={isTransitioning}
             onClick={() => onStatusTransition(transition)}
           >
-            <UiText text={transition.label} />
+            {transition.label}
           </Button>
         ))}
         {transitions.length === 0 && status === "SOLD" && (
           <span className="text-muted-foreground text-xs">
-            <UiText text={"Sold listings can't be reopened."} />{" "}
+            Sold listings can&apos;t be reopened.
           </span>
         )}
       </div>

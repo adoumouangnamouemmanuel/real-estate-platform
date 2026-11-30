@@ -1,8 +1,3 @@
-"use client";
-
-import { useUi } from "@/components/common/UiText";
-
-import { UiText } from "@/components/common/UiText";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { MotionReveal, MotionRevealItem } from "@/components/motion";
@@ -38,11 +33,10 @@ export function DeveloperGrid({
   skeletonCount = 3,
   emptyDescription = "Try adjusting your search or check back later.",
 }: DeveloperGridProps) {
-  const ui = useUi();
   if (isError) {
     return (
       <ErrorState
-        title={ui("Couldn't load developers")}
+        title="Couldn't load developers"
         description={getErrorMessage(error)}
       />
     );
@@ -51,9 +45,7 @@ export function DeveloperGrid({
   if (isLoading) {
     return (
       <div role="status" aria-live="polite" className={GRID_CLASSNAME}>
-        <span className="sr-only">
-          <UiText text={"Loading developers…"} />
-        </span>
+        <span className="sr-only">Loading developers…</span>
         {Array.from({ length: skeletonCount }).map((_, index) => (
           <DeveloperCardSkeleton key={index} aria-hidden />
         ))}
@@ -63,10 +55,7 @@ export function DeveloperGrid({
 
   if (developers.length === 0) {
     return (
-      <EmptyState
-        title={ui("No developers found")}
-        description={emptyDescription}
-      />
+      <EmptyState title="No developers found" description={emptyDescription} />
     );
   }
 

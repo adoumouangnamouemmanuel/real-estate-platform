@@ -1,13 +1,12 @@
 {
   "nav": {
     "properties": "Propriétés",
-    "developers": "Promoteurs",
+    "developers": "Développeurs",
     "saved": "Favoris",
     "search": "Recherche",
     "dashboard": "Tableau de bord",
     "login": "Connexion",
-    "logout": "Déconnexion",
-    "browse": "Explorer"
+    "logout": "Déconnexion"
   },
   "common": {
     "loading": "Chargement...",
@@ -21,12 +20,7 @@
     "confirm": "Confirmer",
     "back": "Retour",
     "next": "Suivant",
-    "previous": "Précédent",
-    "contact": "Contacter",
-    "active": "actif",
-    "verified": "Vérifié",
-    "view": "Voir",
-    "directory": "Annuaire"
+    "previous": "Précédent"
   },
   "auth": {
     "welcome": "Bienvenue",
@@ -36,10 +30,7 @@
     "password": "Mot de passe",
     "forgotPassword": "Mot de passe oublié ?",
     "noAccount": "Pas encore de compte ?",
-    "hasAccount": "Déjà un compte ?",
-    "account": "Compte",
-    "signIn": "Se connecter",
-    "createAccount": "Créer un compte"
+    "hasAccount": "Déjà un compte ?"
   },
   "properties": {
     "title": "Propriétés",
@@ -49,57 +40,11 @@
     "price": "Prix",
     "bedrooms": "Chambres",
     "bathrooms": "Salles de bain",
-    "area": "Surface",
-    "sale": "À Vendre",
-    "rent": "À Louer",
-    "popular": "Populaire",
-    "similar": "Propriétés Similaires",
-    "backTo": "Retour aux propriétés"
+    "area": "Surface"
   },
   "language": {
     "fr": "Français",
     "en": "English",
     "toggle": "Changer de langue"
-  },
-  "text": {
-    "foot": "Plateforme de recherche immobilière et de confiance pour les marchés africains.",
-    "copyright": "Tous droits réservés.",
-    "searchRes": "Résultats de recherche",
-    "devMain": "Les promoteurs derrière chaque annonce Lumavok",
-    "devDescription": "Chaque propriété sur Lumavok est publiée par un promoteur identifié. Découvrez qui ils sont, où ils construisent et leurs biens actuellement disponibles.",
-    "noSavedMain": "Impossible de charger les propriétés",
-    "noSavedDesc": "Aucun jeton de rafraîchissement fourni",
-    "savedMain": "Propriétés enregistrées",
-    "savedTitle": "Votre sélection",
-    "savedCount": "propriétés enregistrées",
-    "propertiesDescription": "Chaque annonce est publiée par un promoteur identifié. Affinez le catalogue par localisation, type de bien et budget."
-  },
-  "filter": {
-    "key": "Mot-clé",
-    "category": "Catégorie",
-    "type": "Type d'annonce",
-    "loc": "Emplacement",
-    "minPrice": "Prix min.",
-    "maxPrice": "Prix max.",
-    "apply": "Appliquer",
-    "listings": "Annonces",
-    "sort": "Trier par",
-    "new": "Plus récents",
-    "priceL": "Prix : Du plus bas au plus élevé",
-    "priceH": "Prix : Du plus élevé au plus bas",
-    "keyHolder": "Titre, ville, adresse...",
-    "categAll": "Toutes les catégories",
-    "categAppart": "Appartements",
-    "categHouses": "Maisons",
-    "categLand": "Terrains",
-    "categComm": "Locaux commerciaux",
-    "categOffice": "Bureaux",
-    "typeSR": "Vente & Location",
-    "locHolder": "Toutes les localisations",
-    "bedroomCount": "Indifférent",
-    "keyHolderDev": "Nom de l'entreprise, ville...",
-    "sortHR": "Les mieux notés",
-    "sortML": "Plus d'annonces",
-    "sortName": "Nom A-Z"
   }
 }

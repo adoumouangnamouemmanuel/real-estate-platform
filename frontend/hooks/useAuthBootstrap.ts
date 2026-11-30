@@ -1,7 +1,5 @@
 "use client";
 
-import { isAxiosError } from "axios";
-import { getErrorMessage } from "@/lib/errors";
 import { useEffect } from "react";
 
 import { authService } from "@/services";
@@ -16,36 +14,18 @@ import { useAuthStore } from "@/store/authStore";
  */
 export function useAuthBootstrap() {
   const setAuth = useAuthStore((state) => state.setAuth);
-  const setBootstrapError = useAuthStore((state) => state.setBootstrapError);
   const setBootstrapped = useAuthStore((state) => state.setBootstrapped);
 
   useEffect(() => {
     let cancelled = false;
-    const revision = useAuthStore.getState().sessionRevision;
 
     authService
       .refresh()
       .then((session) => {
-        if (cancelled) return;
-        const state = useAuthStore.getState();
-        if (
-          state.sessionRevision === revision ||
-          (state.user?.id === session.user.id &&
-            state.accessToken === session.accessToken)
-        )
-          setAuth(session.user, session.accessToken);
+        if (!cancelled) setAuth(session.user, session.accessToken);
       })
-      .catch((error: unknown) => {
-        if (cancelled || useAuthStore.getState().sessionRevision !== revision)
-          return;
-        // An absent/ended session is normal for anonymous visitors; a provider
-        // outage keeps the protected view blocked with a retryable explanation.
-        if (
-          isAxiosError(error) &&
-          [400, 401].includes(error.response?.status ?? 0)
-        )
-          setBootstrapError(null);
-        else setBootstrapError(getErrorMessage(error));
+      .catch(() => {
+        // No valid refresh cookie — expected for anonymous visitors, not an error to surface.
       })
       .finally(() => {
         if (!cancelled) setBootstrapped();
@@ -54,5 +34,5 @@ export function useAuthBootstrap() {
     return () => {
       cancelled = true;
     };
-  }, [setAuth, setBootstrapped, setBootstrapError]);
+  }, [setAuth, setBootstrapped]);
 }

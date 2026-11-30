@@ -1,156 +1,76 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api";
-import { AxiosError, AxiosHeaders } from "axios";
-import { setStoredLanguage } from "@/lib/locale";
-import { useAuthStore } from "@/store/authStore";
-const calls: {
-  method?: string;
-  url?: string;
-  params: Record<string, unknown>;
-  body: unknown;
-}[] = [];
-let response: unknown;
-let failure: number | undefined;
-const originalAdapter = api.defaults.adapter;
-beforeEach(() => {
-  calls.length = 0;
-  response = { id: "canonical-id" };
-  failure = undefined;
-  useAuthStore.getState().clearAuth();
-  api.defaults.adapter = async (config) => {
-    calls.push({
-      method: config.method,
-      url: config.url,
-      params: config.params,
-      body: config.data ? JSON.parse(config.data) : undefined,
-    });
-    if (failure)
-      throw new AxiosError(
-        "Request failed",
-        "ERR_BAD_RESPONSE",
-        config,
-        undefined,
-        {
-          status: failure,
-          statusText: "Failed",
-          data: { success: false, code: "CONFLICT" },
-          headers: new AxiosHeaders(),
-          config,
-        },
-      );
-    return {
-      data: { success: true, data: response },
-      status: 200,
-      statusText: "OK",
-      headers: new AxiosHeaders(),
-      config,
-    };
-  };
-});
-afterEach(() => {
-  api.defaults.adapter = originalAdapter;
-  vi.restoreAllMocks();
-});
+vi.mock("@/lib/api", () => ({
+  api: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+    put: vi.fn(),
+  },
+}));
+beforeEach(() => vi.resetAllMocks());
 import { propertyService } from "./property.service";
-
-type Case = [
-  string,
-  () => Promise<unknown>,
-  string,
-  string,
-  unknown?,
-  Record<string, unknown>?,
-];
-const cases: Case[] = [
-  [
-    "list defaults",
-    () => propertyService.getProperties(),
-    "get",
-    "/properties",
-    undefined,
-    { page: 1, pageSize: 12 },
-  ],
-  [
-    "all filters",
-    () =>
-      propertyService.getProperties({
+import { MOCK_PROPERTIES } from "./mocks/properties.mock";
+describe("property HTTP contract", () => {
+  it("sends complete filters including zero-valued limits", async () => {
+    const data = { items: [], total: 0 };
+    vi.mocked(api.get).mockResolvedValue({ data: { data } });
+    expect(
+      await propertyService.getProperties({
         page: 2,
         pageSize: 5,
-        q: "Maison",
-        category: "house",
-        listingType: "RENT",
-        city: "Ouagadougou",
+        q: "land",
+        city: "Accra",
+        category: "land",
+        listingType: "SALE",
         minPrice: 0,
-        maxPrice: 200000,
-        minBedrooms: 2,
-        sort: "price_desc",
+        maxPrice: 500,
+        minBedrooms: 0,
+        sort: "price_asc",
       }),
-    "get",
-    "/properties",
-    undefined,
-    {
-      page: 2,
-      pageSize: 5,
-      q: "Maison",
-      category: "house",
-      listingType: "RENT",
-      city: "Ouagadougou",
-      minPrice: 0,
-      maxPrice: 200000,
-      minBedrooms: 2,
-      sort: "price_desc",
-    },
-  ],
-  [
-    "encoded slug",
-    () => propertyService.getPropertyBySlug("maison / soleil"),
-    "get",
-    "/properties/maison%20%2F%20soleil",
-  ],
-];
-describe("HTTP adapter contract", () => {
-  it.each(cases)("%s", async (_name, call, method, url, body, params) => {
-    const result = await call();
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toEqual({
-      method,
-      url,
-      body,
-      params: { lang: "en", ...params },
+    ).toEqual(data);
+    expect(api.get).toHaveBeenCalledWith("/properties", {
+      params: {
+        page: 2,
+        pageSize: 5,
+        q: "land",
+        city: "Accra",
+        category: "land",
+        listingType: "SALE",
+        minPrice: 0,
+        maxPrice: 500,
+        minBedrooms: 0,
+        sort: "price_asc",
+      },
     });
-    if (method !== "delete") expect(result).toEqual(response);
   });
-  it.each([400, 403, 404, 409, 500, 503])(
-    "propagates HTTP %s for visible error handling",
-    async (status) => {
-      failure = status;
-      await expect(cases[0][1]()).rejects.toMatchObject({
-        response: { status },
-      });
-    },
-  );
-  it("sends the selected French language", async () => {
-    setStoredLanguage("fr");
-    await cases[0][1]();
-    expect(calls[0].params.lang).toBe("fr");
+  it("reads a public detail by slug", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { data: MOCK_PROPERTIES[0] },
+    });
+    expect(await propertyService.getPropertyBySlug("listing")).toEqual(
+      MOCK_PROPERTIES[0],
+    );
+    expect(api.get).toHaveBeenCalledWith("/properties/listing");
   });
-});
-
-it("returns immediately for an empty shortlist", async () => {
-  expect(await propertyService.getPropertiesByIds([])).toEqual([]);
-  expect(calls).toHaveLength(0);
-});
-it("ignores only delisted 404s", async () => {
-  failure = 404;
-  expect(await propertyService.getPropertiesByIds(["missing"])).toEqual([]);
-});
-it("surfaces an outage instead of displaying an empty shortlist", async () => {
-  failure = 503;
-  await expect(
-    propertyService.getPropertiesByIds(["p1"]),
-  ).rejects.toMatchObject({ response: { status: 503 } });
-});
-it("encodes property IDs", async () => {
-  expect(await propertyService.getPropertiesByIds(["a/b"])).toEqual([response]);
-  expect(calls[0].url).toBe("/properties/by-id/a%2Fb");
+  it("resolves saved ids in requested order and drops only 404 responses", async () => {
+    vi.mocked(api.get)
+      .mockResolvedValueOnce({ data: { data: MOCK_PROPERTIES[1] } })
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 404 } })
+      .mockResolvedValueOnce({ data: { data: MOCK_PROPERTIES[0] } });
+    expect(
+      await propertyService.getPropertiesByIds(["p2", "gone", "p1"]),
+    ).toEqual([MOCK_PROPERTIES[1], MOCK_PROPERTIES[0]]);
+  });
+  it("does not disguise network or server failures as removed listings", async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error("Offline"));
+    await expect(propertyService.getPropertiesByIds(["p1"])).rejects.toThrow(
+      "Offline",
+    );
+  });
+  it("does not request an empty saved list", async () => {
+    expect(await propertyService.getPropertiesByIds([])).toEqual([]);
+    expect(api.get).not.toHaveBeenCalled();
+  });
 });

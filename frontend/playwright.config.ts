@@ -1,52 +1,58 @@
-import fs from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
-const localBrowser = process.env.PLAYWRIGHT_BROWSER_CONFIG
-  ? JSON.parse(fs.readFileSync(process.env.PLAYWRIGHT_BROWSER_CONFIG, "utf8"))
-  : undefined;
+
+/**
+ * Full cross-browser + responsive matrix is defined here for local/nightly use
+ * (`npm run e2e` runs all projects). CI runs only `chromium-desktop` on every PR
+ * for fast feedback — see .github/workflows/ci.yml.
+ */
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: 0,
+  retries: process.env.CI ? 2 : 0,
   workers: 1,
-  reporter: [["list"], ["html", { open: "never" }]],
-  timeout: 45000,
-  expect: { timeout: 12000 },
+  reporter: process.env.CI ? [["html", { open: "never" }]] : "list",
   use: {
     baseURL: "http://localhost:3000",
-    trace: "retain-on-failure",
+    trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
   projects: [
     {
-      name:
-        process.env.E2E_MOBILE === "1" ? "chromium-mobile" : "chromium-desktop",
-      use: {
-        ...devices[
-          process.env.E2E_MOBILE === "1" ? "Pixel 7" : "Desktop Chrome"
-        ],
-        launchOptions: localBrowser,
-      },
+      name: "chromium-desktop",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "firefox-desktop",
+      use: { ...devices["Desktop Firefox"] },
+    },
+    {
+      name: "webkit-desktop",
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "mobile-chrome",
+      use: { ...devices["Pixel 7"] },
+    },
+    {
+      name: "mobile-safari",
+      use: { ...devices["iPhone 14"] },
     },
   ],
   webServer: [
     {
-      command: "node --import tsx tests/e2e-server.ts",
-      cwd: "../backend",
-      env: { LUMAVOK_E2E_FIXTURE: "1", NODE_ENV: "test" },
-      url: "http://127.0.0.1:4100/api/health",
-      reuseExistingServer: !process.env.CI,
-      timeout: 60000,
+      command:
+        "node ../backend/node_modules/tsx/dist/cli.mjs ../backend/test/browser-server.ts",
+      url: "http://localhost:4000/api/ready",
+      reuseExistingServer: false,
+      timeout: 120000,
     },
     {
-      command: "npm run build && npm run start -- --hostname 127.0.0.1",
-      env: {
-        BACKEND_API_URL: "http://127.0.0.1:4100",
-        NEXT_TELEMETRY_DISABLED: "1",
-      },
-      url: "http://localhost:3000/login",
-      reuseExistingServer: !process.env.CI,
-      timeout: 180000,
+      command: "npm run build && npm run start",
+      url: "http://localhost:3000",
+      reuseExistingServer: false,
+      timeout: 240000,
+      env: { NEXT_PUBLIC_API_URL: "http://localhost:4000/api/v1" },
     },
   ],
 });

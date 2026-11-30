@@ -1,119 +1,232 @@
 name: CI
+
 on:
   push:
-    branches: [main, work/consolidation]
+    branches:
+      - master
+      - develop
+      - main
   pull_request:
-    branches: [main]
-  workflow_dispatch:
+    branches:
+      - master
+      - develop
+      - main
+
 permissions:
   contents: read
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+
 jobs:
-  quality:
+  detect-workspaces:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    outputs:
+      frontend: ${{ steps.detect.outputs.frontend }}
+      backend: ${{ steps.detect.outputs.backend }}
+      root: ${{ steps.detect.outputs.root }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/checkout@v6
+
+      - id: detect
+        shell: bash
+        run: |
+          frontend=false
+          backend=false
+          root=false
+
+          if [ -f package.json ]; then
+            root=true
+          fi
+
+          if [ -f frontend/package.json ]; then
+            frontend=true
+          fi
+
+          if [ -f backend/package.json ]; then
+            backend=true
+          fi
+
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "root=$root" >> "$GITHUB_OUTPUT"
+
+  frontend:
+    needs: detect-workspaces
+    if: needs.detect-workspaces.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: |
-            frontend/package-lock.json
-            backend/package-lock.json
-            database/package-lock.json
-      - run: npm run setup
-      - run: npm run check
-      - run: npm run test
-      - run: npm run build
-      - run: npm run audit
-  native-postgres:
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Type check
+        working-directory: frontend
+        run: npm run typecheck
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+      - name: Format check
+        working-directory: frontend
+        run: npm run format:check
+      - name: Unit & integration tests (with coverage)
+        working-directory: frontend
+        run: npm run test:coverage
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+          retention-days: 14
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+  frontend-e2e:
+    needs: detect-workspaces
+    if: needs.detect-workspaces.outputs.frontend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     services:
       postgres:
-        image: postgres:17
+        image: postgres:16
         env:
-          POSTGRES_PASSWORD: disposable-ci-password
-        ports: [5432:5432]
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+          POSTGRES_USER: lumavok_test
+          POSTGRES_PASSWORD: synthetic-ci-password
+          POSTGRES_DB: lumavok_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lumavok_test -d lumavok_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        ports:
+          - 15433:1025
+          - 15434:8025
+    env:
+      TEST_DATABASE_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
+      DATABASE_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
+      DIRECT_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: npm run setup
-      - name: Use the service's matching PostgreSQL clients
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          for tool in ("pg_dump", "psql"):
-              wrapper = Path(os.environ["RUNNER_TEMP"]) / ("lumavok-" + tool)
-              variables = "PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE PGCONNECT_TIMEOUT".split()
-              forwarded = " ".join("-e " + name for name in variables)
-              wrapper.write_text('#!/bin/sh\nexec docker exec -i ' + forwarded + ' "$LUMAVOK_POSTGRES_CONTAINER" ' + tool + ' "$@"\n')
-              wrapper.chmod(0o700)
-              with open(os.environ["GITHUB_ENV"], "a") as env:
-                  env.write("LUMAVOK_" + tool.upper() + "=" + str(wrapper) + "\n")
-          PY
-      - run: npm --prefix database run test:native
-        env:
-          NODE_ENV: test
-          LUMAVOK_ALLOW_DISPOSABLE_DATABASE: "1"
-          LUMAVOK_NATIVE_TEST_URL: postgresql://postgres:disposable-ci-password@127.0.0.1:5432/postgres
-          LUMAVOK_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
-  browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        mobile: ["0", "1"]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-      - run: npm run setup
-      - run: npx playwright install --with-deps chromium
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
         working-directory: frontend
-      - run: npm run test:e2e
-        env:
-          CI: "true"
-          E2E_MOBILE: ${{ matrix.mobile }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
+        run: npm ci
+      - name: Install API and database dependencies
+        run: npm ci --prefix backend && npm ci --prefix database/full-database-design
+      - name: Generate Prisma clients
+        working-directory: backend
+        run: npm run db:generate
+      # Chromium only, on every PR, for fast feedback. The full cross-browser +
+      # responsive matrix (playwright.config.ts) is intended for local/nightly runs.
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Run E2E tests
+        working-directory: frontend
+        run: npx playwright test --project=chromium-desktop
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
         with:
-          name: playwright-${{ matrix.mobile }}
-          path: |
-            frontend/playwright-report
-            frontend/test-results
+          name: playwright-report
+          path: frontend/playwright-report
           retention-days: 14
-  containers:
+
+  backend:
+    needs: detect-workspaces
+    if: needs.detect-workspaces.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      matrix:
-        component: [frontend, backend]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - run: docker build --file ${{ matrix.component }}/Dockerfile --tag lumavok-test:${{ matrix.component }} .
-      - name: Smoke-test production runtime
-        shell: bash
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
         env:
-          COMPONENT: ${{ matrix.component }}
+          POSTGRES_USER: lumavok_test
+          POSTGRES_PASSWORD: synthetic-ci-password
+          POSTGRES_DB: lumavok_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lumavok_test -d lumavok_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        ports:
+          - 15433:1025
+          - 15434:8025
+    env:
+      TEST_DATABASE_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
+      DATABASE_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
+      DIRECT_URL: postgresql://lumavok_test:synthetic-ci-password@127.0.0.1:5432/lumavok_test
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Install database workspace dependencies
+        working-directory: database/full-database-design
+        run: npm ci
+      - name: Validate schema
+        working-directory: backend
+        run: npm run db:validate
+      - name: Generate backend Prisma client
+        working-directory: backend
+        run: npm run db:generate
+      - name: Type check application and tests
+        working-directory: backend
+        run: npm run typecheck && npm run typecheck:tests
+      - name: Test database safety guards
+        working-directory: backend
+        run: npm test
+      - name: Real API and PostgreSQL integration baseline
+        working-directory: backend
+        run: npm run test:integration
+      - name: Verify isolated backup restore
+        working-directory: backend
+        env:
+          TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: npm run test:restore
+      - name: Build
+        working-directory: backend
+        run: npm run build
+      - name: Check migration parity
+        if: ${{ !cancelled() }}
+        working-directory: backend
+        run: npm run test:migrations
+
+  root-check:
+    needs: detect-workspaces
+    if: needs.detect-workspaces.outputs.root == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install root dependencies
+        run: npm ci
+      - name: Validate workspace scripts
         run: |
-          if [[ "$COMPONENT" == backend ]]; then
-            docker run --rm --entrypoint node lumavok-test:backend --input-type=module -e 'await import("sharp"); await import("@prisma/client");'
-          else
-            docker run --detach --name lumavok-web-check --publish 127.0.0.1:3000:3000 lumavok-test:frontend
-            trap 'docker logs lumavok-web-check; docker rm --force lumavok-web-check' EXIT
-            for attempt in {1..30}; do
-              if curl --fail --silent http://127.0.0.1:3000/login > /dev/null; then exit 0; fi
-              sleep 2
-            done
-            exit 1
-          fi
+          if node -e "const pkg = require('./package.json'); process.exit(pkg.scripts && pkg.scripts.lint ? 0 : 1)"; then npm run lint; else echo "No root lint script found; skipping."; fi
+          if node -e "const pkg = require('./package.json'); process.exit(pkg.scripts && pkg.scripts.test ? 0 : 1)"; then npm run test; else echo "No root test script found; skipping."; fi
+          if node -e "const pkg = require('./package.json'); process.exit(pkg.scripts && pkg.scripts.build ? 0 : 1)"; then npm run build; else echo "No root build script found; skipping."; fi

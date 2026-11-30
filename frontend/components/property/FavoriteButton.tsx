@@ -1,14 +1,12 @@
 "use client";
-import { useUi } from "@/components/common/UiText";
 
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { getErrorMessage } from "@/lib/errors";
-import { useAuthStore } from "@/store/authStore";
 import { Heart } from "lucide-react";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
+import Link from "next/link";
 
 import { useIsFavorited, useToggleFavorite } from "@/hooks/useFavorites";
+import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 
 const MotionHeart = motion.create(Heart);
@@ -34,11 +32,23 @@ export function FavoriteButton({
   size = "sm",
   className,
 }: FavoriteButtonProps) {
-  const ui = useUi();
-  const router = useRouter();
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const authenticated = useAuthStore((state) => state.isAuthenticated);
   const isFavorited = useIsFavorited(propertyId);
   const toggle = useToggleFavorite();
+  if (!authenticated)
+    return (
+      <Link
+        href="/login"
+        aria-label={`Sign in to save ${propertyTitle}`}
+        className={cn(
+          "bg-background/90 focus-visible:ring-ring inline-flex size-9 items-center justify-center rounded-full focus-visible:ring-3",
+          size === "lg" && "size-11 border",
+          className,
+        )}
+      >
+        <Heart aria-hidden className="size-4.5" />
+      </Link>
+    );
 
   return (
     <button
@@ -47,22 +57,15 @@ export function FavoriteButton({
       aria-pressed={isFavorited}
       aria-label={
         isFavorited
-          ? ui("Remove {{value0}} from saved properties", {
-              value0: propertyTitle,
-            })
-          : ui("Save {{value0}}", { value0: propertyTitle })
+          ? `Remove ${propertyTitle} from saved properties`
+          : `Save ${propertyTitle}`
       }
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (!isAuthenticated) {
-          router.push(
-            `/login?redirect=${encodeURIComponent(window.location.pathname)}`,
-          );
-          return;
-        }
         toggle.mutate(propertyId, {
-          onError: (error) => toast.error(getErrorMessage(error)),
+          onError: () =>
+            toast.error("Could not update saved properties. Please try again."),
         });
       }}
       className={cn(

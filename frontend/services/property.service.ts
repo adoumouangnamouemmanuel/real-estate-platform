@@ -60,9 +60,7 @@ export const propertyService = {
     return Promise.all(
       ids.map((id) =>
         api
-          .get<ApiResponse<Property>>(
-            `/properties/by-id/${encodeURIComponent(id)}`,
-          )
+          .get<ApiResponse<Property>>(`/properties/${id}`)
           .then((res) => res.data.data)
           .catch((error: unknown) => {
             if (isAxiosError(error) && error.response?.status === 404)
@@ -75,9 +73,7 @@ export const propertyService = {
 
   getPropertyBySlug: (slug: string): Promise<PropertyDetail> =>
     api
-      .get<ApiResponse<PropertyDetail>>(
-        `/properties/${encodeURIComponent(slug)}`,
-      )
+      .get<ApiResponse<PropertyDetail>>(`/properties/${slug}`)
       .then((res) => res.data.data),
 
   /**

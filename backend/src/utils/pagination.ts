@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { BadRequestError } from "./errors.js";
 export interface PaginatedResult<T> {
   items: T[];
@@ -6,38 +7,25 @@ export interface PaginatedResult<T> {
   pageSize: number;
   totalPages: number;
 }
-
 export interface PaginationParams {
   page?: number;
   pageSize?: number;
 }
-
-const DEFAULT_PAGE_SIZE = 12;
-
-export function parsePagination(params: PaginationParams): {
-  skip: number;
-  take: number;
-  page: number;
-  pageSize: number;
-} {
-  if (
-    (params.page !== undefined &&
-      (!Number.isSafeInteger(params.page) ||
-        params.page < 1 ||
-        params.page > 1000000)) ||
-    (params.pageSize !== undefined &&
-      (!Number.isSafeInteger(params.pageSize) || params.pageSize < 1))
-  )
-    throw new BadRequestError("Invalid pagination");
-  const page = params.page ?? 1;
-  const pageSize = Math.max(
-    1,
-    Math.min(100, params.pageSize ?? DEFAULT_PAGE_SIZE),
-  );
-  const skip = (page - 1) * pageSize;
-  return { skip, take: pageSize, page, pageSize };
+export function parsePagination(params: PaginationParams) {
+  const parsed = z
+    .object({
+      page: z.number().int().min(1).default(1),
+      pageSize: z.number().int().min(1).max(100).default(12),
+    })
+    .safeParse(params);
+  if (!parsed.success)
+    throw new BadRequestError("Invalid pagination.", "VALIDATION_ERROR");
+  return {
+    ...parsed.data,
+    skip: (parsed.data.page - 1) * parsed.data.pageSize,
+    take: parsed.data.pageSize,
+  };
 }
-
 export function paginateResult<T>(
   items: T[],
   total: number,

@@ -1,44 +1,42 @@
 import type { Request, Response, NextFunction } from "express";
-import * as uploadService from "./upload.service.js";
 import type { AuthenticatedRequest } from "../../types/index.js";
+import { BadRequestError } from "../../utils/errors.js";
 import { sendSuccess } from "../../utils/response.js";
-
+import * as service from "./upload.service.js";
 export async function uploadFile(
   req: Request,
   res: Response,
   next: NextFunction,
-): Promise<void> {
+) {
   try {
-    if (!req.file) {
-      res.status(400).json({
-        success: false,
-        message: "No file uploaded",
-        code: "BAD_REQUEST",
-      });
-      return;
-    }
-    const result = await uploadService.saveFile(
-      (req as AuthenticatedRequest).user.developerId!,
-      req.file.buffer,
+    if (!req.file) throw new BadRequestError("No file uploaded");
+    if (req.body.folder && req.body.folder !== "listings")
+      throw new BadRequestError("Invalid upload folder");
+    sendSuccess(
+      res,
+      await service.saveFile(
+        req.file.originalname,
+        req.file.buffer,
+        (req as AuthenticatedRequest).user.developerId!,
+      ),
+      201,
     );
-    sendSuccess(res, result, 201, "File uploaded");
-  } catch (err) {
-    next(err);
+  } catch (error) {
+    next(error);
   }
 }
-
 export async function deleteUpload(
   req: Request,
   res: Response,
   next: NextFunction,
-): Promise<void> {
+) {
   try {
-    await uploadService.deleteUpload(
+    await service.deleteUpload(
+      String(req.params.publicId),
       (req as AuthenticatedRequest).user.developerId!,
-      req.params.publicId as string,
     );
-    sendSuccess(res, null, 200, "Upload deleted");
-  } catch (err) {
-    next(err);
+    sendSuccess(res, null);
+  } catch (error) {
+    next(error);
   }
 }

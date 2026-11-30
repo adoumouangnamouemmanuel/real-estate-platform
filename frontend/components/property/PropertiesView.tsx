@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { Info } from "lucide-react";
 
@@ -41,8 +40,7 @@ export function PropertiesView({
   lede,
   emptyDescription,
 }: PropertiesViewProps) {
-  const ui = useUi();
-  const { data, isLoading, isError, error } = useProperties(filters);
+  const { data, isLoading, isError, error, refetch } = useProperties(filters);
   const updateParams = useFilterNavigation<GetPropertiesParams>();
 
   function handleFilterChange(partial: Partial<GetPropertiesParams>) {
@@ -81,7 +79,7 @@ export function PropertiesView({
                 {data.total === 1 ? " listing" : " listings"}
               </>
             ) : (
-              ui("Loading listings")
+              "Loading listings"
             )}
           </p>
           <SortSelect
@@ -94,32 +92,29 @@ export function PropertiesView({
           <p className="text-muted-foreground border-border flex items-start gap-2 border-l-2 py-1 pl-3 text-sm">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              <UiText
-                text={
-                  "Sale prices and monthly rents are being ordered together."
-                }
-              />{" "}
+              Sale prices and monthly rents are being ordered together.{" "}
               <button
                 type="button"
                 onClick={() => handleFilterChange({ listingType: "SALE" })}
                 className="text-foreground focus-visible:ring-ring/50 rounded-sm underline underline-offset-2 outline-none focus-visible:ring-3"
               >
-                <UiText text={"Show sales only"} />{" "}
+                Show sales only
               </button>{" "}
-              <UiText text={"or"} />{" "}
+              or{" "}
               <button
                 type="button"
                 onClick={() => handleFilterChange({ listingType: "RENT" })}
                 className="text-foreground focus-visible:ring-ring/50 rounded-sm underline underline-offset-2 outline-none focus-visible:ring-3"
               >
-                <UiText text={"rentals only"} />{" "}
+                rentals only
               </button>{" "}
-              <UiText text={"to compare like with like."} />{" "}
+              to compare like with like.
             </span>
           </p>
         )}
 
         <PropertyGrid
+          onRetry={() => void refetch()}
           properties={data?.items ?? []}
           isLoading={isLoading}
           isError={isError}

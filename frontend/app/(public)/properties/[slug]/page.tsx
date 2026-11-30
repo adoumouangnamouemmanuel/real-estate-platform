@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { CatalogueError } from "@/lib/server-api";
 import { notFound } from "next/navigation";
 
 import { PropertyDetailView } from "@/components/property/PropertyDetailView";
 import { APP_NAME } from "@/constants/config";
-import { serverPropertyService as propertyService } from "@/lib/server-api";
+import { propertyService } from "@/services";
 
 interface PropertyDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -33,10 +32,7 @@ export default async function PropertyDetailPage({
 
   const property = await propertyService
     .getPropertyBySlug(slug)
-    .catch((error: unknown) => {
-      if (error instanceof CatalogueError && error.status === 404) notFound();
-      throw error;
-    });
+    .catch(() => notFound());
 
   const relatedProperties =
     await propertyService.getRelatedProperties(property);

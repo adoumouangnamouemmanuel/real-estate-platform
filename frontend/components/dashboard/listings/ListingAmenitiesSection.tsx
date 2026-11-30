@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { X } from "lucide-react";
 import { useFormContext, useWatch } from "react-hook-form";
@@ -21,59 +20,53 @@ import type { Feature } from "@/types";
  * developer can scan what they've chosen without hunting through the pool.
  */
 export function ListingAmenitiesSection() {
-  const ui = useUi();
   const { control, getValues, setValue } = useFormContext<ListingFormValues>();
   const category = useWatch({ control, name: "category" }) as
     PropertyCategory | undefined;
   const amenities = useWatch({ control, name: "amenities" }) ?? [];
-  const { data: features, isLoading } = useFeatures(category);
+  const { data: features, isLoading, isError, refetch } = useFeatures(category);
 
-  function toggle(featureId: string) {
+  function toggle(featureName: string) {
     const current = getValues("amenities") ?? [];
-    const next = current.includes(featureId)
-      ? current.filter((item) => item !== featureId)
-      : [...current, featureId];
+    const next = current.includes(featureName)
+      ? current.filter((item) => item !== featureName)
+      : [...current, featureName];
     setValue("amenities", next, { shouldDirty: true });
   }
 
   if (!category) {
     return (
       <DashboardSection
-        title={ui("Features & amenities")}
-        description={ui(
-          "Choose a category in Basics to see available features.",
-        )}
+        title="Features & amenities"
+        description="Choose a category in Basics to see available features."
       >
         <p className="text-muted-foreground text-sm">
-          <UiText text={"No category selected yet."} />{" "}
+          No category selected yet.
         </p>
       </DashboardSection>
     );
   }
 
   const selected: Feature[] = (features ?? []).filter((feature) =>
-    amenities.includes(feature.id),
+    amenities.includes(feature.name),
   );
 
   return (
     <DashboardSection
-      title={ui("Features & amenities")}
-      description={ui("Select what this property offers.")}
+      title="Features & amenities"
+      description="Select what this property offers."
     >
       <div className="flex flex-col gap-4">
         {selected.length > 0 && (
-          <div
-            className="flex flex-wrap gap-2"
-            aria-label={ui("Selected features")}
-          >
+          <div className="flex flex-wrap gap-2" aria-label="Selected features">
             {selected.map((feature) => {
               const Icon = getFeatureIcon(feature.iconName);
               return (
                 <button
                   key={feature.id}
                   type="button"
-                  aria-label={ui("Remove {{value0}}", { value0: feature.name })}
-                  onClick={() => toggle(feature.id)}
+                  aria-label={`Remove ${feature.name}`}
+                  onClick={() => toggle(feature.name)}
                   className="bg-primary/10 text-primary ring-primary/20 hover:bg-primary/15 inline-flex items-center gap-1.5 rounded-full py-1 pr-1.5 pl-2.5 text-xs font-medium ring-1 transition-colors"
                 >
                   <Icon className="size-3.5" aria-hidden />
@@ -85,21 +78,26 @@ export function ListingAmenitiesSection() {
           </div>
         )}
 
-        {isLoading ? (
-          <p className="text-muted-foreground text-sm">
-            <UiText text={"Loading features…"} />
-          </p>
+        {isError ? (
+          <div role="alert">
+            Features could not be loaded.{" "}
+            <button type="button" onClick={() => void refetch()}>
+              Retry
+            </button>
+          </div>
+        ) : isLoading ? (
+          <p className="text-muted-foreground text-sm">Loading features…</p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
             {(features ?? []).map((feature) => {
-              const isSelected = amenities.includes(feature.id);
+              const isSelected = amenities.includes(feature.name);
               const Icon = getFeatureIcon(feature.iconName);
               return (
                 <button
                   key={feature.id}
                   type="button"
                   aria-pressed={isSelected}
-                  onClick={() => toggle(feature.id)}
+                  onClick={() => toggle(feature.name)}
                   className={`ring-border flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm ring-1 transition-colors ${
                     isSelected
                       ? "bg-primary/10 ring-primary/30"

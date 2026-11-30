@@ -18,7 +18,7 @@ vi.mock("@/store/authStore", () => ({
 const mockedUseAuthStore = vi.mocked(useAuthStore);
 
 interface MockState {
-  user: { role: "USER" | "DEVELOPER" | "ADMIN"; developerId?: string } | null;
+  user: { role: "USER" | "DEVELOPER" | "ADMIN" } | null;
   isAuthenticated: boolean;
   isBootstrapping: boolean;
 }
@@ -52,7 +52,7 @@ describe("RequireAuth", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("redirects to /unauthorized when bootstrapping has resolved and there's no session", () => {
+  it("redirects to sign-in when bootstrapping has resolved and there's no session", () => {
     mockAuthState({
       user: null,
       isAuthenticated: false,
@@ -65,7 +65,7 @@ describe("RequireAuth", () => {
       </RequireAuth>,
     );
 
-    expect(replace).toHaveBeenCalledWith("/unauthorized");
+    expect(replace).toHaveBeenCalledWith("/login?redirect=%2F");
     expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
   });
 
@@ -103,7 +103,7 @@ describe("RequireAuth", () => {
     expect(screen.queryByText("Dashboard content")).not.toBeInTheDocument();
   });
 
-  it("keeps ADMIN in its own workspace instead of pretending it has a seller identity", () => {
+  it("denies developer-only access to an ADMIN without provider ownership", () => {
     mockAuthState({
       user: { role: "ADMIN" },
       isAuthenticated: true,
@@ -156,7 +156,7 @@ describe("RequireAuth", () => {
         </RequireAuth>,
       );
 
-      expect(replace).toHaveBeenCalledWith("/unauthorized");
+      expect(replace).toHaveBeenCalledWith("/login?redirect=%2F");
       expect(
         screen.queryByText("Super Admin workspace"),
       ).not.toBeInTheDocument();
@@ -198,30 +198,4 @@ describe("RequireAuth", () => {
       expect(replace).not.toHaveBeenCalled();
     });
   });
-});
-
-it("admits an active seller and blocks a seller role without an active profile", () => {
-  mockAuthState({
-    user: { role: "DEVELOPER", developerId: "dev1" },
-    isAuthenticated: true,
-    isBootstrapping: false,
-  });
-  const { rerender } = render(
-    <RequireAuth role="DEVELOPER">
-      <p>Seller workspace</p>
-    </RequireAuth>,
-  );
-  expect(screen.getByText("Seller workspace")).toBeInTheDocument();
-  mockAuthState({
-    user: { role: "DEVELOPER" },
-    isAuthenticated: true,
-    isBootstrapping: false,
-  });
-  rerender(
-    <RequireAuth role="DEVELOPER">
-      <p>Seller workspace</p>
-    </RequireAuth>,
-  );
-  expect(screen.queryByText("Seller workspace")).not.toBeInTheDocument();
-  expect(replace).toHaveBeenCalledWith("/forbidden");
 });

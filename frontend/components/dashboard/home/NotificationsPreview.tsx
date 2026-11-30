@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 import { Bell } from "lucide-react";
@@ -34,9 +33,7 @@ function NotificationRow({ notification }: { notification: Notification }) {
                 className="size-2 shrink-0 rounded-full bg-sky-500"
                 aria-hidden
               />
-              <span className="sr-only">
-                <UiText text={"Unread:"} />{" "}
-              </span>
+              <span className="sr-only">Unread: </span>
             </>
           )}
           {notification.title}
@@ -55,7 +52,6 @@ function NotificationRow({ notification }: { notification: Notification }) {
 
 /** The latest notifications, with unread items visually and non-visually marked. */
 export function NotificationsPreview() {
-  const ui = useUi();
   const { data, isLoading, isError } = useDashboardNotifications();
 
   const viewAll = isFeatureEnabled("DASHBOARD_NOTIFICATIONS") ? (
@@ -63,21 +59,21 @@ export function NotificationsPreview() {
       href={ROUTES.NOTIFICATIONS}
       className={buttonVariants({ variant: "ghost", size: "sm" })}
     >
-      <UiText text={"View all"} />{" "}
+      View all
     </Link>
   ) : undefined;
 
   return (
     <DashboardSection
-      title={ui("Notifications")}
-      description={ui("Your latest updates.")}
+      title="Notifications"
+      description="Your latest updates."
       icon={Bell}
       action={viewAll}
     >
       {isError ? (
         <ErrorState
-          title={ui("Couldn't load your notifications.")}
-          description={ui("Please refresh the page to try again.")}
+          title="Couldn't load your notifications."
+          description="Please refresh the page to try again."
         />
       ) : isLoading || !data ? (
         <div className="flex flex-col gap-3">
@@ -87,8 +83,8 @@ export function NotificationsPreview() {
         </div>
       ) : data.length === 0 ? (
         <EmptyState
-          title={ui("You're all caught up")}
-          description={ui("New notifications will show up here.")}
+          title="You're all caught up"
+          description="New notifications will show up here."
         />
       ) : (
         <ul className="-mx-2 flex flex-col gap-1">

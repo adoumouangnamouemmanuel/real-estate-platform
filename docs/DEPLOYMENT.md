@@ -1,92 +1,42 @@
-# Deployment
+# Lumavok Real State deployment and recovery
 
-Operators release Lumavok only after database recovery, authorization and real-provider acceptance are verified for the intended environment. Source publication and a passing CI run do not authorize production changes. The documented workflow keeps Supabase on Free and separates database migration from application deployment.
+The selected hosted production target uses [Vercel Hobby and Supabase](VERCEL_SUPABASE_DEPLOYMENT.md). Follow that runbook for the supplied production projects and consult the [reconciliation report](PRODUCTION_RECONCILIATION_REPORT.md) for database changes already applied. The Docker instructions below remain an alternative self-hosted deployment.
 
-## Configuration
+Lumavok is the company. This runbook prepares deployment tooling; it does not represent a live release. Use Node 24 LTS and Docker Compose v2. Production SMTP, domains, DNS, TLS reachability, operator ownership, and external backup retention must be configured before release.
 
-Real values remain in a secret manager or protected environment files outside Git. The committed examples describe the expected shape; they do not supply deployable credentials.
+## Configuration and release
 
-| Variable | Responsibility |
-| --- | --- |
-| `DATABASE_URL` | API-only connection for a non-owner login inheriting `lumavok_runtime`, with verified TLS/pooler settings |
-| `DIRECT_URL` | Administrative connection for the separate migration process; rejected by the production API |
-| `SUPABASE_URL` | Intended project URL; HTTPS in production |
-| `SUPABASE_PUBLISHABLE_KEY` | Auth publishable/public key used by the API |
-| `SUPABASE_STORAGE_KEY` | Server-only Storage credential, separate from database and migration logins; required in production |
-| `CORS_ORIGIN` | Exact web origin, HTTPS in production, without a trailing path |
-| `AUTH_REDIRECT_URL` | Approved HTTPS recovery URL, also configured in managed Auth |
-| `AUTH_COOKIE_NAME` | `refresh_token` by default; must match the frontend navigation gate |
-| `REFRESH_TOKEN_EXPIRES_IN_DAYS` | Cookie lifetime from 1 to 30 days, default 7; managed Auth owns session validity |
-| `CONTENT_READ_MODE` | `localized` normally; `legacy` is a controlled compatibility/rollback setting |
-| `TRUST_PROXY_HOPS` | Default 0; operators change it only after verifying the proxy chain and blocking bypass ingress |
-| `TERMS_URL`, `PRIVACY_URL` | Frontend server-only HTTPS links to approved published legal policies |
-| `PORT`, `NODE_ENV` | API port 4000 and runtime mode; production enforces secure-cookie/configuration checks |
-| `BACKEND_API_URL` | Frontend server-only API target; local default `http://localhost:4000`, container build default `http://api:4000` |
+1. Copy `infrastructure/.env.example` to the ignored `infrastructure/.env`. Generate independent random secrets and URL-safe database passwords. Keep the 64-character hexadecimal mail key backed up securely: losing it makes queued mail unreadable. Never commit filled environment files.
+2. Review `infrastructure/compose.yml`. Only Caddy publishes ports. API storage and PostgreSQL use persistent volumes. The application role has CRUD privileges, but no schema changes or audit mutation privileges. Only the migration role performs DDL.
+3. Set `PROXY_IP` and `PROXY_SUBNET` together if the default network conflicts locally. The API trusts that exact proxy address for client IPs; direct requests cannot choose arbitrary forwarded addresses. Do not expose the API port or broaden proxy trust.
+4. On a Linux Docker host, run `sh infrastructure/scripts/release.sh REVIEWED_IMAGE_TAG infrastructure/.env`. The script builds first, pauses API writers, takes a matching database/media snapshot, verifies restoration in a disposable database, deploys forward migrations, seeds lookup data, grants runtime privileges, and waits for health checks. An error leaves maintenance in place for operator investigation.
+5. Bootstrap the first administrator explicitly with the migration image: `docker compose --env-file infrastructure/.env -f infrastructure/compose.yml run --rm -e ADMIN_BOOTSTRAP=true -e ADMIN_EMAIL -e ADMIN_PASSWORD migrate npm run admin:create`. Export a unique email and a password of at least 16 characters beforehand; unset the password afterward. Existing user accounts are not silently promoted.
+6. Check public browsing, signup, approval, image publication, WhatsApp recipient, viewing receipt and management, password reset, and administrative withdrawal with synthetic accounts. Confirm mail delivery to the actual provider, readiness monitoring, and operational report handling before admitting users.
 
-Browser configuration receives no database URL or privileged key. Next.js rewrites are part of the build, so a changed API proxy target requires rebuilding the frontend. Managed TLS/pooler compatibility requires a real login test with the pinned Prisma version. Behind a proxy, a value of zero also affects per-IP rate limits; operators verify legitimate-user behavior as well as spoofing resistance.
+The manual GitHub release workflows validate and package tooling and build images. They do not connect to a server, publish images, or deploy. Configure a protected release environment separately when live deployment is authorized.
 
-## Database migration selection
+## Migrations and existing data
 
-| Migration | Purpose |
-| --- | --- |
-| `20260629000000_init` | Original retained baseline |
-| `20261026000100_reconcile_observed_enums` | Compatible enum reconciliation |
-| `20261026000200_expand_bilingual_core` | Localization, managed identity, relationships, constraints and indexes |
-| `20261026000300_enforce_runtime_security` | Runtime role, RLS/grants, protected fields, sessions and counters |
-| `20261028100816_integrate_media_events_and_indexes` | Notifications, indexes, asset lifecycle and service-role isolation |
+Never run `db push`, `migrate reset`, or `docker compose down -v` against a populated environment. The original migration is preserved; the launch foundation is a transactional forward migration. Test it against a restored copy of the actual database before production. PostgreSQL enum, column, constraint, and index changes may lock tables: plan a maintenance window proportional to the actual dataset.
 
-Enum reconciliation precedes SQL that uses the new values. Existing identifiers, source text, amounts, media and legacy Auth fields remain preserved. The stricter district/city relationship replaces an older foreign key without discarding records.
+Existing provider approvals are retained for compatibility; new signup profiles are pending. Existing notification types, messages, and read state are preserved, with a synchronization trigger for legacy readers. Legacy bcrypt refresh hashes are revoked, requiring sign-in after upgrade. Password hashes remain compatible. Unknown property currencies and rental periods are not guessed: review and complete those listings before publication. Existing media may remain linked to its original listing; new uploads must have an owner.
 
-### Existing database
+Production seeds populate cities, districts, amenities, and category eligibility only. Synthetic demonstration accounts/properties require explicit non-production `SEED_DEMO=true` and `DEMO_PASSWORD`; they are rejected in production. Review the starter city/district catalog for the chosen pilot geography.
 
-The inspected Prisma history includes two applied August migrations whose original files are unavailable:
+## Backup and restore
 
-| Original file | Recorded SHA-256 |
-| --- | --- |
-| `20260831000001_expand_enums/migration.sql` | `d65a7b8abef1ec0a04c18da2dccaabd8e1c0d9b9f8d29a3e21c28d20f64c89e5` |
-| `20260831000002_add_tables_and_columns/migration.sql` | `768cd85a9e674e8f2dd50568b26e8433e64e2eacb8320e46335422d913eee2a5` |
+Pause every application writer before `sh infrastructure/scripts/backup.sh NEW_PREFIX`. Keep the resulting `.dump`, `.media.tar.gz`, `.counts`, and `.media.sha256` together. The release script pauses the API automatically. Copy encrypted backups off the host using your operations platform and define retention and access controls.
 
-Operators either recover checksum-matching originals or follow [reviewed baseline adoption](BASELINE_AND_FREE_RESTORE.md). The adoption path verifies the actual target and recorded history without reconstructing historical SQL. Unknown history, unresolved failures, drift and unsupported gaps stop deployment. `npm --prefix database run migrate:preflight` remains read-only.
+Run `sh infrastructure/scripts/restore-test.sh PREFIX.dump PREFIX.media.tar.gz`. It creates a fresh PostgreSQL 16 container, restores the dump, compares every table's row count and every media checksum, and removes only its own temporary resources. It never restores over an existing database. A successful disposable restore proves artifact consistency, not application compatibility with an older release.
 
-An actual private backup and successful isolated restore precede migration approval. Operators rehearse the additive chain, preservation checks and relevant constraints/index lock durations on the recovery target. Local timings do not establish hosted performance. Data corrections require review; migrations do not hide destructive cleanup.
+Recovery onto a replacement host requires separately provisioned empty database/media volumes, restored artifacts, the matching application revision and secrets, runtime grants, and smoke checks before routing traffic. Preserve the failed host and backups for investigation.
 
-### Fresh isolated database
+## Rollback and operations
 
-Managed Auth must exist first. `migrate:fresh:preflight` requires an empty public application schema with `auth.users` and `auth.sessions`. The separate `migrate:fresh` command also requires explicit database/target approval references. It refuses existing application tables/history rather than deleting them.
+Keep the previous image revision available. Roll back application images only after confirming compatibility with the migrated schema. Do not automatically reverse schema changes or replay a backup over new user data. Prefer a forward fix; a full restore requires a declared recovery point and explicit acceptance of writes lost after that point.
 
-The fresh path is not an adoption shortcut for an existing database. CI Auth/Storage stand-ins do not certify managed provisioning.
+Monitor `/api/health` for process availability and `/api/ready` for database/configuration/outbox health. Worker retries are leased and bounded; exhausted or stalled mail causes readiness failure. Alert on readiness failures, repeated delivery errors, disk usage, certificate failures, and backup age. Logs contain route templates/request IDs rather than token-bearing query URLs. Configure host-level monitoring and a named responder before launch. Never log SMTP credentials, recovery links, cookies, or request bodies.
 
-## Runtime and provider preparation
+Physical low-end Android testing, production field-network measurements, real SMTP deliverability, server provisioning, alert routing, off-host backup replication, and a production rehearsal remain operator release gates.
 
-1. Operators provision a dedicated login with `NOSUPERUSER INHERIT NOBYPASSRLS NOCREATEDB NOCREATEROLE`, membership only in `lumavok_runtime` and no application-table ownership. The secret is supplied securely. Startup must pass with the actual login and intended pooler; `postgres` followed by `SET ROLE` is rejected.
-2. Operators configure Auth email confirmation, SMTP, approved redirects, session lifetimes, recovery and revocation. Recovery email uses `{{ .RedirectTo }}#token={{ .TokenHash }}` with an allowlisted `/reset-password` redirect. Confirmation links retain the provider confirmation URL with an approved login redirect. Operators verify actual template/provider behavior before cutover. Historical Auth failures require fresh checks.
-3. Existing accounts are linked only through a reviewed, verified identity mapping using [link-auth-identity.sql](../database/operations/link-auth-identity.sql). An unverified email or editable metadata is insufficient proof. Initial administrator assignment is a separate privileged decision.
-4. Operators provision the private `property-media` bucket with the reviewed [operation](../database/operations/provision-private-storage.sql). Existing public buckets are not silently changed. Valid/invalid bytes, owner isolation, draft privacy, expiry and deletion are tested against the real service.
-5. Sellers and administrators review source languages, translations, monetary terms and public contact details. `content:check` verifies a private manifest before the separately approved `content:apply` operation. Original-value preconditions prevent stale backfills. Original seeds are not run over shared data.
-6. Operators verify ingress restrictions, the exact proxy chain, CORS, cookie scheme/domain, upload limits and legal-policy URLs. Only seller-approved business email is public; login addresses are not copied into contact fields automatically.
-
-## CI and release controls
-
-The six CI jobs cover quality/build/audit checks, native PostgreSQL, desktop/mobile browser journeys and both containers. Their databases are disposable and require no production secrets. The recorded repository controls are summarized in [Operations status](OPERATIONS_STATUS.md); operators recheck effective settings before release.
-
-`release.yml` is manually dispatched with an exact 40-character commit and a successful CI run. The protected `release` environment and `RELEASE_ENABLED=true` gate the build/publication of commit-tagged GHCR candidates. Operators retain the resulting immutable image digests.
-
-`deploy.yml` is also manual. The selected protected `staging` or `production` environment requires approval and `DEPLOYMENT_ENABLED=true`. Required secrets are `DEPLOY_HOST`, `DEPLOY_USER`, `SSH_PRIVATE_KEY` and `SSH_KNOWN_HOSTS`. Operators verify host keys independently and use a restricted deploy identity plus host-side registry access. Source files do not provision these settings.
-
-The last recorded release/deployment flags were disabled. Production remains separately approved even when flags and references are populated.
-
-## Container host
-
-The target host receives the reviewed `compose.yml`, deployment script, private API/web environment files and approved GHCR image digests. The supplied deployment expects `/srv/lumavok/`. A TLS reverse proxy uses the Nginx location example inside an existing valid TLS server block.
-
-The web port binds to loopback, and the API has no public host port. Compose does not create DNS, TLS certificates, managed databases, backups or secrets. The deployment script accepts only GHCR `@sha256:` references, serializes changes and records the release pointer after health checks pass. It never runs migrations.
-
-A failed health check may leave candidate containers running. Operators inspect state and perform an explicit rollback; automatic recovery is not guaranteed.
-
-## Acceptance and rollback
-
-Production approval requires recorded evidence for actual backup restoration; schema/history/data preservation; restricted runtime access and denied operations; real Auth email/session flows; French/English retrieval and editing; private media ownership/expiry/deletion; reviewed legal content; monitoring; container health; proxy/TLS behavior; and rollback.
-
-Application rollback uses previously approved image digests. `.release.previous.env` records the earlier successful release and is reviewed before use. Additive schema objects can remain during an application rollback. Operators stop writes if integrity is uncertain rather than disabling policies or dropping populated structures.
-
-Database recovery uses a tested forward correction or restoration into a separate recovery target followed by an approved cutover. Newer writes require reconciliation. A stale backup is not lossless recovery. Destructive down migrations are not supplied, and no production restoration or deployment is established by the recorded fixture tests.
+Local desktop and mobile Chromium pass a synthetic constrained-network check; see the implementation report for its provisional budget and limits. The web shell restores sessions through the API host; do not broaden refresh cookies to unrelated hosts or infer authorization from proxy cookie presence.

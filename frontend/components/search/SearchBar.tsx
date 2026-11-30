@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -15,7 +14,6 @@ interface SearchBarProps {
 }
 
 export function SearchBar({ variant = "solid" }: SearchBarProps) {
-  const ui = useUi();
   const router = useRouter();
   const [query, setQuery] = useState("");
 
@@ -45,14 +43,14 @@ export function SearchBar({ variant = "solid" }: SearchBarProps) {
       )}
     >
       <label htmlFor="search-query" className="sr-only">
-        <UiText text={"Search by city, neighborhood, or property name"} />{" "}
+        Search by city, neighborhood, or property name
       </label>
       <input
         id="search-query"
         type="text"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder={ui("Search by city, neighborhood, or property name")}
+        placeholder="Search by city, neighborhood, or property name"
         className={cn(
           "flex-1 bg-transparent px-2 text-sm outline-none",
           variant === "glass"
@@ -60,7 +58,7 @@ export function SearchBar({ variant = "solid" }: SearchBarProps) {
             : "placeholder:text-muted-foreground",
         )}
       />
-      <Button type="submit" size="icon" aria-label={ui("Search")}>
+      <Button type="submit" size="icon" aria-label="Search">
         <Search />
       </Button>
     </form>

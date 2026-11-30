@@ -1,4 +1,3 @@
-import { UiText } from "@/components/common/UiText";
 import type { LucideIcon } from "lucide-react";
 
 import { AnimatedNumber } from "@/components/motion";
@@ -62,15 +61,13 @@ export function StatCard({
       <CardContent className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <span className="text-muted-foreground text-sm font-medium">
-            <UiText text={label} />
+            {label}
           </span>
           <span className="text-2xl font-semibold tracking-tight">
             <AnimatedNumber value={value} format={format} />
           </span>
           {hint && (
-            <span className="text-muted-foreground text-xs">
-              <UiText text={hint} />
-            </span>
+            <span className="text-muted-foreground text-xs">{hint}</span>
           )}
         </div>
         <div className="flex flex-col items-end gap-2">
@@ -86,8 +83,9 @@ export function StatCard({
           ) : (
             hasTrend && (
               <span className="text-muted-foreground text-right text-[10px] text-nowrap">
-                <UiText text={"Not enough"} /> <br />
-                <UiText text={"activity yet"} />{" "}
+                Not enough
+                <br />
+                activity yet
               </span>
             )
           )}

@@ -1,32 +1,29 @@
 ---
 name: Bug report
-about: Report a reproducible defect or regression
+about: Report a defect or regression
 title: "[BUG] "
 labels: [bug, needs-review]
 assignees: []
 ---
 
-## Problem
+## Summary
 
-<!-- Reporters describe the observed behavior and its effect on users or contributors. -->
+Describe the bug clearly and concisely.
 
-## Reproduction
+## Steps to Reproduce
 
 1.
 2.
 3.
 
-## Expected behavior
+## Expected Behavior
 
-## Observed behavior
+## Actual Behavior
 
 ## Environment
 
-- Branch and commit:
-- Affected component or route:
-- Browser and device:
-- Selected language:
+- Browser / Device:
+- Branch / Commit:
+- Area:
 
-## Evidence
-
-<!-- Screenshots and sanitized logs. Credentials and private records remain excluded. -->
+## Screenshots / Logs

@@ -71,9 +71,9 @@ export const notificationService = {
     return res.data.data;
   },
 
-  markAllAsRead: (): Promise<{ updatedCount: number }> =>
+  markAllAsRead: (): Promise<{ updated: string[] }> =>
     api
-      .patch<ApiResponse<{ updatedCount: number }>>(
+      .patch<ApiResponse<{ updated: string[] }>>(
         "/developers/me/notifications/read-all",
       )
       .then((res) => res.data.data),

@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -27,7 +26,6 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ redirectTo }: LoginFormProps) {
-  const ui = useUi();
   const router = useRouter();
   const { setAuth } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
@@ -72,7 +70,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       className="flex flex-col gap-4"
     >
       <FormField
-        label={ui("Email")}
+        label="Email"
         htmlFor="login-email"
         error={errors.email?.message}
       >
@@ -86,7 +84,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       </FormField>
 
       <FormField
-        label={ui("Password")}
+        label="Password"
         htmlFor="login-password"
         error={errors.password?.message}
       >
@@ -103,7 +101,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
           href={ROUTES.FORGOT_PASSWORD}
           className="text-primary text-sm hover:underline"
         >
-          <UiText text={"Forgot password?"} />{" "}
+          Forgot password?
         </Link>
       </div>
 
@@ -114,7 +112,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       )}
 
       <Button type="submit" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? ui("Signing in…") : ui("Sign in")}
+        {isSubmitting ? "Signing in…" : "Sign in"}
       </Button>
     </form>
   );

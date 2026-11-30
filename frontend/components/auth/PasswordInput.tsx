@@ -1,5 +1,4 @@
 "use client";
-import { useUi } from "@/components/common/UiText";
 
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
@@ -12,7 +11,6 @@ function PasswordInput({
   className,
   ...props
 }: Omit<React.ComponentProps<"input">, "type">) {
-  const ui = useUi();
   const [visible, setVisible] = useState(false);
 
   return (
@@ -25,7 +23,7 @@ function PasswordInput({
       <button
         type="button"
         onClick={() => setVisible((prev) => !prev)}
-        aria-label={visible ? ui("Hide password") : ui("Show password")}
+        aria-label={visible ? "Hide password" : "Show password"}
         aria-pressed={visible}
         className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex w-9 items-center justify-center"
       >

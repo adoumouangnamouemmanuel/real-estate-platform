@@ -13,6 +13,15 @@ const media: PropertyMedia[] = [
 ];
 
 describe("PropertyMediaGallery", () => {
+  it("labels illustrative photographs rather than presenting them as property evidence", () => {
+    render(
+      <PropertyMediaGallery
+        media={[{ ...media[0], publicId: "demo/house/photo" }]}
+        title="Test Property"
+      />,
+    );
+    expect(screen.getByText(/Illustrative demo photos/)).toBeInTheDocument();
+  });
   it("renders one thumbnail per photo, labelled with its position", () => {
     render(<PropertyMediaGallery media={media} title="Test Property" />);
 

@@ -1,21 +1,11 @@
 import type { Request, Response, NextFunction } from "express";
 import * as authService from "./auth.service.js";
-import type {
-  LoginInput,
-  RegisterInput,
-  ForgotPasswordInput,
-  ResetPasswordInput,
-} from "./auth.schema.js";
+import type { LoginInput, RegisterInput, ForgotPasswordInput, ResetPasswordInput } from "./auth.schema.js";
 import { sendSuccess } from "../../utils/response.js";
-import { ApiError } from "../../utils/errors.js";
 import { getEnv } from "../../config/env.js";
 import type { AuthenticatedRequest } from "../../types/index.js";
 
-export async function login(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function login(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const input = req.body as LoginInput;
     const { session, refreshToken, expiresAt } = await authService.login(
@@ -31,35 +21,23 @@ export async function login(
   }
 }
 
-export async function register(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function register(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const input = req.body as RegisterInput;
-    const result = await authService.register(
+    const { session, refreshToken, expiresAt } = await authService.register(
       input,
       req.headers["user-agent"],
       req.ip,
     );
 
-    if ("requiresEmailConfirmation" in result) {
-      sendSuccess(res, result, 202, "Check your email to confirm your account");
-      return;
-    }
-    setRefreshCookie(res, result.refreshToken, result.expiresAt);
-    sendSuccess(res, result.session, 201, "Registration successful");
+    setRefreshCookie(res, refreshToken, expiresAt);
+    sendSuccess(res, session, 201, "Registration successful");
   } catch (err) {
     next(err);
   }
 }
 
-export async function refresh(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function refresh(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const env = getEnv();
     const rawRefreshToken = req.cookies[env.AUTH_COOKIE_NAME];
@@ -82,28 +60,14 @@ export async function refresh(
     setRefreshCookie(res, refreshToken, expiresAt);
     sendSuccess(res, session, 200, "Token refreshed");
   } catch (err) {
-    if (err instanceof ApiError && err.statusCode === 401)
-      res.clearCookie(getEnv().AUTH_COOKIE_NAME, {
-        path: "/",
-        httpOnly: true,
-        secure: getEnv().NODE_ENV === "production",
-        sameSite: "strict",
-      });
     next(err);
   }
 }
 
-export async function logout(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function logout(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const authReq = req as AuthenticatedRequest;
-    await authService.logout(
-      req.headers.authorization?.slice(7) ?? "",
-      req.cookies[getEnv().AUTH_COOKIE_NAME] ?? "",
-    );
+    await authService.logout(authReq.user.userId);
 
     const env = getEnv();
     res.clearCookie(env.AUTH_COOKIE_NAME, {
@@ -118,31 +82,18 @@ export async function logout(
   }
 }
 
-export async function forgotPassword(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function forgotPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const input = req.body as ForgotPasswordInput;
     await authService.forgotPassword(input);
     // Always returns 200 — anti-enumeration
-    sendSuccess(
-      res,
-      null,
-      200,
-      "If an account with that email exists, a reset link has been sent.",
-    );
+    sendSuccess(res, null, 200, "If an account with that email exists, a reset link has been sent.");
   } catch (err) {
     next(err);
   }
 }
 
-export async function resetPassword(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function resetPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const input = req.body as ResetPasswordInput;
     await authService.resetPassword(input);
@@ -152,11 +103,7 @@ export async function resetPassword(
   }
 }
 
-export async function validateResetToken(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export async function validateResetToken(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const token = req.params.token as string;
     const result = await authService.validateResetToken(token);

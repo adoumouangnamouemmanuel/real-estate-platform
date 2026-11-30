@@ -1,5 +1,3 @@
-import { localizedMetadata } from "@/lib/localizedMetadata";
-import { UiText } from "@/components/common/UiText";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -8,11 +6,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { APP_NAME } from "@/constants/config";
 import { ROUTES } from "@/constants/routes";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return localizedMetadata({
-    title: `Access denied | ${APP_NAME}`,
-  });
-}
+export const metadata: Metadata = {
+  title: `Access denied | ${APP_NAME}`,
+};
 
 export default function ForbiddenPage() {
   return (
@@ -22,7 +18,7 @@ export default function ForbiddenPage() {
         description="Your account doesn't have permission to view this page."
         action={
           <Link href={ROUTES.HOME} className={buttonVariants()}>
-            <UiText text={"Back to home"} />{" "}
+            Back to home
           </Link>
         }
       />

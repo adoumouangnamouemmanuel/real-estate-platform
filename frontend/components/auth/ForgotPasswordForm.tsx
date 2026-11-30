@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
@@ -16,7 +15,6 @@ import {
 import { authService } from "@/services";
 
 export function ForgotPasswordForm() {
-  const ui = useUi();
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -45,12 +43,10 @@ export function ForgotPasswordForm() {
   if (submittedEmail) {
     return (
       <div role="status" className="flex flex-col gap-2 text-center text-sm">
-        <p className="font-medium">
-          <UiText text={"Check your email"} />
-        </p>
+        <p className="font-medium">Check your email</p>
         <p className="text-muted-foreground">
-          <UiText text={"If an account exists for"} /> {submittedEmail}
-          <UiText text={", we've sent a link to reset your password."} />{" "}
+          If an account exists for {submittedEmail}, we&apos;ve sent a link to
+          reset your password.
         </p>
       </div>
     );
@@ -67,7 +63,7 @@ export function ForgotPasswordForm() {
       className="flex flex-col gap-4"
     >
       <FormField
-        label={ui("Email")}
+        label="Email"
         htmlFor="forgot-email"
         error={errors.email?.message}
       >
@@ -87,7 +83,7 @@ export function ForgotPasswordForm() {
       )}
 
       <Button type="submit" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? ui("Sending…") : ui("Send reset link")}
+        {isSubmitting ? "Sending…" : "Send reset link"}
       </Button>
     </form>
   );

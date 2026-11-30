@@ -1,21 +1,17 @@
 "use client";
-import { UiText } from "@/components/common/UiText";
 
 import { Button } from "@/components/ui/button";
 import {
   PROPERTY_CATEGORIES,
   type PropertyCategory,
 } from "@/constants/categories";
-import { useLocations } from "@/hooks/useLocations";
+import { CITIES } from "@/constants/locations";
 import {
   BEDROOM_CATEGORIES,
   LISTING_TYPE_OPTIONS,
 } from "@/lib/propertyFilters";
 import type { GetPropertiesParams } from "@/services";
 import type { ListingType } from "@/types";
-
-// For Translation
-import { useTranslation } from "react-i18next";
 
 const BEDROOM_OPTIONS = [1, 2, 3, 4, 5];
 
@@ -38,7 +34,6 @@ const INPUT_CLASSNAME = `${CONTROL_BASE} w-28`;
  * from elsewhere (e.g. a FilterChip removal), without needing an effect to re-sync local state.
  */
 export function FilterPanel({ filters, onApply }: FilterPanelProps) {
-  const { data: cities = [] } = useLocations();
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -53,8 +48,6 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
     });
   }
 
-  const { t } = useTranslation("common");
-
   return (
     <form
       key={`${filters.q ?? ""}-${filters.minPrice ?? ""}-${filters.maxPrice ?? ""}`}
@@ -63,14 +56,14 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
     >
       <div className="flex flex-col gap-1">
         <label htmlFor="filter-q" className="text-muted-foreground text-xs">
-          {t("filter.key")}
+          Keyword
         </label>
         <input
           id="filter-q"
           name="q"
           type="text"
           defaultValue={filters.q ?? ""}
-          placeholder={t("filter.keyHolder")}
+          placeholder="Title, city, address…"
           className={`${INPUT_CLASSNAME} w-48`}
         />
       </div>
@@ -80,7 +73,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           htmlFor="filter-category"
           className="text-muted-foreground text-xs"
         >
-          {t("filter.category")}
+          Category
         </label>
         <select
           id="filter-category"
@@ -93,10 +86,10 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">{t("filter.categAll")}</option>
+          <option value="">All categories</option>
           {PROPERTY_CATEGORIES.map((category) => (
             <option key={category.value} value={category.value}>
-              <UiText text={category.label} />
+              {category.label}
             </option>
           ))}
         </select>
@@ -110,7 +103,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           htmlFor="filter-listing-type"
           className="text-muted-foreground text-xs"
         >
-          {t("filter.type")}
+          Listing type
         </label>
         <select
           id="filter-listing-type"
@@ -123,10 +116,10 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">{t("filter.typeSR")}</option>
+          <option value="">Sale &amp; Rent</option>
           {LISTING_TYPE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
+              {option.label}
             </option>
           ))}
         </select>
@@ -134,7 +127,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
 
       <div className="flex flex-col gap-1">
         <label htmlFor="filter-city" className="text-muted-foreground text-xs">
-          {t("filter.loc")}
+          Location
         </label>
         <select
           id="filter-city"
@@ -144,10 +137,10 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">{t("filter.locHolder")}</option>
-          {cities.map((city) => (
-            <option key={city.id} value={city.name}>
-              {city.name}
+          <option value="">All locations</option>
+          {CITIES.map((city) => (
+            <option key={city} value={city}>
+              {city}
             </option>
           ))}
         </select>
@@ -158,7 +151,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           htmlFor="filter-min-price"
           className="text-muted-foreground text-xs"
         >
-          {t("filter.minPrice")}
+          Min price
         </label>
         <input
           id="filter-min-price"
@@ -176,7 +169,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
           htmlFor="filter-max-price"
           className="text-muted-foreground text-xs"
         >
-          {t("filter.maxPrice")}
+          Max price
         </label>
         <input
           id="filter-max-price"
@@ -195,7 +188,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
             htmlFor="filter-bedrooms"
             className="text-muted-foreground text-xs"
           >
-            {t("properties.bedrooms")}
+            Bedrooms
           </label>
           <select
             id="filter-bedrooms"
@@ -209,7 +202,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
             }
             className={SELECT_CLASSNAME}
           >
-            <option value="">{t("filter.bedroomCount")}</option>
+            <option value="">Any</option>
             {BEDROOM_OPTIONS.map((count) => (
               <option key={count} value={count}>
                 {count}+
@@ -220,7 +213,7 @@ export function FilterPanel({ filters, onApply }: FilterPanelProps) {
       )}
 
       <Button type="submit" size="lg">
-        {t("filter.apply")}
+        Apply
       </Button>
     </form>
   );

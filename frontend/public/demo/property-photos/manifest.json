@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "source": "Unsplash",
+  "licenseUrl": "https://unsplash.com/license",
+  "notice": "Illustrative demo photography, not photographs of the listed properties or addresses.",
+  "assets": [
+    {
+      "category": "apartment",
+      "photoId": "1512915922686-57c11dde9b6b",
+      "path": "/demo/property-photos/1512915922686-57c11dde9b6b.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1512915922686-57c11dde9b6b?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1329,
+      "bytes": 312180,
+      "sha256": "f6dba318976fede8e09595ccda402213b144eb632699fbb863c57f79469df2b4"
+    },
+    {
+      "category": "apartment",
+      "photoId": "1522708323590-d24dbb6b0267",
+      "path": "/demo/property-photos/1522708323590-d24dbb6b0267.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1334,
+      "bytes": 178950,
+      "sha256": "6d0b69cdd5174d185fb9e77b72caec62eb7f4a6e9593511fa03841c4bf4022ef"
+    },
+    {
+      "category": "apartment",
+      "photoId": "1560448204-e02f11c3d0e2",
+      "path": "/demo/property-photos/1560448204-e02f11c3d0e2.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1333,
+      "bytes": 181022,
+      "sha256": "95ef0598d8027a423a742048a2c3751093330f1572eff63e749b6a390a82298b"
+    },
+    {
+      "category": "apartment",
+      "photoId": "1600607687939-ce8a6c25118c",
+      "path": "/demo/property-photos/1600607687939-ce8a6c25118c.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1360,
+      "bytes": 298430,
+      "sha256": "d671b0f51247e4ec1af7003f1d17b0475f4226e74a0a0f970d941fa6d067f3f2"
+    },
+    {
+      "category": "commercial",
+      "photoId": "1565793298595-6a879b1d9492",
+      "path": "/demo/property-photos/1565793298595-6a879b1d9492.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1565793298595-6a879b1d9492?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1332,
+      "bytes": 336300,
+      "sha256": "d7d82f4206fcc1948cf7afdafd0407a71449cc07917a5f62cdfce4ea803473c7"
+    },
+    {
+      "category": "commercial",
+      "photoId": "1587293852726-70cdb56c2866",
+      "path": "/demo/property-photos/1587293852726-70cdb56c2866.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1587293852726-70cdb56c2866?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1331,
+      "bytes": 254726,
+      "sha256": "d43364dda27f3507d1a48426a1425aba4120b1c6009fe7ca457fb1a7f976f7b4"
+    },
+    {
+      "category": "commercial",
+      "photoId": "1590674899484-d5640e854abe",
+      "path": "/demo/property-photos/1590674899484-d5640e854abe.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1590674899484-d5640e854abe?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1339,
+      "bytes": 199084,
+      "sha256": "6312db9eb34839c67419f0c8fafd593ee250f8d9b42e6464ff08806b3f64374e"
+    },
+    {
+      "category": "house",
+      "photoId": "1512917774080-9991f1c4c750",
+      "path": "/demo/property-photos/1512917774080-9991f1c4c750.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1333,
+      "bytes": 214168,
+      "sha256": "d461dfed92e1319c03b5eae184d3689429cfb95ebcb4e3024173d23fb06fe165"
+    },
+    {
+      "category": "house",
+      "photoId": "1570129477492-45c003edd2be",
+      "path": "/demo/property-photos/1570129477492-45c003edd2be.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1333,
+      "bytes": 633512,
+      "sha256": "ede099ec0d0402508259d6e3cc6d9e3e0e3362747ff3d56f5bb343bad2cfab94"
+    },
+    {
+      "category": "house",
+      "photoId": "1600585154340-be6161a56a0c",
+      "path": "/demo/property-photos/1600585154340-be6161a56a0c.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1333,
+      "bytes": 437608,
+      "sha256": "0d58c41e77a39db8cf63ed4493ff2251a119cf2dd996c5a9ab5ba48ff57c2668"
+    },
+    {
+      "category": "house",
+      "photoId": "1600596542815-ffad4c1539a9",
+      "path": "/demo/property-photos/1600596542815-ffad4c1539a9.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1327,
+      "bytes": 206420,
+      "sha256": "8daa28b7fc6ace7b8806b57d7a8314d9baa0a3d67faac42204e58b56b48ff4d4"
+    },
+    {
+      "category": "house",
+      "photoId": "1613977257363-707ba9348227",
+      "path": "/demo/property-photos/1613977257363-707ba9348227.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1613977257363-707ba9348227?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1334,
+      "bytes": 172390,
+      "sha256": "226d56544aa493341bb87ad526602cd2a4fe2441926a20c978023f0fe26b2742"
+    },
+    {
+      "category": "land",
+      "photoId": "1500382017468-9049fed747ef",
+      "path": "/demo/property-photos/1500382017468-9049fed747ef.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1125,
+      "bytes": 238572,
+      "sha256": "0b929667adfaf6ec2bba9be2a55185014f1d454d18e7c12efce81587822a2498"
+    },
+    {
+      "category": "land",
+      "photoId": "1599809563132-4b678fb6f611",
+      "path": "/demo/property-photos/1599809563132-4b678fb6f611.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1599809563132-4b678fb6f611?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 3000,
+      "bytes": 1482178,
+      "sha256": "ac838fff105aecc22f5425a24e408d8f45caa602f32ea6ae74133522908665f6"
+    },
+    {
+      "category": "land",
+      "photoId": "1697627903173-e22b6e04734d",
+      "path": "/demo/property-photos/1697627903173-e22b6e04734d.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1697627903173-e22b6e04734d?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1333,
+      "bytes": 364996,
+      "sha256": "409bcaeeea783fc812fc455a8c722f011e450e0070f60c5b7fca85eef78d5d05"
+    },
+    {
+      "category": "office",
+      "photoId": "1497215728101-856f4ea42174",
+      "path": "/demo/property-photos/1497215728101-856f4ea42174.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1333,
+      "bytes": 183798,
+      "sha256": "47934f241f29ed3ee588048d7af70683172db897f6072a76d36e0c3f877c0430"
+    },
+    {
+      "category": "office",
+      "photoId": "1497366216548-37526070297c",
+      "path": "/demo/property-photos/1497366216548-37526070297c.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1497366216548-37526070297c?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1335,
+      "bytes": 100172,
+      "sha256": "d70714864412e58048cc8ea75fe728346f01dca1e95dd3dcbadda46ddb98d03f"
+    },
+    {
+      "category": "office",
+      "photoId": "1497366811353-6870744d04b2",
+      "path": "/demo/property-photos/1497366811353-6870744d04b2.webp",
+      "sourceUrl": "https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=2000&q=80&auto=format&fit=crop",
+      "width": 2000,
+      "height": 1335,
+      "bytes": 169652,
+      "sha256": "b899533a55613c213221687cbf968dbf9b46d8712e911450fd93f36d8ed9ef6f"
+    }
+  ]
+}

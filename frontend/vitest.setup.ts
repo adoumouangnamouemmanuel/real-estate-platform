@@ -1,17 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
 // Initialize i18n for tests
-import i18n from "@/lib/i18n";
-import { setStoredLanguage } from "@/lib/locale";
-import { beforeEach } from "vitest";
-
-// Most legacy component tests assert English. Each test starts explicitly in
-// English; bilingual tests select French themselves. The application defaults
-// to French, independently of this test-only setup.
-beforeEach(async () => {
-  setStoredLanguage("en");
-  await i18n.changeLanguage("en");
-});
+import "@/lib/i18n";
 
 // jsdom doesn't implement matchMedia — components reading prefers-reduced-motion
 // (see hooks/useReducedMotion.ts, used by the motion primitives in components/motion)

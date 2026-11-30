@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 import {
@@ -66,7 +65,6 @@ export function ActionNeededList({
   emptyTitle = "Nothing needs your attention",
   emptyDescription = "You're all caught up.",
 }: ActionNeededListProps) {
-  const ui = useUi();
   return (
     <DashboardSection
       title={title}
@@ -75,8 +73,8 @@ export function ActionNeededList({
     >
       {isError ? (
         <ErrorState
-          title={ui("Couldn't load what needs your attention.")}
-          description={ui("Please refresh the page to try again.")}
+          title="Couldn't load what needs your attention."
+          description="Please refresh the page to try again."
         />
       ) : isLoading ? (
         <div className="flex flex-col gap-2">
@@ -107,9 +105,7 @@ export function ActionNeededList({
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                     {item.title}
                     <StatusBadge
-                      label={
-                        item.severity === "high" ? ui("High") : ui("Medium")
-                      }
+                      label={item.severity === "high" ? "High" : "Medium"}
                       tone={item.severity === "high" ? "danger" : "warning"}
                     />
                   </p>
@@ -121,7 +117,7 @@ export function ActionNeededList({
                   href={item.href}
                   className={buttonVariants({ variant: "outline", size: "sm" })}
                 >
-                  <UiText text={"View"} />{" "}
+                  View
                 </Link>
               </li>
             );

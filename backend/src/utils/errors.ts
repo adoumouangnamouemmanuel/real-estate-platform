@@ -12,7 +12,7 @@ export class ApiError extends Error {
 
 export class BadRequestError extends ApiError {
   constructor(message: string, code?: string) {
-    super(400, message, code ?? "BAD_REQUEST");
+    super(400, message, code);
   }
 }
 

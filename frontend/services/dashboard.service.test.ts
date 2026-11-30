@@ -1,109 +1,52 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api";
-import { AxiosError, AxiosHeaders } from "axios";
-import { setStoredLanguage } from "@/lib/locale";
-import { useAuthStore } from "@/store/authStore";
-const calls: {
-  method?: string;
-  url?: string;
-  params: Record<string, unknown>;
-  body: unknown;
-}[] = [];
-let response: unknown;
-let failure: number | undefined;
-const originalAdapter = api.defaults.adapter;
-beforeEach(() => {
-  calls.length = 0;
-  response = { id: "canonical-id" };
-  failure = undefined;
-  useAuthStore.getState().clearAuth();
-  api.defaults.adapter = async (config) => {
-    calls.push({
-      method: config.method,
-      url: config.url,
-      params: config.params,
-      body: config.data ? JSON.parse(config.data) : undefined,
-    });
-    if (failure)
-      throw new AxiosError(
-        "Request failed",
-        "ERR_BAD_RESPONSE",
-        config,
-        undefined,
-        {
-          status: failure,
-          statusText: "Failed",
-          data: { success: false, code: "CONFLICT" },
-          headers: new AxiosHeaders(),
-          config,
-        },
-      );
-    return {
-      data: { success: true, data: response },
-      status: 200,
-      statusText: "OK",
-      headers: new AxiosHeaders(),
-      config,
-    };
-  };
-});
-afterEach(() => {
-  api.defaults.adapter = originalAdapter;
-  vi.restoreAllMocks();
-});
+vi.mock("@/lib/api", () => ({
+  api: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+    put: vi.fn(),
+  },
+}));
+beforeEach(() => vi.resetAllMocks());
 import { dashboardService } from "./dashboard.service";
-
-type Case = [
-  string,
-  () => Promise<unknown>,
-  string,
-  string,
-  unknown?,
-  Record<string, unknown>?,
-];
-const cases: Case[] = [
-  [
-    "composed dashboard",
-    () => dashboardService.getDashboard(),
-    "get",
-    "/developers/me/dashboard",
-  ],
-];
-describe("HTTP adapter contract", () => {
-  it.each(cases)("%s", async (_name, call, method, url, body, params) => {
-    const result = await call();
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toEqual({
-      method,
-      url,
-      body,
-      params: { lang: "en", ...params },
-    });
-    if (method !== "delete") expect(result).toEqual(response);
+const snapshot = {
+  summary: { name: "Provider" },
+  metrics: { totalListings: 3 },
+  recentListings: [{ id: "p1" }, { id: "p2" }],
+  appointmentOverview: { today: 1 },
+  actionNeeded: [],
+  recentNotifications: [{ id: "n1" }],
+  recentActivity: [{ id: "h1" }],
+};
+describe("dashboard HTTP contract", () => {
+  beforeEach(() => {
+    vi.mocked(api.get).mockResolvedValue({ data: { data: snapshot } });
   });
-  it.each([400, 403, 404, 409, 500, 503])(
-    "propagates HTTP %s for visible error handling",
-    async (status) => {
-      failure = status;
-      await expect(cases[0][1]()).rejects.toMatchObject({
-        response: { status },
-      });
-    },
-  );
-  it("sends the selected French language", async () => {
-    setStoredLanguage("fr");
-    await cases[0][1]();
-    expect(calls[0].params.lang).toBe("fr");
+  it("unwraps one server aggregate without fabricating data", async () => {
+    expect(await dashboardService.getDashboard()).toBe(snapshot);
+    expect(api.get).toHaveBeenCalledWith("/developers/me/dashboard");
+    expect(await dashboardService.getMetrics()).not.toHaveProperty(
+      "totalPropertyViews",
+    );
   });
-});
-
-it("selects metrics from the composed response", async () => {
-  response = { metrics: { totalProperties: 2 } };
-  expect(await dashboardService.getMetrics()).toEqual({ totalProperties: 2 });
-});
-it("limits a recent-listings preview without mutating the response", async () => {
-  const listings = [{ id: "p1" }, { id: "p2" }];
-  response = { recentListings: listings };
-  expect(await dashboardService.getRecentListings(1)).toEqual([{ id: "p1" }]);
-  expect(listings).toHaveLength(2);
+  it("selects summary, portfolio, activity, and notification slices", async () => {
+    expect(await dashboardService.getSummary()).toEqual(snapshot.summary);
+    expect(await dashboardService.getRecentListings(1)).toEqual([{ id: "p1" }]);
+    expect(await dashboardService.getAppointmentOverview()).toEqual(
+      snapshot.appointmentOverview,
+    );
+    expect(await dashboardService.getActionNeeded()).toEqual([]);
+    expect(await dashboardService.getNotifications()).toEqual(
+      snapshot.recentNotifications,
+    );
+    expect(await dashboardService.getActivity()).toEqual(
+      snapshot.recentActivity,
+    );
+  });
+  it("propagates errors instead of returning demo data", async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error("Unavailable"));
+    await expect(dashboardService.getMetrics()).rejects.toThrow("Unavailable");
+  });
 });

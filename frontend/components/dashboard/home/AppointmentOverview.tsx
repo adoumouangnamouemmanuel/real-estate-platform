@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 import { CalendarCheck } from "lucide-react";
@@ -63,13 +62,12 @@ function AppointmentList({
 
 /** Upcoming, requested, and recently completed appointments, split across tabs. */
 export function AppointmentOverview() {
-  const ui = useUi();
   const { data, isLoading, isError } = useAppointmentOverview();
 
   return (
     <DashboardSection
-      title={ui("Appointments")}
-      description={ui("Viewings across your listings.")}
+      title="Appointments"
+      description="Viewings across your listings."
       icon={CalendarCheck}
       action={
         isFeatureEnabled("DASHBOARD_APPOINTMENTS") ? (
@@ -77,15 +75,15 @@ export function AppointmentOverview() {
             href={ROUTES.APPOINTMENTS}
             className="text-primary text-sm font-medium hover:underline"
           >
-            <UiText text={"View all"} />{" "}
+            View all
           </Link>
         ) : undefined
       }
     >
       {isError ? (
         <ErrorState
-          title={ui("Couldn't load your appointments.")}
-          description={ui("Please refresh the page to try again.")}
+          title="Couldn't load your appointments."
+          description="Please refresh the page to try again."
         />
       ) : isLoading || !data ? (
         <div className="flex flex-col gap-3">
@@ -97,16 +95,13 @@ export function AppointmentOverview() {
         <Tabs defaultValue="upcoming" className="gap-4">
           <TabsList>
             <TabsTrigger value="upcoming">
-              <UiText text={"Upcoming ("} />
-              {data.upcoming.length})
+              Upcoming ({data.upcoming.length})
             </TabsTrigger>
             <TabsTrigger value="requested">
-              <UiText text={"Requested ("} />
-              {data.requested.length})
+              Requested ({data.requested.length})
             </TabsTrigger>
             <TabsTrigger value="completed">
-              <UiText text={"Completed ("} />
-              {data.completed.length})
+              Completed ({data.completed.length})
             </TabsTrigger>
           </TabsList>
           <TabsContent value="upcoming">

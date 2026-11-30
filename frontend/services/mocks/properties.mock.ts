@@ -1,7 +1,12 @@
 import { buildPropertyMedia } from "@/lib/demoImagery";
 import type { PropertyDetail } from "@/types";
 
-import { getFeatureNamesForCategory } from "../feature.service";
+import { MOCK_FEATURES } from "./features.mock";
+import type { PropertyCategory } from "@/constants/categories";
+const getFeatureNamesForCategory = (category: PropertyCategory) =>
+  MOCK_FEATURES.filter((f) => f.propertyCategories.includes(category)).map(
+    (f) => f.name,
+  );
 import { DEVELOPERS } from "./developers.mock";
 
 // TODO(backend): replace with GET /api/v1/properties once the endpoint exists

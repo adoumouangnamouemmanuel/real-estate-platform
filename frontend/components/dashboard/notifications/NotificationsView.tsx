@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { useMemo, useState } from "react";
 
@@ -31,7 +30,6 @@ interface NotificationsViewProps {
  * multi-select would just add UI for actions nobody else asked for.
  */
 export function NotificationsView({ filters }: NotificationsViewProps) {
-  const ui = useUi();
   const { data, isLoading, isError, error } = useNotifications(filters);
   const { data: unreadCount } = useUnreadNotificationCount();
   const updateParams = useFilterNavigation<GetNotificationsParams>();
@@ -75,7 +73,7 @@ export function NotificationsView({ filters }: NotificationsViewProps) {
           {unreadCount !== undefined &&
             (unreadCount > 0
               ? `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}`
-              : ui("You're all caught up"))}
+              : "You're all caught up")}
         </p>
         <Button
           variant="outline"
@@ -83,7 +81,7 @@ export function NotificationsView({ filters }: NotificationsViewProps) {
           disabled={!unreadCount || markAllAsRead.isPending}
           onClick={() => markAllAsRead.mutate()}
         >
-          <UiText text={"Mark all as read"} />{" "}
+          Mark all as read
         </Button>
       </div>
 

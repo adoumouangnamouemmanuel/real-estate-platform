@@ -1,5 +1,4 @@
 "use client";
-import { UiText } from "@/components/common/UiText";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
@@ -48,11 +47,11 @@ export function DashboardWelcome() {
       <div className="text-muted-foreground text-sm">
         {summary ? (
           <p>
-            <UiText text={"Here's what's happening at"} />{" "}
+            Here&apos;s what&apos;s happening at{" "}
             <span className="text-foreground font-medium">
               {summary.companyName}
             </span>{" "}
-            <UiText text={"today."} />{" "}
+            today.
           </p>
         ) : (
           <Skeleton className="h-5 w-64" />

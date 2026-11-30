@@ -1,4 +1,3 @@
-import { UiText } from "@/components/common/UiText";
 import {
   ArrowRight,
   BadgeCheck,
@@ -31,8 +30,10 @@ import { ROUTES } from "@/constants/routes";
 import { getContactTrustPoint } from "@/lib/contactTrustPoint";
 import { getCategoryImageUrl, HERO_IMAGES } from "@/lib/demoImagery";
 import { cn } from "@/lib/utils";
-import { serverPropertyService as propertyService } from "@/lib/server-api";
+import { propertyService } from "@/services";
 import type { Property } from "@/types";
+
+export const dynamic = "force-dynamic";
 
 const CATEGORY_ICONS: Record<
   PropertyCategory,
@@ -64,12 +65,20 @@ const RAIL =
 const RAIL_ITEM = "min-w-[78%] snap-start sm:min-w-0";
 
 export default async function Home() {
-  const [recent, popular, land] = await Promise.all([
-    propertyService.getProperties({ pageSize: 12 }),
-    propertyService.getProperties({ pageSize: 6, sort: "popular" }),
-    propertyService.getProperties({ pageSize: 6, category: "land" }),
-  ]);
-  const catalogue = recent.items;
+  // One fetch, one pool. Previously this made two requests and each section
+  // sliced the results independently, so the same property could headline three
+  // different sections — 15 card slots rendered only 10 distinct properties.
+  //
+  // TODO(backend): sections are still derived client-side from a single page of
+  // results. A real backend would expose GET /properties?sort=popular and
+  // ?category=land directly — see analytics.service.ts for the identical
+  // "fetch enough rows to derive the view client-side" pattern and its own
+  // caveat about not surviving real data volume. There is deliberately no
+  // `featured` flag here, because the backend has none.
+  const { items: catalogue } = await propertyService.getProperties({
+    pageSize: 100,
+  });
+
   // Sections claim their properties in order of how specific their claim is,
   // and a property is only ever claimed once. Trending goes first because
   // "what buyers are saving most" is a falsifiable statement about a specific
@@ -84,19 +93,19 @@ export default async function Home() {
     return picked;
   }
 
-  const trending = claim(
-    sortByPopularity(popular.items).filter((p) => (p.favoriteCount ?? 0) > 0),
+  const trending = claim(sortByPopularity(catalogue), 3);
+  const landOpportunities = claim(
+    catalogue.filter((property) => property.category === "land"),
     3,
   );
-  const landOpportunities = claim(land.items, 3);
   const latest = claim(catalogue, 6);
 
   // A section that can't fill its grid is hidden rather than padded. Three is
   // the width of the secondary grids; four keeps the main grid from rendering
   // as a stranded single row.
-  const showTrending = trending.length > 0;
-  const showLand = landOpportunities.length > 0;
-  const showLatest = latest.length > 0;
+  const showTrending = trending.length >= 3;
+  const showLand = landOpportunities.length >= 3;
+  const showLatest = latest.length >= 4;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -119,14 +128,10 @@ export default async function Home() {
             as="h1"
             className="font-display max-w-2xl text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl"
           >
-            <UiText text={"Find your next home across African markets."} />{" "}
+            Find your next home across African markets.
           </MotionRevealItem>
           <MotionRevealItem as="p" className="max-w-xl text-white/85">
-            <UiText
-              text={
-                "Browse real listings from real developers — no account required."
-              }
-            />{" "}
+            Browse real listings from real developers — no account required.
           </MotionRevealItem>
           <MotionRevealItem className="flex w-full max-w-xl justify-center">
             <SearchBar variant="glass" />
@@ -151,7 +156,7 @@ export default async function Home() {
                 "gap-2 bg-white text-neutral-900 hover:bg-white/90 focus-visible:ring-white/50",
               )}
             >
-              <UiText text={"Browse properties"} />{" "}
+              Browse properties
               <ArrowRight className="size-4" aria-hidden />
             </Link>
           </MotionRevealItem>
@@ -159,10 +164,7 @@ export default async function Home() {
       </section>
 
       <section className="container-page page-section flex flex-col gap-6">
-        {/* Translation point */}
-        <h2 className="text-section-title">
-          <UiText text={"Explore by category"} />
-        </h2>
+        <h2 className="text-section-title">Explore by category</h2>
         <MotionReveal
           stagger
           className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
@@ -191,7 +193,6 @@ export default async function Home() {
                   <div className="relative flex items-center gap-2 p-3 text-white">
                     <Icon className="size-4 shrink-0" aria-hidden />
                     <span className="text-sm font-medium">
-                      {/* Translation point */}
                       {category.label}
                     </span>
                   </div>
@@ -212,15 +213,12 @@ export default async function Home() {
           className="container-page page-section flex flex-col gap-6"
         >
           <div className="flex items-end justify-between gap-4">
-            {/* Translation point */}
-            <h2 className="text-section-title">
-              <UiText text={"Latest listings"} />
-            </h2>
+            <h2 className="text-section-title">Latest listings</h2>
             <Link
               href={ROUTES.PROPERTIES}
               className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 text-sm transition-colors"
             >
-              <UiText text={"View all"} />{" "}
+              View all
               <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </div>
@@ -240,14 +238,10 @@ export default async function Home() {
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <TrendingUp className="text-brand-gold size-5" aria-hidden />
-              <h2 className="text-section-title">
-                <UiText text={"Trending now"} />
-              </h2>
+              <h2 className="text-section-title">Trending now</h2>
             </div>
             <p className="text-muted-foreground text-sm">
-              <UiText
-                text={"The properties buyers are saving the most."}
-              />{" "}
+              The properties buyers are saving the most.
             </p>
           </div>
           <div
@@ -270,9 +264,7 @@ export default async function Home() {
           as="section"
           className="container-page page-section flex flex-col gap-6"
         >
-          <h2 className="text-section-title">
-            <UiText text={"Land opportunities"} />
-          </h2>
+          <h2 className="text-section-title">Land opportunities</h2>
           <div
             className={`${RAIL} sm:grid-cols-3`}
             tabIndex={0}
@@ -320,20 +312,17 @@ export default async function Home() {
         className="container-page page-section flex flex-col items-center gap-4 text-center"
       >
         <h2 className="text-section-title">
-          <UiText text={"Ready to find your next property?"} />{" "}
+          Ready to find your next property?
         </h2>
         <p className="text-muted-foreground max-w-md">
-          <UiText
-            text={
-              "Browse listings across Ghana's biggest markets — houses, apartments, land, and commercial space."
-            }
-          />{" "}
+          Browse listings across Ghana&apos;s biggest markets — houses,
+          apartments, land, and commercial space.
         </p>
         <Link
           href={ROUTES.PROPERTIES}
           className={buttonVariants({ size: "lg" })}
         >
-          <UiText text={"Browse Properties"} />{" "}
+          Browse Properties
         </Link>
       </MotionReveal>
     </div>

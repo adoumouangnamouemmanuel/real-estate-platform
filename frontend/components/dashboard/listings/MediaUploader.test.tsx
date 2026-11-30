@@ -42,6 +42,22 @@ function Harness({ media = [] }: { media?: ListingFormValues["media"] }) {
 }
 
 describe("MediaUploader", () => {
+  it("asks providers to replace illustrative photos before advertising", () => {
+    render(
+      <Harness
+        media={[
+          {
+            url: "/demo/property-photos/test.webp",
+            publicId: "demo/house/photo",
+            order: 0,
+          },
+        ]}
+      />,
+    );
+    expect(
+      screen.getByText(/Illustrative demo photos do not show this property/),
+    ).toBeInTheDocument();
+  });
   beforeEach(() => {
     uploadFile.mockReset();
     deleteUpload.mockReset();
@@ -99,7 +115,7 @@ describe("MediaUploader", () => {
     expect(uploadFile).not.toHaveBeenCalled();
   });
 
-  it("removing a photo edits the draft without destroying a persisted asset", async () => {
+  it("removing a photo detaches it without deleting a potentially referenced server file", async () => {
     const user = userEvent.setup();
     deleteUpload.mockResolvedValue(undefined);
     render(

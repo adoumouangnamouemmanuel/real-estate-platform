@@ -1,4 +1,3 @@
-import { vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -80,7 +79,7 @@ describe("Property details flow", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("offers no WhatsApp affordance at all while FEATURES.WHATSAPP_CONTACT is off", () => {
+  it("offers WhatsApp contact when the enabled integration is available", () => {
     const property = makePropertyDetail();
 
     renderWithQueryClient(
@@ -91,9 +90,9 @@ describe("Property details flow", () => {
     // soon)" button, which implied a capability the product does not have and
     // outranked the one contact action that does work. Nothing WhatsApp-shaped
     // should be present, and the real contact route must be a live link.
-    expect(screen.queryByText(/WhatsApp/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /WhatsApp/i })).toBeEnabled();
     expect(screen.queryAllByRole("button", { name: /WhatsApp/i })).toHaveLength(
-      0,
+      1,
     );
 
     const contact = screen.getByRole("link", { name: /^Contact / });
@@ -106,16 +105,11 @@ describe("Property details flow", () => {
   it("shows '/ month' next to the price only for RENT listings", () => {
     const { rerender } = renderWithQueryClient(
       <PropertyDetailView
-        property={makePropertyDetail({
-          listingType: "RENT",
-          price: 3000,
-          rentPeriod: "MONTH",
-          requestedLanguage: "en",
-        })}
+        property={makePropertyDetail({ listingType: "RENT", price: 3000 })}
         relatedProperties={[]}
       />,
     );
-    expect(screen.getByText("/month")).toBeInTheDocument();
+    expect(screen.getByText("/ month")).toBeInTheDocument();
 
     rerender(
       <PropertyDetailView
@@ -123,8 +117,6 @@ describe("Property details flow", () => {
         relatedProperties={[]}
       />,
     );
-    expect(screen.queryByText("/month")).not.toBeInTheDocument();
+    expect(screen.queryByText("/ month")).not.toBeInTheDocument();
   });
 });
-
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

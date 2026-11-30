@@ -1,15 +1,9 @@
-import { getEnv } from "../../config/env.js";
+import { uploadUrl } from "../uploads/storage.js";
 import { prisma } from "../../config/prisma.js";
-import { NotFoundError, BadRequestError } from "../../utils/errors.js";
+import type { Prisma } from "@prisma/client";
+import { NotFoundError } from "../../utils/errors.js";
 import { parsePagination, paginateResult } from "../../utils/pagination.js";
-import {
-  localeConfig,
-  localeMetadata,
-  resolveTranslation,
-  normalizeCategory,
-} from "../../lib/localization.js";
-import { mediaForRead } from "../uploads/upload.service.js";
-export interface GetPropertiesParams {
+export interface PropertyFilters {
   q?: string;
   category?: string;
   listingType?: string;
@@ -17,270 +11,140 @@ export interface GetPropertiesParams {
   minPrice?: number;
   maxPrice?: number;
   minBedrooms?: number;
-  sort?: string;
+  sort?: "newest" | "price_asc" | "price_desc";
+}
+export interface GetPropertiesParams extends PropertyFilters {
   page?: number;
   pageSize?: number;
-  developerId?: string;
 }
-export const publicPropertyWhere = {
-  status: "ACTIVE" as const,
+export const publicWhere: Prisma.PropertyWhereInput = {
+  status: "ACTIVE",
   deletedAt: null,
-  developer: { deletedAt: null, sellerStatus: "ACTIVE" },
-  currencyCode: { not: null },
-  sourceLanguageCode: { not: null },
-  translations: { some: { isPublished: true } },
+  currency: { not: null },
+  developer: {
+    deletedAt: null,
+    approvalStatus: "APPROVED",
+    user: { disabledAt: null },
+  },
 };
 export const propertyInclude = {
   media: { orderBy: { order: "asc" as const } },
-  cityRef: true,
-  district: true,
-  translations: { where: { isPublished: true } },
-  features: { include: { feature: { include: { translations: true } } } },
-  developer: {
-    select: {
-      id: true,
-      slug: true,
-      businessName: true,
-      city: true,
-      isVerified: true,
-      averageRating: true,
-      profileImageUrl: true,
-      _count: {
-        select: {
-          properties: {
-            where: {
-              status: "ACTIVE" as const,
-              deletedAt: null,
-              currencyCode: { not: null },
-              sourceLanguageCode: { not: null },
-              translations: { some: { isPublished: true } },
-            },
-          },
-        },
-      },
-    },
-  },
-};
-export async function mapProperty(
-  p: any,
-  locale: { requested: string; fallback: string },
-  editing = false,
-  ownerPreview = false,
-): Promise<any> {
-  let selected: any = editing
-    ? p.translations?.find((t: any) => t.languageCode === locale.requested)
-    : resolveTranslation<any>(
-        p.translations ?? [],
-        locale.requested,
-        locale.fallback,
-        p.sourceLanguageCode,
-      );
-  if (!editing && !selected && ownerPreview)
-    selected = p.translations?.find(
-      (t: any) => t.languageCode === p.sourceLanguageCode,
-    );
-  if (!editing && getEnv().CONTENT_READ_MODE === "legacy")
-    selected = {
-      title: p.title,
-      description: p.description,
-      languageCode: p.sourceLanguageCode,
-    };
-  // Editors never silently edit a fallback row. A missing translation opens blank.
-  const text =
-    selected ??
-    (editing && locale.requested === p.sourceLanguageCode
-      ? {
-          title: p.title,
-          description: p.description,
-          languageCode: p.sourceLanguageCode,
-        }
-      : undefined);
-  const features = (p.features ?? []).map((f: any) => {
-    const t = resolveTranslation<any>(
-      f.feature.translations ?? [],
-      locale.requested,
-      locale.fallback,
-      f.feature.sourceLanguageCode,
-    );
-    return {
-      id: f.feature.id,
-      code: f.feature.code,
-      iconName: f.feature.iconName,
-      name: t?.name ?? f.feature.featureName,
-      ...localeMetadata(
-        locale.requested,
-        t?.languageCode ?? f.feature.sourceLanguageCode,
-      ),
-    };
-  });
+  cityRef: { select: { name: true } },
+  district: { select: { name: true } },
+} satisfies Prisma.PropertyInclude;
+type ListingRow = Prisma.PropertyGetPayload<{
+  include: typeof propertyInclude;
+}>;
+export function mapPropertyListItem(p: ListingRow) {
   return {
     id: p.id,
     slug: p.slug,
-    title: text?.title ?? "",
-    description: text?.description ?? "",
+    title: p.title,
+    description: p.description,
     price: Number(p.price),
-    priceDecimal: p.price.toFixed(2),
-    currencyCode: p.currencyCode,
-    rentPeriod: p.rentPeriod,
-    rowVersion: p.rowVersion,
-    sourceLanguage: p.sourceLanguageCode,
-    category: p.category.toLowerCase(),
+    currency: p.currency ?? undefined,
+    rentPeriod: p.rentPeriod ?? undefined,
+    feesDescription: p.feesDescription ?? undefined,
     listingType: p.listingType,
-    status: p.status,
+    category: p.category.toLowerCase(),
     city: p.cityRef?.name ?? "",
-    cityId: p.cityId,
-    district: p.district?.name,
-    districtId: p.districtId,
     region: "",
-    address: p.address,
-    media: await Promise.all((p.media ?? []).map(mediaForRead)),
-    features,
-    featureIds: features.map((f: any) => f.id),
-    amenities: features.map((f: any) => f.name),
-    ...localeMetadata(locale.requested, text?.languageCode),
-    translationExists: !!text,
-    translationPublished: !!selected?.isPublished,
+    district: p.district?.name,
+    status: p.status,
+    media: p.media.map((m) => ({
+      url: m.url.startsWith("/uploads/") ? uploadUrl(m.publicId) : m.url,
+      publicId: m.publicId,
+      order: m.order,
+    })),
     favoriteCount: p.favoriteCount,
-    updatedAt: p.updatedAt?.toISOString?.(),
+    updatedAt: p.updatedAt.toISOString(),
     bedrooms: p.bedrooms ?? undefined,
     bathrooms: p.bathrooms ?? undefined,
     carSpaces: p.carSpaces ?? undefined,
     yearBuilt: p.yearBuilt ?? undefined,
     landSizeSqm: p.landSizeSqM ? Number(p.landSizeSqM) : undefined,
     buildingSizeSqm: p.buildingSizeSqM ? Number(p.buildingSizeSqM) : undefined,
-    developer: p.developer
-      ? {
-          id: p.developer.id,
-          slug: p.developer.slug,
-          name: p.developer.businessName || p.developer.slug,
-          logoUrl: p.developer.profileImageUrl || undefined,
-          city: p.developer.city,
-          region: "",
-          isVerified: p.developer.isVerified,
-          rating: Number(p.developer.averageRating) || undefined,
-          activeListings: p.developer._count?.properties ?? 0,
-        }
-      : undefined,
   };
 }
 export async function getProperties(params: GetPropertiesParams = {}) {
-  const locale = await localeConfig(),
-    { skip, take, page, pageSize } = parsePagination(params);
-  if (
-    params.sort &&
-    !["newest", "price_asc", "price_desc", "popular"].includes(params.sort)
-  )
-    throw new BadRequestError("Invalid sort");
-  for (const value of [params.minPrice, params.maxPrice])
-    if (value !== undefined && (!Number.isFinite(value) || value < 0))
-      throw new BadRequestError("Invalid price");
-  if (
-    params.minPrice !== undefined &&
-    params.maxPrice !== undefined &&
-    params.minPrice > params.maxPrice
-  )
-    throw new BadRequestError("Invalid price range");
-  if (
-    params.minBedrooms !== undefined &&
-    (!Number.isInteger(params.minBedrooms) ||
-      params.minBedrooms < 0 ||
-      params.minBedrooms > 1000)
-  )
-    throw new BadRequestError("Invalid bedroom count");
-  const where: any = { ...publicPropertyWhere };
-  if (params.developerId) where.propertyDeveloperId = params.developerId;
-  if (params.category) where.category = normalizeCategory(params.category);
-  if (params.listingType) {
-    if (!["SALE", "RENT"].includes(params.listingType))
-      throw new BadRequestError("Invalid listing type");
-    where.listingType = params.listingType;
-  }
-  if (params.city)
-    where.cityRef = { name: { equals: params.city, mode: "insensitive" } };
-  if (params.minPrice !== undefined || params.maxPrice !== undefined)
-    where.price = {
-      ...(params.minPrice !== undefined ? { gte: params.minPrice } : {}),
-      ...(params.maxPrice !== undefined ? { lte: params.maxPrice } : {}),
-    };
-  if (params.minBedrooms !== undefined)
-    where.bedrooms = { gte: params.minBedrooms };
+  const { skip, take, page, pageSize } = parsePagination(params);
+  const where: Prisma.PropertyWhereInput = { ...publicWhere };
   if (params.q)
     where.OR = [
+      { title: { contains: params.q, mode: "insensitive" } },
+      { description: { contains: params.q, mode: "insensitive" } },
       { address: { contains: params.q, mode: "insensitive" } },
-      {
-        translations: {
-          some: {
-            isPublished: true,
-            languageCode: { in: [locale.requested, locale.fallback] },
-            OR: [
-              { title: { contains: params.q, mode: "insensitive" } },
-              { description: { contains: params.q, mode: "insensitive" } },
-            ],
-          },
-        },
-      },
     ];
-  const orderBy: any =
+  if (params.category)
+    where.category =
+      params.category.toUpperCase() as Prisma.EnumPropertyCategoryFilter["equals"];
+  if (params.listingType)
+    where.listingType = params.listingType as "SALE" | "RENT";
+  if (params.city)
+    where.cityRef = { name: { contains: params.city, mode: "insensitive" } };
+  if (params.minPrice !== undefined || params.maxPrice !== undefined)
+    where.price = { gte: params.minPrice, lte: params.maxPrice };
+  if (params.minBedrooms !== undefined)
+    where.bedrooms = { gte: params.minBedrooms };
+  const orderBy: Prisma.PropertyOrderByWithRelationInput =
     params.sort === "price_asc"
-      ? [{ price: "asc" }, { id: "asc" }]
+      ? { price: "asc" }
       : params.sort === "price_desc"
-        ? [{ price: "desc" }, { id: "asc" }]
-        : params.sort === "popular"
-          ? [{ favoriteCount: "desc" }, { createdAt: "desc" }, { id: "asc" }]
-          : [{ createdAt: "desc" }, { id: "asc" }];
-  const [items, total] = await Promise.all([
+        ? { price: "desc" }
+        : { createdAt: "desc" };
+  const [rows, total] = await Promise.all([
     prisma.property.findMany({
       where,
       skip,
       take,
-      orderBy,
+      orderBy: [orderBy, { id: "asc" }],
       include: propertyInclude,
     }),
     prisma.property.count({ where }),
   ]);
-  return paginateResult(
-    await Promise.all(items.map((p) => mapProperty(p, locale))),
-    total,
-    page,
-    pageSize,
-  );
+  return paginateResult(rows.map(mapPropertyListItem), total, page, pageSize);
 }
 export async function getPropertyBySlug(slug: string) {
-  const locale = await localeConfig();
-  const p = await prisma.property.findFirst({
-    where: { ...publicPropertyWhere, slug },
-    include: propertyInclude,
+  const property = await prisma.property.findFirst({
+    where: { ...publicWhere, OR: [{ slug }, { id: slug }] },
+    include: {
+      ...propertyInclude,
+      features: { include: { feature: true } },
+      developer: { include: { user: { select: { fullName: true } } } },
+    },
   });
-  if (!p) throw new NotFoundError("Property not found");
-  return mapProperty(p, locale);
-}
-export async function getPropertyById(id: string) {
-  const locale = await localeConfig(),
-    p = await prisma.property.findFirst({
-      where: { ...publicPropertyWhere, id },
-      include: propertyInclude,
-    });
-  if (!p) throw new NotFoundError("Property not found");
-  return mapProperty(p, locale);
+  if (!property) throw new NotFoundError("Property not found");
+  const dev = property.developer;
+  return {
+    ...mapPropertyListItem(property),
+    address: property.address,
+    amenities: property.features.map((f) => f.feature.featureName),
+    developer: {
+      id: dev.id,
+      slug: dev.id,
+      name: dev.businessName || dev.user.fullName || "Developer",
+      city: dev.city,
+      region: "",
+      isVerified: dev.isVerified,
+      rating: Number(dev.averageRating) || undefined,
+      logoUrl: dev.profileImageUrl || undefined,
+      activeListings: await prisma.property.count({
+        where: { ...publicWhere, propertyDeveloperId: dev.id },
+      }),
+    },
+  };
 }
 export async function getRelatedProperties(id: string, limit = 4) {
-  const locale = await localeConfig();
   const source = await prisma.property.findFirst({
-    where: { ...publicPropertyWhere, id },
-    select: { category: true },
+    where: { ...publicWhere, id },
   });
   if (!source) throw new NotFoundError("Property not found");
-  if (!Number.isInteger(limit) || limit < 1 || limit > 12)
-    throw new BadRequestError("Invalid related limit");
-  const items = await prisma.property.findMany({
-    where: {
-      ...publicPropertyWhere,
-      id: { not: id },
-      category: source.category,
-    },
-    take: limit,
-    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-    include: propertyInclude,
-  });
-  return Promise.all(items.map((p) => mapProperty(p, locale)));
+  return (
+    await prisma.property.findMany({
+      where: { ...publicWhere, id: { not: id }, category: source.category },
+      take: limit,
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      include: propertyInclude,
+    })
+  ).map(mapPropertyListItem);
 }

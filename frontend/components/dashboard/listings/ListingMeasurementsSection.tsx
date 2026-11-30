@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { useFormContext, useWatch } from "react-hook-form";
 
@@ -93,7 +92,6 @@ const numberField = (
  * until a category is chosen, mirroring ListingAmenitiesSection's pattern.
  */
 export function ListingMeasurementsSection() {
-  const ui = useUi();
   const {
     control,
     register,
@@ -105,13 +103,11 @@ export function ListingMeasurementsSection() {
   if (!category) {
     return (
       <DashboardSection
-        title={ui("Details")}
-        description={ui(
-          "Choose a category in Basics to see the relevant details.",
-        )}
+        title="Details"
+        description="Choose a category in Basics to see the relevant details."
       >
         <p className="text-muted-foreground text-sm">
-          <UiText text={"No category selected yet."} />{" "}
+          No category selected yet.
         </p>
       </DashboardSection>
     );
@@ -121,13 +117,13 @@ export function ListingMeasurementsSection() {
 
   return (
     <DashboardSection
-      title={ui("Details")}
-      description={ui("Structural details buyers and renters look for.")}
+      title="Details"
+      description="Structural details buyers and renters look for."
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {fields.landSize && (
           <FormField
-            label={ui("Land size (m²)")}
+            label="Land size (m²)"
             htmlFor="listing-land-size"
             error={errors.landSizeSqm?.message}
           >
@@ -147,7 +143,7 @@ export function ListingMeasurementsSection() {
 
         {fields.buildingSize && (
           <FormField
-            label={ui("Building size (m²)")}
+            label="Building size (m²)"
             htmlFor="listing-building-size"
             error={errors.buildingSizeSqm?.message}
           >
@@ -167,7 +163,7 @@ export function ListingMeasurementsSection() {
 
         {fields.bedrooms && (
           <FormField
-            label={ui("Bedrooms")}
+            label="Bedrooms"
             htmlFor="listing-bedrooms"
             error={errors.bedrooms?.message}
           >
@@ -177,12 +173,10 @@ export function ListingMeasurementsSection() {
               className={SELECT_CLASSNAME}
               {...numberField(register, "bedrooms")}
             >
-              <option value="">
-                <UiText text={"Select…"} />
-              </option>
+              <option value="">Select…</option>
               {BEDROOM_BATHROOM_OPTIONS.map((count) => (
                 <option key={count} value={count}>
-                  {count === 0 ? ui("Studio (0)") : count}
+                  {count === 0 ? "Studio (0)" : count}
                 </option>
               ))}
             </select>
@@ -191,7 +185,7 @@ export function ListingMeasurementsSection() {
 
         {fields.bathrooms && (
           <FormField
-            label={ui("Bathrooms")}
+            label="Bathrooms"
             htmlFor="listing-bathrooms"
             error={errors.bathrooms?.message}
           >
@@ -201,9 +195,7 @@ export function ListingMeasurementsSection() {
               className={SELECT_CLASSNAME}
               {...numberField(register, "bathrooms")}
             >
-              <option value="">
-                <UiText text={"Select…"} />
-              </option>
+              <option value="">Select…</option>
               {BEDROOM_BATHROOM_OPTIONS.map((count) => (
                 <option key={count} value={count}>
                   {count}
@@ -215,7 +207,7 @@ export function ListingMeasurementsSection() {
 
         {fields.carSpaces && (
           <FormField
-            label={ui("Car spaces")}
+            label="Car spaces"
             htmlFor="listing-car-spaces"
             error={errors.carSpaces?.message}
           >
@@ -232,7 +224,7 @@ export function ListingMeasurementsSection() {
 
         {fields.yearBuilt && (
           <FormField
-            label={ui("Year built")}
+            label="Year built"
             htmlFor="listing-year-built"
             error={errors.yearBuilt?.message}
           >

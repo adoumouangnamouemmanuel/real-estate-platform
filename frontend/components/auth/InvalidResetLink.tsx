@@ -1,4 +1,3 @@
-import { UiText } from "@/components/common/UiText";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -19,10 +18,10 @@ export function InvalidResetLink({ reason }: InvalidResetLinkProps) {
     <div role="alert" className="flex flex-col gap-3 text-center text-sm">
       <p className="font-medium">{MESSAGES[reason]}</p>
       <p className="text-muted-foreground">
-        <UiText text={"Request a new password reset link to continue."} />{" "}
+        Request a new password reset link to continue.
       </p>
       <Link href={ROUTES.FORGOT_PASSWORD} className={buttonVariants()}>
-        <UiText text={"Request new link"} />{" "}
+        Request new link
       </Link>
     </div>
   );

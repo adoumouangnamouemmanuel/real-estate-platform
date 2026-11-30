@@ -1,4 +1,5 @@
 node_modules/
+dist/
 
 # Uploaded files (local development storage)
 uploads/*
@@ -8,7 +9,3 @@ uploads/*
 .env
 .env.local
 .env.*.local
-
-# Generated build and test output.
-dist/
-coverage/

@@ -1,5 +1,4 @@
 "use client";
-import { useUi } from "@/components/common/UiText";
 
 import { ActionNeededList } from "@/components/dashboard/ActionNeededList";
 import { AnalyticsPeriodSelector } from "@/components/dashboard/analytics/AnalyticsPeriodSelector";
@@ -26,14 +25,13 @@ interface AnalyticsViewProps {
  * for data that's already computed together.
  */
 export function AnalyticsView({ period }: AnalyticsViewProps) {
-  const ui = useUi();
   const { data, isLoading, isError, error } = useAnalyticsSnapshot(period);
   const updateParams = useFilterNavigation<{ period: AnalyticsPeriod }>();
 
   if (isError) {
     return (
       <ErrorState
-        title={ui("Couldn't load your analytics.")}
+        title="Couldn't load your analytics."
         description={getErrorMessage(error)}
       />
     );
@@ -44,7 +42,7 @@ export function AnalyticsView({ period }: AnalyticsViewProps) {
       <ActionNeededList
         items={data?.actionNeeded ?? []}
         isLoading={isLoading}
-        emptyDescription={ui("You're caught up on appointments and drafts.")}
+        emptyDescription="You're caught up on appointments and drafts."
       />
 
       <div className="flex justify-end">

@@ -1,15 +1,12 @@
 import { prisma } from "../../config/prisma.js";
-import { BadRequestError, NotFoundError } from "../../utils/errors.js";
+import { NotFoundError } from "../../utils/errors.js";
 import { parsePagination, paginateResult } from "../../utils/pagination.js";
 import {
-  localeConfig,
-  resolveTranslation,
-  localeMetadata,
-} from "../../lib/localization.js";
-import {
-  getProperties,
-  publicPropertyWhere,
+  publicWhere,
+  propertyInclude,
+  mapPropertyListItem,
 } from "../properties/property.service.js";
+import type { Prisma } from "@prisma/client";
 export interface GetDevelopersParams {
   q?: string;
   city?: string;
@@ -17,81 +14,113 @@ export interface GetDevelopersParams {
   page?: number;
   pageSize?: number;
 }
+const visible = {
+  deletedAt: null,
+  approvalStatus: "APPROVED",
+  user: { disabledAt: null },
+} satisfies Prisma.PropertyDeveloperWhereInput;
 const include = {
-  translations: true,
-  _count: { select: { properties: { where: publicPropertyWhere } } },
+  user: { select: { fullName: true } },
+  _count: { select: { properties: { where: publicWhere } } },
 };
-function map(d: any, locale: { requested: string; fallback: string }) {
-  const t = resolveTranslation<any>(
-    d.translations ?? [],
-    locale.requested,
-    locale.fallback,
-    d.sourceLanguageCode,
-  );
+type Developer = Prisma.PropertyDeveloperGetPayload<{
+  include: typeof include;
+}>;
+function map(d: Developer) {
   return {
     id: d.id,
-    slug: d.slug,
-    name: d.businessName || d.slug,
+    slug: d.id,
+    name: d.businessName || d.user.fullName || "Developer",
     logoUrl: d.profileImageUrl || undefined,
     city: d.city,
     region: "",
     isVerified: d.isVerified,
     rating: Number(d.averageRating) || undefined,
-    activeListings: d._count?.properties ?? 0,
-    bio: t?.bio ?? "",
-    specialization: t?.specialization ?? undefined,
-    coverImageUrl: d.coverImageUrl ?? undefined,
-    email: d.publicEmail ?? "",
-    socialLinks: {},
-    totalListings: d._count?.properties ?? 0,
-    yearsActive: d.yearsOfExperience ?? 0,
-    ...localeMetadata(locale.requested, t?.languageCode),
+    activeListings: d._count.properties,
+    bio: d.bio || undefined,
   };
 }
 export async function getDevelopers(params: GetDevelopersParams = {}) {
-  const locale = await localeConfig(),
-    { skip, take, page, pageSize } = parsePagination(params),
-    where: any = { deletedAt: null, sellerStatus: "ACTIVE" };
+  const { skip, take, page, pageSize } = parsePagination(params),
+    where: Prisma.PropertyDeveloperWhereInput = { ...visible };
   if (params.city) where.city = { contains: params.city, mode: "insensitive" };
   if (params.q)
     where.OR = [
       { businessName: { contains: params.q, mode: "insensitive" } },
       { city: { contains: params.q, mode: "insensitive" } },
     ];
-  if (
-    params.sort &&
-    !["name_asc", "rating_desc", "listings_desc"].includes(params.sort)
-  )
-    throw new BadRequestError("Invalid sort");
-  const orderBy: any =
+  const orderBy: Prisma.PropertyDeveloperOrderByWithRelationInput =
     params.sort === "name_asc"
-      ? [{ businessName: "asc" }, { id: "asc" }]
+      ? { businessName: "asc" }
       : params.sort === "listings_desc"
-        ? [{ properties: { _count: "desc" } }, { id: "asc" }]
-        : [{ averageRating: "desc" }, { id: "asc" }];
-  const [items, total] = await Promise.all([
-    prisma.propertyDeveloper.findMany({ where, skip, take, orderBy, include }),
+        ? { properties: { _count: "desc" } }
+        : { averageRating: "desc" };
+  const [rows, total] = await Promise.all([
+    prisma.propertyDeveloper.findMany({
+      where,
+      skip,
+      take,
+      orderBy: [orderBy, { id: "asc" }],
+      include,
+    }),
     prisma.propertyDeveloper.count({ where }),
   ]);
-  return paginateResult(
-    items.map((d) => map(d, locale)),
-    total,
-    page,
-    pageSize,
-  );
+  return paginateResult(rows.map(map), total, page, pageSize);
 }
-export async function getDeveloperBySlug(slug: string) {
-  const locale = await localeConfig();
-  const d = await prisma.propertyDeveloper.findFirst({
-    where: { slug, deletedAt: null, sellerStatus: "ACTIVE" },
+export async function getDeveloperBySlug(id: string) {
+  const row = await prisma.propertyDeveloper.findFirst({
+    where: { ...visible, id },
     include,
   });
-  if (!d) throw new NotFoundError("Developer not found");
-  return map(d, locale);
+  if (!row) throw new NotFoundError();
+  return {
+    ...map(row),
+    bio: row.bio || "",
+    coverImageUrl: row.coverImageUrl || undefined,
+    email: "",
+    socialLinks: {},
+    totalListings: row._count.properties,
+    yearsActive: row.yearsOfExperience ?? 0,
+  };
 }
 export async function getDeveloperListings(
-  developerId: string,
+  id: string,
   params: { page?: number; pageSize?: number } = {},
 ) {
-  return getProperties({ ...params, developerId });
+  if (
+    !(await prisma.propertyDeveloper.findFirst({ where: { ...visible, id } }))
+  )
+    throw new NotFoundError();
+  const { skip, take, page, pageSize } = parsePagination(params);
+  const where = { ...publicWhere, propertyDeveloperId: id };
+  const [rows, total] = await Promise.all([
+    prisma.property.findMany({
+      where,
+      skip,
+      take,
+      include: propertyInclude,
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.property.count({ where }),
+  ]);
+  return paginateResult(rows.map(mapPropertyListItem), total, page, pageSize);
+}
+export async function whatsappLink(id: string, propertyId?: string) {
+  const dev = await prisma.propertyDeveloper.findFirst({
+    where: { ...visible, id, contactConsent: true },
+  });
+  if (!dev || !/^\+[1-9]\d{7,14}$/.test(dev.whatsappNumber))
+    throw new NotFoundError("Contact is not available");
+  const property = propertyId
+    ? await prisma.property.findFirst({
+        where: { ...publicWhere, id: propertyId, propertyDeveloperId: id },
+      })
+    : null;
+  if (propertyId && !property) throw new NotFoundError();
+  const message = property
+    ? `Hi, I'm interested in ${property.title}, listed on Lumavok Real State.`
+    : `Hi, I'd like to learn more about ${dev.businessName || "your properties"} on Lumavok Real State.`;
+  return {
+    deeplink: `https://wa.me/${dev.whatsappNumber.slice(1)}?text=${encodeURIComponent(message)}`,
+  };
 }

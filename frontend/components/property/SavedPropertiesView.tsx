@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { useAuthStore } from "@/store/authStore";
 import { Heart, Info } from "lucide-react";
@@ -13,31 +12,37 @@ import { buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { useSavedProperties } from "@/hooks/useProperties";
 
-/** Saved properties are synchronized with the signed-in account. */
+/**
+ * Saved Properties. No new favourites system: `useSavedProperties` composes the
+ * existing `favoriteService` (which ids this browser has saved) with the
+ * existing catalogue, and every card is the same `PropertyCard`, so its
+ * `FavoriteButton` removes a property from here through exactly the same
+ * optimistic mutation that added it — a card unsaved here leaves the list
+ * immediately, with no second code path.
+ *
+ * The storage caveat is stated on the page rather than hidden: saves really are
+ * per-browser localStorage today (see favorite.service.ts), and a page that
+ * quietly implied an account-synced list would be claiming something the
+ * backend doesn't do yet.
+ */
 export function SavedPropertiesView() {
-  const ui = useUi();
+  const authenticated = useAuthStore((state) => state.isAuthenticated);
   const { properties, savedCount, isLoading, isError, error } =
     useSavedProperties();
 
-  const authenticated = useAuthStore((state) => state.isAuthenticated);
   if (!authenticated)
     return (
-      <EmptyState
-        title={ui("Sign in to see saved properties")}
-        description={ui("Your shortlist is securely saved to your account.")}
-        action={
-          <Link href="/login?redirect=%2Fsaved" className={buttonVariants()}>
-            <UiText text={"Sign in"} />
-          </Link>
-        }
-      />
+      <div className="container-page py-8">
+        <h1>Saved Properties</h1>
+        <p>Sign in to save properties to your account.</p>
+        <Link href="/login">Sign in</Link>
+      </div>
     );
-
   return (
     <div className="flex flex-1 flex-col">
       <PageHeader
-        eyebrow={ui("Your shortlist")}
-        title={ui("Saved Properties")}
+        eyebrow="Your shortlist"
+        title="Saved Properties"
         meta={
           <p
             className="text-muted-foreground text-sm"
@@ -45,7 +50,7 @@ export function SavedPropertiesView() {
             aria-atomic="true"
           >
             {isLoading ? (
-              ui("Loading your saved properties")
+              "Loading your saved properties"
             ) : (
               <>
                 <AnimatedNumber value={savedCount} />
@@ -61,28 +66,23 @@ export function SavedPropertiesView() {
           <p className="text-muted-foreground border-border flex items-start gap-2 border-l-2 py-1 pl-3 text-sm">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              <UiText
-                text={
-                  "Saved properties are synced to your account across devices."
-                }
-              />{" "}
+              Saved properties are linked to your account and available when you
+              sign in.
             </span>
           </p>
         )}
 
         {!isLoading && !isError && savedCount === 0 ? (
           <EmptyState
-            title={ui("Nothing saved yet")}
-            description={ui(
-              "Use the heart on any listing to keep it here while you compare.",
-            )}
+            title="Nothing saved yet"
+            description="Use the heart on any listing to keep it here while you compare."
             action={
               <Link
                 href={ROUTES.PROPERTIES}
                 className={buttonVariants({ className: "mt-2 gap-2" })}
               >
                 <Heart className="size-4" aria-hidden />
-                <UiText text={"Browse properties"} />{" "}
+                Browse properties
               </Link>
             }
           />
@@ -93,9 +93,7 @@ export function SavedPropertiesView() {
             isError={isError}
             error={error}
             skeletonCount={Math.min(Math.max(savedCount, 1), 8)}
-            emptyDescription={ui(
-              "The properties you saved are no longer listed.",
-            )}
+            emptyDescription="The properties you saved are no longer listed."
           />
         )}
       </div>

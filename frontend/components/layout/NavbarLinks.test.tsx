@@ -1,10 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import i18n from "@/lib/i18n";
-beforeEach(async () => {
-  await i18n.changeLanguage("fr");
-});
+import { describe, expect, it, vi } from "vitest";
 
 import { NavbarLinks } from "./NavbarLinks";
 
@@ -20,7 +15,7 @@ describe("NavbarLinks", () => {
       screen.getByRole("link", { name: "Propriétés" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Promoteurs" }),
+      screen.getByRole("link", { name: "Développeurs" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Favoris" })).toHaveAttribute(
       "href",
@@ -38,7 +33,7 @@ describe("NavbarLinks", () => {
       "page",
     );
     expect(
-      screen.getByRole("link", { name: "Promoteurs" }),
+      screen.getByRole("link", { name: "Développeurs" }),
     ).not.toHaveAttribute("aria-current");
   });
 
@@ -56,7 +51,7 @@ describe("NavbarLinks", () => {
     usePathname.mockReturnValue("/login");
     render(<NavbarLinks />);
 
-    for (const name of ["Propriétés", "Promoteurs", "Favoris", "Recherche"]) {
+    for (const name of ["Propriétés", "Développeurs", "Favoris", "Recherche"]) {
       expect(screen.getByRole("link", { name })).not.toHaveAttribute(
         "aria-current",
       );
@@ -84,7 +79,7 @@ it("gives each link vertical padding so the touch target clears the AA minimum",
   usePathname.mockReturnValue("/");
   render(<NavbarLinks />);
 
-  for (const name of ["Propriétés", "Promoteurs", "Favoris", "Recherche"]) {
+  for (const name of ["Propriétés", "Développeurs", "Favoris", "Recherche"]) {
     expect(screen.getByRole("link", { name }).className).toContain("py-1.5");
   }
 });

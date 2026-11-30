@@ -1,32 +1,49 @@
 import { prisma } from "../../config/prisma.js";
-import { NotFoundError, UnauthorizedError } from "../../utils/errors.js";
-import { publicPropertyWhere } from "../properties/property.service.js";
+import { publicWhere } from "../properties/property.service.js";
+import { NotFoundError } from "../../utils/errors.js";
 export async function getFavorites(userId: string) {
-  if (!userId) throw new UnauthorizedError();
-  const items = await prisma.propertyFavorite.findMany({
-    where: { userId },
+  const rows = await prisma.propertyFavorite.findMany({
+    where: { userId, property: publicWhere },
     select: { propertyId: true },
   });
-  return { ids: items.map((f) => f.propertyId), countDeltas: {} };
+  return { ids: rows.map((row) => row.propertyId), countDeltas: {} };
 }
-export async function toggleFavorite(userId: string, propertyId: string) {
-  if (!userId) throw new UnauthorizedError();
+export async function setFavorite(
+  userId: string,
+  propertyId: string,
+  desired?: boolean,
+) {
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"favorite:" + userId + ":" + propertyId},0))::text`;
-    const old = await tx.propertyFavorite.findUnique({
-      where: { userId_propertyId: { userId, propertyId } },
-    });
+    await tx.$queryRaw`SELECT id FROM property WHERE id=${propertyId} FOR UPDATE`;
     if (
-      !old &&
       !(await tx.property.findFirst({
-        where: { ...publicPropertyWhere, id: propertyId },
-        select: { id: true },
+        where: { id: propertyId, ...publicWhere },
       }))
     )
       throw new NotFoundError("Property not found");
-    if (old) await tx.propertyFavorite.delete({ where: { id: old.id } });
-    else await tx.propertyFavorite.create({ data: { userId, propertyId } });
-    // The private database trigger maintains the counter atomically.
-    return { ...(await getFavorites(userId)), added: !old };
+    const existing = await tx.propertyFavorite.findUnique({
+      where: { userId_propertyId: { userId, propertyId } },
+    });
+    const added = desired ?? !existing;
+    if (added && !existing) {
+      await tx.propertyFavorite.create({ data: { userId, propertyId } });
+      await tx.property.update({
+        where: { id: propertyId },
+        data: { favoriteCount: { increment: 1 } },
+      });
+    }
+    if (!added && existing) {
+      await tx.propertyFavorite.delete({ where: { id: existing.id } });
+      await tx.property.update({
+        where: { id: propertyId },
+        data: { favoriteCount: { decrement: 1 } },
+      });
+    }
+    const rows = await tx.propertyFavorite.findMany({
+      where: { userId, property: publicWhere },
+      select: { propertyId: true },
+    });
+    return { ids: rows.map((row) => row.propertyId), countDeltas: {}, added };
   });
 }
+export const toggleFavorite = setFavorite;

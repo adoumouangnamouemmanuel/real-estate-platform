@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { useEffect, useRef } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
@@ -13,7 +12,7 @@ import { useUploadQueue } from "@/hooks/useUploadQueue";
 import type { ListingFormValues } from "@/lib/validation/listing";
 
 const MAX_IMAGES = 10;
-const MAX_FILE_SIZE_MB = 10;
+const MAX_FILE_SIZE_MB = Number(process.env.NEXT_PUBLIC_UPLOAD_MAX_MB ?? 10);
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 function validateFiles(files: File[], currentCount: number): File[] {
@@ -52,7 +51,6 @@ function validateFiles(files: File[], currentCount: number): File[] {
  * whichever item currently has the lowest `order`.
  */
 export function MediaUploader() {
-  const ui = useUi();
   const {
     control,
     getValues,
@@ -107,10 +105,9 @@ export function MediaUploader() {
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  function handleRemove(index: number, publicId: string) {
+  function handleRemove(index: number) {
+    // Persist detachment first; the server reclaims unreferenced uploads after its grace period.
     remove(index);
-    // Storage cleanup follows a separate reviewed retention process after save.
-    void publicId;
   }
 
   const sorted = fields
@@ -142,13 +139,16 @@ export function MediaUploader() {
 
   return (
     <DashboardSection
-      title={ui("Photos")}
-      description={ui(
-        "Up to {{value0}} photos. The first photo is the cover image.",
-        { value0: MAX_IMAGES },
-      )}
+      title="Photos"
+      description={`Up to ${MAX_IMAGES} photos. The first photo is the cover image.`}
     >
       <div className="flex flex-col gap-4">
+        {fields.some((item) => item.publicId.startsWith("demo/")) && (
+          <p className="text-muted-foreground text-sm">
+            Illustrative demo photos do not show this property. Replace them
+            with your own photos before advertising it.
+          </p>
+        )}
         {errors.media?.message && (
           <p role="alert" className="text-destructive text-xs">
             {errors.media.message}
@@ -165,25 +165,19 @@ export function MediaUploader() {
                 {/* eslint-disable-next-line @next/next/no-img-element -- mock upload URLs aren't real remote hosts next/image can optimize */}
                 <img
                   src={item.url}
-                  alt={
-                    position === 0
-                      ? ui("Cover photo")
-                      : ui("Photo {{value0}}", { value0: position + 1 })
-                  }
+                  alt={position === 0 ? "Cover photo" : `Photo ${position + 1}`}
                   className="h-full w-full object-cover"
                 />
               </div>
               {position === 0 && (
-                <Badge className="absolute top-1.5 left-1.5">
-                  <UiText text={"Cover"} />
-                </Badge>
+                <Badge className="absolute top-1.5 left-1.5">Cover</Badge>
               )}
               <div className="absolute right-1.5 bottom-1.5 flex gap-1">
                 <Button
                   type="button"
                   variant="secondary"
                   size="icon-xs"
-                  aria-label={ui("Move earlier")}
+                  aria-label="Move earlier"
                   disabled={position === 0}
                   onClick={() => moveEarlier(position)}
                 >
@@ -193,7 +187,7 @@ export function MediaUploader() {
                   type="button"
                   variant="secondary"
                   size="icon-xs"
-                  aria-label={ui("Move later")}
+                  aria-label="Move later"
                   disabled={position === sorted.length - 1}
                   onClick={() => moveLater(position)}
                 >
@@ -203,8 +197,8 @@ export function MediaUploader() {
                   type="button"
                   variant="destructive"
                   size="icon-xs"
-                  aria-label={ui("Remove photo")}
-                  onClick={() => handleRemove(item.index, item.publicId)}
+                  aria-label="Remove photo"
+                  onClick={() => handleRemove(item.index)}
                 >
                   <X />
                 </Button>
@@ -231,7 +225,7 @@ export function MediaUploader() {
                   {item.status === "FAILED" ? (
                     <>
                       <span className="px-2 text-center text-xs">
-                        <UiText text={"Upload failed"} />{" "}
+                        Upload failed
                       </span>
                       <Button
                         type="button"
@@ -239,13 +233,13 @@ export function MediaUploader() {
                         size="xs"
                         onClick={() => queue.retry(item.id)}
                       >
-                        <UiText text={"Retry"} />{" "}
+                        Retry
                       </Button>
                     </>
                   ) : (
                     <Loader2
                       className="size-5 animate-spin"
-                      aria-label={ui("Uploading")}
+                      aria-label="Uploading"
                     />
                   )}
                 </div>
@@ -254,7 +248,7 @@ export function MediaUploader() {
                     type="button"
                     variant="destructive"
                     size="icon-xs"
-                    aria-label={ui("Remove")}
+                    aria-label="Remove"
                     className="absolute right-1.5 bottom-1.5"
                     onClick={() => queue.remove(item.id)}
                   >
@@ -270,7 +264,7 @@ export function MediaUploader() {
               className="border-border text-muted-foreground hover:border-primary/40 hover:text-foreground flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-xs"
             >
               <Upload className="size-5" aria-hidden />
-              <UiText text={"Add photos"} />{" "}
+              Add photos
               <input
                 ref={inputRef}
                 id="listing-media-input"

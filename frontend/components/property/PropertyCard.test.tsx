@@ -1,9 +1,8 @@
 import { useAuthStore } from "@/store/authStore";
-import { vi } from "vitest";
-import { formatPrice } from "@/lib/formatters";
+import { favoriteService } from "@/services";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { makeProperty } from "@/test/fixtures";
 import { renderWithQueryClient } from "@/test/renderWithQueryClient";
@@ -11,11 +10,23 @@ import { renderWithQueryClient } from "@/test/renderWithQueryClient";
 import { PropertyCard } from "./PropertyCard";
 
 describe("PropertyCard", () => {
+  it("labels cards that contain illustrative demo photography", () => {
+    const property = makeProperty({
+      media: [
+        {
+          url: "/demo/property-photos/test.webp",
+          publicId: "demo/house/photo",
+          order: 0,
+        },
+      ],
+    });
+    renderWithQueryClient(<PropertyCard property={property} />);
+    expect(screen.getByText("Demo photos")).toBeInTheDocument();
+  });
   // favoriteService persists to localStorage (see services/favorite.service.ts) —
   // clear it so one test's toggle can't leak into the next.
   afterEach(() => {
     window.localStorage.clear();
-    useAuthStore.getState().clearAuth();
   });
 
   it("renders title, location, and formatted price", () => {
@@ -30,13 +41,7 @@ describe("PropertyCard", () => {
 
     expect(screen.getByText("Luxury 3BR Apartment")).toBeInTheDocument();
     expect(screen.getByText("Accra, Greater Accra")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        (_text, element) =>
-          element?.tagName === "P" &&
-          element.textContent === formatPrice(450000, "XOF"),
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("GHS 450,000")).toBeInTheDocument();
   });
 
   it("links to the property's detail page by slug", () => {
@@ -44,10 +49,9 @@ describe("PropertyCard", () => {
 
     renderWithQueryClient(<PropertyCard property={property} />);
 
-    expect(screen.getByRole("link")).toHaveAttribute(
-      "href",
-      "/properties/my-test-slug",
-    );
+    expect(
+      screen.getByRole("link", { name: new RegExp(`^${property.title}`) }),
+    ).toHaveAttribute("href", "/properties/my-test-slug");
   });
 
   it.each([
@@ -118,16 +122,27 @@ describe("PropertyCard", () => {
 
   it("toggles the favorite (save) button independently of the card's link", async () => {
     const user = userEvent.setup();
-    useAuthStore.getState().setAuth(
-      {
-        id: "buyer",
-        email: "buyer@example.test",
-        role: "USER",
-        fullName: "Buyer",
-      },
-      "test",
-    );
     const property = makeProperty({ id: "fav-1", title: "Save Me House" });
+    useAuthStore.setState({
+      user: {
+        id: "u1",
+        fullName: "Client",
+        email: "client@example.test",
+        role: "USER",
+      },
+      isAuthenticated: true,
+    });
+    let ids: string[] = [];
+    vi.spyOn(favoriteService, "getState").mockImplementation(async () => ({
+      ids: [...ids],
+      countDeltas: {},
+    }));
+    vi.spyOn(favoriteService, "toggleFavorite").mockImplementation(
+      async (id, saved) => {
+        ids = saved ? [id] : [];
+        return { ids: [...ids], countDeltas: {} };
+      },
+    );
 
     renderWithQueryClient(<PropertyCard property={property} />);
 
@@ -146,19 +161,4 @@ describe("PropertyCard", () => {
     // Still exactly one navigable link — the favorite control is a sibling button, not nested inside it.
     expect(screen.getAllByRole("link")).toHaveLength(1);
   });
-});
-
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-
-vi.mock("@/services/favorite.service", () => {
-  let ids: string[] = [];
-  return {
-    favoriteService: {
-      getState: async () => ({ ids: [...ids], countDeltas: {} }),
-      toggleFavorite: async (id: string) => {
-        ids = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
-        return { ids: [...ids], countDeltas: {} };
-      },
-    },
-  };
 });

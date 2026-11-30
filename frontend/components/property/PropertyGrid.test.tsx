@@ -1,4 +1,3 @@
-import { vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -71,7 +70,13 @@ describe("PropertyGrid", () => {
 
     expect(screen.getByText("First Property")).toBeInTheDocument();
     expect(screen.getByText("Second Property")).toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(
+      screen.getByRole("link", { name: "First Property" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Second Property" }),
+    ).toBeInTheDocument();
   });
 
   it("prioritizes the error state over loading and data", () => {
@@ -88,5 +93,3 @@ describe("PropertyGrid", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });
-
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

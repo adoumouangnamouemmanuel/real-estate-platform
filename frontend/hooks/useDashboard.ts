@@ -1,5 +1,4 @@
 "use client";
-import { useContentLocale as useLanguage } from "@/hooks/useContentLocale";
 
 import { useQuery } from "@tanstack/react-query";
 
@@ -13,57 +12,50 @@ import { dashboardService } from "@/services";
  */
 
 export function useDashboardSummary() {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: ["dashboard", "summary", language],
+    queryKey: ["dashboard", "summary"],
     queryFn: () => dashboardService.getSummary(),
   });
 }
 
 export function useDashboardMetrics() {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: ["dashboard", "metrics", language],
+    queryKey: ["dashboard", "metrics"],
     queryFn: () => dashboardService.getMetrics(),
   });
 }
 
 export function useRecentListings(limit = 5) {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: ["dashboard", "recent-listings", limit, language],
+    queryKey: ["dashboard", "recent-listings", limit],
     queryFn: () => dashboardService.getRecentListings(limit),
   });
 }
 
 export function useDashboardActionNeeded() {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: ["dashboard", "action-needed", language],
+    queryKey: ["dashboard", "action-needed"],
     queryFn: () => dashboardService.getActionNeeded(),
   });
 }
 
 export function useAppointmentOverview() {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: ["dashboard", "appointments", language],
+    queryKey: ["dashboard", "appointments"],
     queryFn: () => dashboardService.getAppointmentOverview(),
   });
 }
 
 export function useDashboardNotifications(limit = 5) {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: ["dashboard", "notifications", limit, language],
+    queryKey: ["dashboard", "notifications", limit],
     queryFn: () => dashboardService.getNotifications(limit),
   });
 }
 
 export function useDashboardActivity(limit = 6) {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: ["dashboard", "activity", limit, language],
+    queryKey: ["dashboard", "activity", limit],
     queryFn: () => dashboardService.getActivity(limit),
   });
 }

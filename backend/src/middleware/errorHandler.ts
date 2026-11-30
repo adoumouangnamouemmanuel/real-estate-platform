@@ -1,4 +1,3 @@
-import { ZodError } from "zod";
 import type { Request, Response, NextFunction } from "express";
 import { ApiError } from "../utils/errors.js";
 import type { ApiError as ApiErrorType } from "../types/index.js";
@@ -9,55 +8,6 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
-  const parser = err as Error & {
-    type?: string;
-    status?: number;
-    code?: string;
-  };
-  if (
-    parser.type === "entity.parse.failed" ||
-    parser.type === "entity.too.large" ||
-    parser.type === "encoding.unsupported"
-  ) {
-    res
-      .status(parser.type === "entity.too.large" ? 413 : 400)
-      .json({
-        success: false,
-        code: "INVALID_BODY",
-        message: "Invalid or oversized request body",
-      });
-    return;
-  }
-  if (parser.code === "LIMIT_FILE_SIZE") {
-    res
-      .status(413)
-      .json({
-        success: false,
-        code: "FILE_TOO_LARGE",
-        message: "File is too large",
-      });
-    return;
-  }
-  if (err instanceof ZodError) {
-    res.status(400).json({
-      success: false,
-      message: "Validation failed",
-      code: "VALIDATION_ERROR",
-      errors: err.issues.map((i) => ({
-        field: i.path.join("."),
-        message: i.message,
-      })),
-    });
-    return;
-  }
-  if (err.name === "PrismaClientValidationError") {
-    res.status(400).json({
-      success: false,
-      message: "Invalid request",
-      code: "VALIDATION_ERROR",
-    });
-    return;
-  }
   if (err instanceof ApiError) {
     const body: ApiErrorType = {
       success: false,
@@ -70,6 +20,26 @@ export function errorHandler(
     return;
   }
 
+  if (
+    err.name === "MulterError" ||
+    err instanceof SyntaxError ||
+    ("status" in err && [400, 413].includes(Number(err.status)))
+  ) {
+    res
+      .status(
+        err.name === "MulterError" &&
+          "code" in err &&
+          err.code === "LIMIT_FILE_SIZE"
+          ? 413
+          : 400,
+      )
+      .json({
+        success: false,
+        message: "Invalid request or upload",
+        code: "VALIDATION_ERROR",
+      });
+    return;
+  }
   if (err.name === "PrismaClientKnownRequestError") {
     const prismaErr = err as unknown as {
       code: string;
@@ -77,9 +47,10 @@ export function errorHandler(
     };
 
     if (prismaErr.code === "P2002") {
+      const field = prismaErr.meta?.target?.[0] ?? "value";
       res.status(409).json({
         success: false,
-        message: "A conflicting record already exists.",
+        message: `A record with this ${field} already exists.`,
         code: "CONFLICT",
       });
       return;
@@ -95,7 +66,13 @@ export function errorHandler(
     }
   }
 
-  console.error("Unhandled API error", { name: err.name });
+  console.error(
+    JSON.stringify({
+      event: "request_failed",
+      requestId: res.getHeader("X-Request-Id"),
+      name: err.name,
+    }),
+  );
   res.status(500).json({
     success: false,
     message: "An internal server error occurred.",

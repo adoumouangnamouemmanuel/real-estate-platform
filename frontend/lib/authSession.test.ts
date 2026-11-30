@@ -1,20 +1,35 @@
-import { expect, it } from "vitest";
-import { mapSession } from "./authSession";
-import type { AuthSession } from "@/services/auth.service";
-it("normalizes a legacy nullable name for dashboard display without changing account authority", () => {
-  const raw = {
-    user: {
-      id: "u1",
-      email: "seller@example.test",
-      fullName: null,
-      role: "PROPERTY_DEVELOPER",
-      developerId: "dev1",
+import { describe, expect, it } from "vitest";
+import { parseAuthSession } from "./authSession";
+const session = {
+  accessToken: "token",
+  user: {
+    id: "u1",
+    email: "test@example.test",
+    fullName: null,
+    role: "PROPERTY_DEVELOPER",
+    developerId: "d1",
+  },
+};
+describe("session validation", () => {
+  it("normalizes provider roles and nullable names", () => {
+    expect(parseAuthSession(session).user).toMatchObject({
+      role: "DEVELOPER",
+      fullName: "",
+      developerId: "d1",
+    });
+  });
+  it.each(["OWNER", "SUPER_ADMIN", "", null])(
+    "rejects unsupported external roles %s",
+    (role) => {
+      expect(() =>
+        parseAuthSession({ ...session, user: { ...session.user, role } }),
+      ).toThrow();
     },
-    accessToken: "fixture",
-  } as unknown as AuthSession;
-  const session = mapSession(raw);
-  expect(session.user.fullName).toBe("seller@example.test");
-  expect(session.user.role).toBe("DEVELOPER");
-  expect(session.user.id).toBe("u1");
-  expect(session.user.developerId).toBe("dev1");
+  );
+  it("rejects malformed token and user payloads", () => {
+    expect(() => parseAuthSession({ user: session.user })).toThrow();
+    expect(() =>
+      parseAuthSession({ accessToken: "token", user: null }),
+    ).toThrow();
+  });
 });

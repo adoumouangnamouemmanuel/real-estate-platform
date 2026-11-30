@@ -1,5 +1,4 @@
 "use client";
-import { UiText } from "@/components/common/UiText";
 
 import {
   NOTIFICATION_CATEGORY_OPTIONS,
@@ -34,7 +33,7 @@ export function NotificationsFilterBar({
           htmlFor="notification-filter-status"
           className="text-muted-foreground text-xs"
         >
-          <UiText text={"Status"} />{" "}
+          Status
         </label>
         <select
           id="notification-filter-status"
@@ -47,12 +46,10 @@ export function NotificationsFilterBar({
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">
-            <UiText text={"All"} />
-          </option>
+          <option value="">All</option>
           {NOTIFICATION_STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
+              {option.label}
             </option>
           ))}
         </select>
@@ -63,7 +60,7 @@ export function NotificationsFilterBar({
           htmlFor="notification-filter-category"
           className="text-muted-foreground text-xs"
         >
-          <UiText text={"Category"} />{" "}
+          Category
         </label>
         <select
           id="notification-filter-category"
@@ -76,12 +73,10 @@ export function NotificationsFilterBar({
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">
-            <UiText text={"All categories"} />
-          </option>
+          <option value="">All categories</option>
           {NOTIFICATION_CATEGORY_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
+              {option.label}
             </option>
           ))}
         </select>
@@ -92,7 +87,7 @@ export function NotificationsFilterBar({
           htmlFor="notification-filter-sort"
           className="text-muted-foreground text-xs"
         >
-          <UiText text={"Sort by"} />{" "}
+          Sort by
         </label>
         <select
           id="notification-filter-sort"
@@ -106,7 +101,7 @@ export function NotificationsFilterBar({
         >
           {NOTIFICATION_SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
+              {option.label}
             </option>
           ))}
         </select>
@@ -117,7 +112,7 @@ export function NotificationsFilterBar({
           htmlFor="notification-filter-page-size"
           className="text-muted-foreground text-xs"
         >
-          <UiText text={"Rows per page"} />{" "}
+          Rows per page
         </label>
         <select
           id="notification-filter-page-size"

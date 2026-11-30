@@ -1,4 +1,3 @@
-import i18n from "@/lib/i18n";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,8 +15,7 @@ vi.mock("@/services", async (importOriginal) => {
 const logout = vi.mocked(authService.logout);
 
 describe("NavbarAuthSection", () => {
-  beforeEach(async () => {
-    await i18n.changeLanguage("fr");
+  beforeEach(() => {
     logout.mockReset();
     logout.mockResolvedValue(undefined);
     useAuthStore.getState().clearAuth();
@@ -79,7 +77,6 @@ describe("NavbarAuthSection", () => {
         fullName: "Kofi Mensah",
         email: "kofi@example.com",
         role: "DEVELOPER",
-        developerId: "dev1",
       },
       "token",
     );

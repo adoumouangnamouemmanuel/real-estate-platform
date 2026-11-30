@@ -1,5 +1,4 @@
 "use client";
-import { UiText } from "@/components/common/UiText";
 
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
@@ -72,9 +71,7 @@ function DialogContent({
             }
           >
             <XIcon />
-            <span className="sr-only">
-              <UiText text={"Close"} />
-            </span>
+            <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>
@@ -112,7 +109,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close render={<Button variant="outline" />}>
-          <UiText text={"Close"} />{" "}
+          Close
         </DialogPrimitive.Close>
       )}
     </div>

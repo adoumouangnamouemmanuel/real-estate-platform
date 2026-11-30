@@ -1,6 +1,3 @@
-"use client";
-
-import { UiText, useUi } from "@/components/common/UiText";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Fragment } from "react";
@@ -20,11 +17,10 @@ interface BreadcrumbsProps {
  * at all. The last item is always the current page: non-link, aria-current="page".
  */
 export function Breadcrumbs({ items }: BreadcrumbsProps) {
-  const ui = useUi();
   if (items.length === 0) return null;
 
   return (
-    <nav aria-label={ui("Breadcrumb")}>
+    <nav aria-label="Breadcrumb">
       <ol className="text-muted-foreground flex flex-wrap items-center gap-1 text-sm">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
@@ -37,7 +33,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
               <li>
                 {item.href && !isLast ? (
                   <Link href={item.href} className="hover:text-foreground">
-                    <UiText text={item.label} />
+                    {item.label}
                   </Link>
                 ) : (
                   <span
@@ -46,7 +42,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
                       isLast ? "text-foreground font-medium" : undefined
                     }
                   >
-                    <UiText text={item.label} />
+                    {item.label}
                   </span>
                 )}
               </li>

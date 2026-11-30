@@ -1,5 +1,3 @@
-import { localizedMetadata } from "@/lib/localizedMetadata";
-import { cookies, headers } from "next/headers";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
@@ -30,24 +28,19 @@ const newsreader = Newsreader({
   display: "swap",
 });
 
-export async function generateMetadata(): Promise<Metadata> {
-  return localizedMetadata({
-    title: APP_NAME,
-    description: "Find property for sale and rent in Burkina Faso.",
-  });
-}
+export const metadata: Metadata = {
+  title: APP_NAME,
+  description: "Property discovery and trust platform for African markets.",
+};
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const language =
-    (await cookies()).get("lumavok-language")?.value === "en" ? "en" : "fr";
   return (
     <html
-      lang={language}
+      lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
       // The pre-paint script below writes theme/contrast/motion attributes here.
       // suppressHydrationWarning stops React complaining that the server markup
@@ -69,7 +62,6 @@ export default async function RootLayout({
           uncaught error at the top of every page.
         */}
         <script
-          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var p={};try{p=JSON.parse(localStorage.getItem(${JSON.stringify(PREFERENCES_STORAGE_KEY)}))||{}}catch(e){}
 var s=${JSON.stringify(FONT_SCALE)};var d=document.documentElement;
@@ -86,9 +78,9 @@ d.style.setProperty("--a11y-font-scale",s[p.fontSize]||"1");}catch(e){}})();`,
         />
       </head>
       <body className="flex min-h-full flex-col">
-        <Providers initialLanguage={language}>
-          <ErrorBoundary>{children}</ErrorBoundary>
-        </Providers>
+        <ErrorBoundary>
+          <Providers>{children}</Providers>
+        </ErrorBoundary>
       </body>
     </html>
   );

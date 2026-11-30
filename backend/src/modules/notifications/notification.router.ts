@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { validate } from "../../middleware/validation.js";
 import { Router } from "express";
 import type { RequestHandler } from "express";
 import * as notificationController from "./notification.controller.js";
@@ -23,6 +25,16 @@ router.patch(
 );
 router.get(
   "/",
+  validate(
+    z.object({
+      page: z.coerce.number().int().min(1).optional(),
+      pageSize: z.coerce.number().int().min(1).max(100).optional(),
+      status: z.enum(["UNREAD", "READ", "ARCHIVED"]).optional(),
+      category: z.enum(["APPOINTMENT", "LISTING", "SYSTEM"]).optional(),
+      sort: z.enum(["date_asc", "date_desc"]).optional(),
+    }),
+    "query",
+  ),
   authenticateHandler,
   developerOnly,
   notificationController.getNotifications,

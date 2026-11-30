@@ -1,23 +1,38 @@
 import type { NextConfig } from "next";
 
+const mediaOrigin = new URL(
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1",
+);
+const storageOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL)
+  : null;
 const nextConfig: NextConfig = {
-  turbopack: { root: process.cwd() },
-  outputFileTracingRoot: process.cwd(),
-  async rewrites() {
-    const backend = process.env.BACKEND_API_URL ?? "http://localhost:4000";
-    return [
-      { source: "/api/v1/:path*", destination: `${backend}/api/v1/:path*` },
-    ];
-  },
+  output: "standalone",
   images: {
-    // Private signed media must expire at Storage; an optimizer cache could
-    // otherwise keep serving it after the signed URL's authorization expires.
-    unoptimized: true,
+    unoptimized: ["localhost", "127.0.0.1", "[::1]"].includes(
+      mediaOrigin.hostname,
+    ),
     remotePatterns: [
       {
-        protocol: "https",
-        hostname: "haxzufwizwqfrqzzzmsa.supabase.co",
-        pathname: "/storage/v1/object/sign/property-media/**",
+        protocol: mediaOrigin.protocol === "https:" ? "https" : "http",
+        hostname: mediaOrigin.hostname,
+        port: mediaOrigin.port,
+        pathname: "/demo/property-photos/**",
+      },
+      ...(storageOrigin
+        ? [
+            {
+              protocol: "https" as const,
+              hostname: storageOrigin.hostname,
+              pathname: "/storage/v1/object/public/uploads/**",
+            },
+          ]
+        : []),
+      {
+        protocol: mediaOrigin.protocol === "https:" ? "https" : "http",
+        hostname: mediaOrigin.hostname,
+        port: mediaOrigin.port,
+        pathname: "/uploads/**",
       },
       // Property and developer media is served from Cloudinary in production — see docs/ARCHITECTURE.md §7.
       {
@@ -38,7 +53,9 @@ const nextConfig: NextConfig = {
 
   // Baseline security headers, applied regardless of backend readiness — see
   // the Platform Readiness Review (docs/ARCHITECTURE.md) for the full context.
-  // The request-specific nonce Content-Security-Policy is applied in proxy.ts.
+  // A real Content-Security-Policy is deliberately deferred: it needs to be
+  // scoped against the real backend's origin and Cloudinary's asset domains
+  // to avoid shipping either a broken or a meaninglessly permissive policy.
   async redirects() {
     return [
       // The (dashboard) route group in Next.js doesn't add /dashboard to the URL.
@@ -86,7 +103,7 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           {
             key: "Referrer-Policy",
-            value: "strict-origin-when-cross-origin",
+            value: "no-referrer",
           },
           {
             key: "Permissions-Policy",

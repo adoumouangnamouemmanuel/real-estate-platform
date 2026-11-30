@@ -1,0 +1,100 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lumavok_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?Set DB_OWNER_PASSWORD}
+      POSTGRES_DB: lumavok
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./scripts/init-role.sh:/docker-entrypoint-initdb.d/init-role.sh:ro
+      - ./scripts/grants.sql:/scripts/grants.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U lumavok_owner -d lumavok]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  migrate:
+    image: lumavok-migrations:${IMAGE_TAG:?Set IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+      target: build
+    environment:
+      DATABASE_URL: postgresql://lumavok_owner:${DB_OWNER_PASSWORD}@db:5432/lumavok
+      DIRECT_URL: postgresql://lumavok_owner:${DB_OWNER_PASSWORD}@db:5432/lumavok
+    command: [npm, run, db:migrate]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+  api:
+    image: lumavok-api:${IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://lumavok_app:${APP_DB_PASSWORD}@db:5432/lumavok
+      DIRECT_URL: postgresql://lumavok_app:${APP_DB_PASSWORD}@db:5432/lumavok
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:?Set REFRESH_TOKEN_SECRET}
+      MAIL_ENCRYPTION_KEY: ${MAIL_ENCRYPTION_KEY:?Set MAIL_ENCRYPTION_KEY}
+      CORS_ORIGIN: https://${WEB_HOST:?Set WEB_HOST}
+      PUBLIC_WEB_URL: https://${WEB_HOST}
+      PUBLIC_API_URL: https://${API_HOST:?Set API_HOST}
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      MAIL_FROM: ${MAIL_FROM:?Set MAIL_FROM}
+      TRUSTED_PROXY_IP: ${PROXY_IP:-172.30.50.2}
+    networks: [default, ingress]
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  web:
+    image: lumavok-web:${IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: https://${API_HOST}/api/v1
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    networks:
+      default: {}
+      ingress:
+        ipv4_address: ${PROXY_IP:-172.30.50.2}
+    ports: ['80:80', '443:443']
+    environment:
+      WEB_HOST: ${WEB_HOST}
+      API_HOST: ${API_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+networks:
+  ingress:
+    ipam:
+      config:
+        - subnet: ${PROXY_SUBNET:-172.30.50.0/24}
+volumes:
+  database:
+  uploads:
+  certificates:
+  caddy_config:

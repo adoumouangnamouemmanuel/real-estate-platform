@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { useMemo, useState } from "react";
 import { CalendarClock } from "lucide-react";
@@ -54,13 +53,12 @@ function OverdueBanner({
       <CalendarClock className="text-destructive size-5 shrink-0" aria-hidden />
       <p className="flex-1 text-sm">
         <span className="font-medium">
-          {count} <UiText text={"viewing request"} />
-          {count === 1 ? "" : "s"}
+          {count} viewing request{count === 1 ? "" : "s"}
         </span>{" "}
-        <UiText text={"past their scheduled date with no response yet."} />{" "}
+        past their scheduled date with no response yet.
       </p>
       <Button variant="outline" size="sm" onClick={onView}>
-        <UiText text={"View overdue"} />{" "}
+        View overdue
       </Button>
     </div>
   );
@@ -73,7 +71,6 @@ function OverdueBanner({
  * bar (Confirm/Cancel only), and the drawer's own action buttons.
  */
 export function AppointmentsView({ filters }: AppointmentsViewProps) {
-  const ui = useUi();
   const { data, isLoading, isError, error } = useAppointments(filters);
   const updateParams = useFilterNavigation<GetAppointmentsParams>();
 
@@ -146,7 +143,7 @@ export function AppointmentsView({ filters }: AppointmentsViewProps) {
   }
 
   function handleAction(appointment: Appointment, action: AppointmentAction) {
-    if (action.key === ui("RESCHEDULE")) {
+    if (action.key === "RESCHEDULE") {
       setRescheduleId(appointment.id);
       return;
     }

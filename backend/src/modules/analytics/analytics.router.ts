@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { validate } from "../../middleware/validation.js";
 import { Router } from "express";
 import type { RequestHandler } from "express";
 import * as analyticsController from "./analytics.controller.js";
@@ -11,6 +13,10 @@ const developerOnly = authorize(
 
 router.get(
   "/",
+  validate(
+    z.object({ period: z.enum(["7d", "30d", "90d"]).optional() }),
+    "query",
+  ),
   authenticateHandler,
   developerOnly,
   analyticsController.getSnapshot,

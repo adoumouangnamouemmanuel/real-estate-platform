@@ -86,19 +86,10 @@ describe("Developer listing flow", () => {
     renderWithQueryClient(<DevelopersView filters={{ page: 2 }} />);
     await waitFor(() => expect(getDevelopers).toHaveBeenCalled());
 
-    await user.selectOptions(screen.getByLabelText("Location"), "Ouagadougou");
+    await user.selectOptions(screen.getByLabelText("Location"), "Kumasi");
 
-    expect(push).toHaveBeenCalledWith("/developers?page=1&city=Ouagadougou", {
+    expect(push).toHaveBeenCalledWith("/developers?page=1&city=Kumasi", {
       scroll: false,
     });
   });
 });
-
-vi.mock("@/hooks/useLocations", () => ({
-  useLocations: () => ({
-    data: [
-      { id: "c1", name: "Ouagadougou", districts: [] },
-      { id: "c2", name: "Bobo-Dioulasso", districts: [] },
-    ],
-  }),
-}));

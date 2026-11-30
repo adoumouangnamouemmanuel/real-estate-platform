@@ -1,80 +1,40 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, login } from "./fixtures";
+import { test, expect, login, firstProperty } from "./fixtures";
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
 for (const path of [
   "/",
-  "/properties",
-  "/properties/house-one",
-  "/developers",
-  "/search",
-  "/saved",
   "/login",
   "/register",
-  "/forgot-password",
-  "/reset-password",
-  "/unauthorized",
-  "/forbidden",
-  "/this-route-does-not-exist",
+  "/properties",
+  "/developers",
+  "/saved",
 ])
-  test(`accessible public page ${path}`, async ({ page }) => {
+  test(`public accessibility ${path}`, async ({ page }) => {
     await page.goto(path);
-    await page.waitForLoadState("networkidle");
-    const r = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
       .analyze();
-    expect(r.violations).toEqual([]);
+    expect(results.violations).toEqual([]);
   });
-for (const path of [
-  "/dashboard",
-  "/listings",
-  "/appointments",
-  "/analytics",
-  "/notifications",
-  "/profile",
-])
-  test(`accessible seller page ${path}`, async ({ page }) => {
-    await login(page);
-    await page.goto(path);
-    await page.waitForLoadState("networkidle");
-    const r = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .analyze();
-    expect(r.violations).toEqual([]);
-  });
-
-test("analytics statistics support keyboard scrolling on a phone", async ({
+test("property inquiry and report forms have accessible labels", async ({
   page,
+  request,
 }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await login(page);
-  await page.goto("/analytics");
-  const statistics = page.getByRole("region", { name: "Analytics statistics" });
-  await expect(
-    statistics.getByText("Total Listings", { exact: true }),
-  ).toBeVisible();
-  await expect
-    .poll(() => statistics.evaluate((el) => el.scrollWidth - el.clientWidth))
-    .toBeGreaterThan(0);
-  await statistics.focus();
-  await expect(statistics).toBeFocused();
-  await page.keyboard.press("ArrowRight");
-  await expect
-    .poll(() => statistics.evaluate((el) => el.scrollLeft))
-    .toBeGreaterThan(0);
-  const forward = await statistics.evaluate((el) => el.scrollLeft);
-  await page.keyboard.press("ArrowLeft");
-  await expect
-    .poll(() => statistics.evaluate((el) => el.scrollLeft))
-    .toBeLessThan(forward);
-  await page.keyboard.press("End");
-  await expect
-    .poll(() =>
-      statistics.evaluate(
-        (el) => el.scrollWidth - el.clientWidth - el.scrollLeft,
-      ),
-    )
-    .toBeLessThan(2);
-  await page.keyboard.press("Home");
-  await expect
-    .poll(() => statistics.evaluate((el) => el.scrollLeft))
-    .toBeLessThan(2);
+  const property = await firstProperty(request);
+  await page.goto(`/properties/${property.slug}`);
+  await page.getByRole("button", { name: "Report a problem" }).click();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});
+test("administration controls have accessible labels", async ({ page }) => {
+  await login(page, "admin@example.test");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
 });

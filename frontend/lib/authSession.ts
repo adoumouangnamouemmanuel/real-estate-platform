@@ -1,13 +1,25 @@
-import type { AuthSession } from "@/services/auth.service";
-import type { UserRole } from "@/types";
-export function mapSession(raw: AuthSession): AuthSession {
-  const role = raw.user.role as string;
+import { z } from "zod";
+const rawSession = z.object({
+  accessToken: z.string().min(1),
+  user: z.object({
+    id: z.string(),
+    fullName: z.string().nullable(),
+    email: z.string(),
+    role: z.enum(["USER", "PROPERTY_DEVELOPER", "DEVELOPER", "ADMIN"]),
+    developerId: z.string().optional(),
+  }),
+});
+export function parseAuthSession(value: unknown) {
+  const session = rawSession.parse(value);
   return {
-    ...raw,
+    ...session,
     user: {
-      ...raw.user,
-      fullName: raw.user.fullName?.trim() || raw.user.email,
-      role: (role === "PROPERTY_DEVELOPER" ? "DEVELOPER" : role) as UserRole,
+      ...session.user,
+      fullName: session.user.fullName ?? "",
+      role:
+        session.user.role === "PROPERTY_DEVELOPER"
+          ? ("DEVELOPER" as const)
+          : session.user.role,
     },
   };
 }

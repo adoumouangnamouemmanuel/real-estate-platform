@@ -1,0 +1,29 @@
+name: Validate production release tooling
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate Compose configuration and shell scripts
+        run: |
+          docker compose --env-file infrastructure/.env.example -f infrastructure/compose.yml config --quiet
+          for script in infrastructure/scripts/*.sh; do sh -n "$script"; done
+      - name: Build API release image
+        run: docker build -f backend/Dockerfile --target runtime -t lumavok-api:validation .
+      - name: Build frontend release image
+        run: docker build -f frontend/Dockerfile --build-arg NEXT_PUBLIC_API_URL=https://api.example.com/api/v1 -t lumavok-web:validation .
+      - name: Package operator tooling (no deployment or secrets)
+        run: tar -czf release-tooling.tar.gz infrastructure/compose.yml infrastructure/Caddyfile infrastructure/scripts infrastructure/.env.example backend/Dockerfile frontend/Dockerfile .dockerignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-release-tooling
+          path: release-tooling.tar.gz
+          retention-days: 14

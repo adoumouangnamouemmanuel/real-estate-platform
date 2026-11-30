@@ -30,6 +30,18 @@ export function pickDirtyValues<T extends Record<string, unknown>>(
   return result;
 }
 
+export function acknowledgeSavedValues(
+  form: UseFormReturn<ListingFormValues>,
+  snapshot: ListingFormValues,
+) {
+  const current = structuredClone(form.getValues());
+  form.reset(snapshot, { keepValues: true });
+  for (const key of Object.keys(current) as (keyof ListingFormValues)[]) {
+    if (JSON.stringify(current[key]) !== JSON.stringify(snapshot[key]))
+      form.setValue(key, current[key], { shouldDirty: true });
+  }
+}
+
 interface UseAutosaveListingOptions {
   form: UseFormReturn<ListingFormValues>;
   /** Gate autosave to drafts only — a live, publicly-visible listing shouldn't change under a buyer's nose mid-edit. */
@@ -60,41 +72,24 @@ export function useAutosaveListing({
   const { dirtyFields } = useFormState({ control: form.control });
   const [status, setStatus] = useState<AutosaveStatus>("idle");
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const savingRef = useRef(false);
   const failureCountRef = useRef(0);
   const onSaveRef = useRef(onSave);
   const performSaveRef = useRef<() => Promise<void>>(async () => {});
 
   async function performSave() {
-    if (savingRef.current) return;
-    const snapshot = form.getValues();
-    const dirty = pickDirtyValues(form.getValues(), dirtyFields);
+    const snapshot = structuredClone(form.getValues());
+    const dirty = pickDirtyValues(snapshot, dirtyFields);
     if (Object.keys(dirty).length === 0) return;
 
-    savingRef.current = true;
     setStatus("saving");
     try {
       await onSaveRef.current(dirty);
-      // form.getValues() called fresh right here (not a snapshot captured
-      // before the await) — react-hook-form's `isDirty` compares against
-      // whatever baseline reset() is given, so passing no values at all would
-      // leave the OLD baseline in place and isDirty permanently true after
-      // every save. Reading now naturally folds in anything that changed
-      // concurrently (e.g. a photo upload's append() finishing mid-save),
-      // rather than risking a stale pre-await snapshot overwriting it.
-      const current = form.getValues();
-      form.reset(snapshot, { keepDirty: false });
-      for (const key of Object.keys(current) as (keyof ListingFormValues)[]) {
-        if (JSON.stringify(current[key]) !== JSON.stringify(snapshot[key]))
-          form.setValue(key, current[key], { shouldDirty: true });
-      }
+      acknowledgeSavedValues(form, snapshot);
       setStatus("saved");
       failureCountRef.current = 0;
     } catch {
       failureCountRef.current += 1;
       setStatus("error");
-    } finally {
-      savingRef.current = false;
     }
   }
 
@@ -110,11 +105,6 @@ export function useAutosaveListing({
   useEffect(() => {
     if (!enabled) return;
 
-    if (form.formState.isDirty)
-      timeoutRef.current = setTimeout(
-        () => void performSaveRef.current(),
-        debounceMs,
-      );
     const subscription = form.watch(() => {
       if (failureCountRef.current >= MAX_CONSECUTIVE_FAILURES) return;
       if (timeoutRef.current) clearTimeout(timeoutRef.current);

@@ -1,6 +1,3 @@
-import { localeConfig } from "../../lib/localization.js";
-import { historyMessage } from "../appointments/appointment.service.js";
-import { requireDeveloperId } from "../../middleware/auth.js";
 import { prisma } from "../../config/prisma.js";
 import { NotFoundError } from "../../utils/errors.js";
 import { parsePagination, paginateResult } from "../../utils/pagination.js";
@@ -17,6 +14,8 @@ const NOTIFICATION_CATEGORY: Record<string, string> = {
   LISTING_SUSPENDED: "LISTING",
   DRAFT_REMINDER: "LISTING",
   SYSTEM: "SYSTEM",
+  PROPERTY_LIKED: "SYSTEM",
+  PROPERTY_VIEWED_MILESTONE: "SYSTEM",
 };
 
 export interface GetNotificationsParams {
@@ -31,7 +30,6 @@ export async function getNotifications(
   developerId: string,
   params: GetNotificationsParams = {},
 ): Promise<PaginatedResult<any>> {
-  requireDeveloperId(developerId);
   const { skip, take, page, pageSize } = parsePagination(params);
   const where: any = { propertyDeveloperId: developerId };
   if (params.status) where.status = params.status;
@@ -50,24 +48,16 @@ export async function getNotifications(
     prisma.notification.findMany({ where, skip, take, orderBy }),
     prisma.notification.count({ where }),
   ]);
-  const locale = await localeConfig();
-  return paginateResult(
-    items.map((n) => mapNotification(n, locale.requested)),
-    total,
-    page,
-    pageSize,
-  );
+  return paginateResult(items.map(mapNotification), total, page, pageSize);
 }
 
 export async function getUnreadCount(developerId: string): Promise<number> {
-  requireDeveloperId(developerId);
   return prisma.notification.count({
     where: { propertyDeveloperId: developerId, status: "UNREAD" },
   });
 }
 
 export async function markAsRead(developerId: string, id: string) {
-  requireDeveloperId(developerId);
   const n = await prisma.notification.findFirst({
     where: { id, propertyDeveloperId: developerId },
   });
@@ -75,28 +65,39 @@ export async function markAsRead(developerId: string, id: string) {
   if (n.status === "UNREAD") {
     await prisma.notification.update({
       where: { id },
-      data: { status: "READ", readAt: new Date() },
+      data: { status: "READ", isRead: true, readAt: new Date() },
     });
   }
   const updated = await prisma.notification.findUnique({ where: { id } });
-  return mapNotification(updated!, (await localeConfig()).requested);
+  return mapNotification(updated!);
 }
 
 export async function markAllAsRead(developerId: string) {
-  requireDeveloperId(developerId);
-  const updated = await prisma.notification.updateMany({
+  await prisma.notification.updateMany({
     where: { propertyDeveloperId: developerId, status: "UNREAD" },
-    data: { status: "READ", readAt: new Date() },
+    data: { status: "READ", isRead: true, readAt: new Date() },
   });
-  return { updatedCount: updated.count };
+  const updated = await prisma.notification.findMany({
+    where: {
+      propertyDeveloperId: developerId,
+      status: "READ",
+      isRead: true,
+      readAt: { not: null },
+    },
+    select: { id: true },
+  });
+  return { updated: updated.map((n) => n.id) };
 }
 
-export function mapNotification(n: any, lang: string) {
+export function mapNotification(n: import("@prisma/client").Notification) {
   return {
     id: n.id,
-    type: n.type,
-    title: historyMessage(n.type, n.title, lang),
-    body: historyMessage(n.type, n.message, lang),
+    type:
+      n.type === "PROPERTY_LIKED" || n.type === "PROPERTY_VIEWED_MILESTONE"
+        ? "SYSTEM"
+        : n.type,
+    title: n.title,
+    body: n.message,
     createdAt: n.createdAt?.toISOString?.() ?? n.createdAt,
     status: n.status,
     link: n.link ?? undefined,

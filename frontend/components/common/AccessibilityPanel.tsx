@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { Accessibility, RotateCcw } from "lucide-react";
 import { useId } from "react";
@@ -83,7 +82,7 @@ function OptionGroup<T extends string>({
                     : "bg-background text-muted-foreground",
                 )}
               >
-                <UiText text={option.label} />
+                {option.label}
               </label>
             </div>
           );
@@ -130,13 +129,12 @@ const SPACING: readonly Option<Preferences["lineSpacing"]>[] = [
  * focus restoration from the primitive the rest of the product already uses.
  */
 export function AccessibilityPanel({ className }: { className?: string }) {
-  const ui = useUi();
   const { preferences, setPreference, reset } = usePreferences();
 
   return (
     <Dialog>
       <DialogTrigger
-        aria-label={ui("Accessibility settings")}
+        aria-label="Accessibility settings"
         className={cn(
           "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex size-9 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-3",
           className,
@@ -148,15 +146,9 @@ export function AccessibilityPanel({ className }: { className?: string }) {
           full set of groups is taller than the screen. */}
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            <UiText text={"Accessibility"} />
-          </DialogTitle>
+          <DialogTitle>Accessibility</DialogTitle>
           <DialogDescription>
-            <UiText
-              text={
-                "These settings are saved in this browser and apply across Lumavok."
-              }
-            />{" "}
+            These settings are saved in this browser and apply across Lumavok.
           </DialogDescription>
         </DialogHeader>
 
@@ -214,7 +206,7 @@ export function AccessibilityPanel({ className }: { className?: string }) {
             className="w-full gap-2"
           >
             <RotateCcw className="size-4" aria-hidden />
-            <UiText text={"Reset all settings"} />{" "}
+            Reset all settings
           </Button>
         </div>
       </DialogContent>

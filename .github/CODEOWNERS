@@ -1,4 +1,10 @@
-# Recorded review responsibility; ownership rules do not grant repository access.
-# Maintainers add component owners after approved access is accepted.
-# Independent review requirements are documented in docs/OPERATIONS_STATUS.md.
-* @CSampebgo333
+# Replace these placeholders with the actual GitHub usernames before enabling branch protection.
+
+- @adoumouangnamouemmanuel
+
+/frontend/ @claudetomoh
+/backend/ @soaliyek
+/database/ @CSampebgo333
+/infrastructure/ @adoumouangnamouemmanuel
+/.github/ @adoumouangnamouemmanuel
+/docs/ @adoumouangnamouemmanuel

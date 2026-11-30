@@ -1,129 +1,101 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import { renderWithQueryClient } from "@/test/renderWithQueryClient";
 import { MOCK_PROPERTIES } from "@/services/mocks/properties.mock";
-
-import { SavedPropertiesView } from "./SavedPropertiesView";
-
 import { useAuthStore } from "@/store/authStore";
-let saved: string[] = [];
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/services/favorite.service", () => ({
-  favoriteService: {
-    getState: async () => ({ ids: [...saved], countDeltas: {} }),
-    toggleFavorite: async (id: string) => {
-      saved = saved.includes(id)
-        ? saved.filter((x) => x !== id)
-        : [...saved, id];
-      return { ids: [...saved], countDeltas: {} };
-    },
-  },
-}));
-vi.mock("@/services/property.service", async () => {
+import { SavedPropertiesView } from "./SavedPropertiesView";
+const state = vi.hoisted(() => ({ ids: [] as string[], fail: false }));
+vi.mock("@/services", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services")>();
   const { MOCK_PROPERTIES } = await import("@/services/mocks/properties.mock");
   return {
+    ...actual,
+    favoriteService: {
+      getState: vi.fn(async () => {
+        if (state.fail) throw new Error("Offline");
+        return { ids: [...state.ids], countDeltas: {} };
+      }),
+      toggleFavorite: vi.fn(async (id: string, saved: boolean) => {
+        state.ids = saved
+          ? [...new Set([...state.ids, id])]
+          : state.ids.filter((value) => value !== id);
+        return { ids: [...state.ids], countDeltas: {} };
+      }),
+    },
     propertyService: {
-      getPropertiesByIds: async (ids: string[]) =>
+      ...actual.propertyService,
+      getPropertiesByIds: vi.fn(async (ids: string[]) =>
         MOCK_PROPERTIES.filter((p) => ids.includes(p.id)),
+      ),
     },
   };
 });
-
-function seedSaved(ids: string[]) {
-  saved = ids;
-}
-
-describe("SavedPropertiesView", () => {
+describe("account saved properties", () => {
   beforeEach(() => {
-    saved = [];
-    useAuthStore.getState().setAuth(
-      {
-        id: "buyer",
-        email: "buyer@example.test",
-        fullName: "Buyer",
+    state.ids = [];
+    state.fail = false;
+    useAuthStore.setState({
+      user: {
+        id: "u1",
+        fullName: "Client",
+        email: "client@example.test",
         role: "USER",
       },
-      "test",
-    );
+      isAuthenticated: true,
+      isBootstrapping: false,
+      accessToken: "synthetic",
+    });
   });
-
-  it("shows an empty state with a route back to browsing when nothing is saved", async () => {
+  it("shows the signed-in empty state", async () => {
     renderWithQueryClient(<SavedPropertiesView />);
-
-    await waitFor(() =>
-      expect(screen.getByText("Nothing saved yet")).toBeInTheDocument(),
-    );
+    expect(await screen.findByText("Nothing saved yet")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Browse properties/ }),
     ).toHaveAttribute("href", "/properties");
   });
-
-  it("resolves saved ids into real property cards", async () => {
-    const [first, second] = MOCK_PROPERTIES;
-    seedSaved([first.id, second.id]);
-
+  it("shows account-backed saved properties and honest storage copy", async () => {
+    state.ids = [MOCK_PROPERTIES[0].id];
     renderWithQueryClient(<SavedPropertiesView />);
-
-    await waitFor(() =>
-      expect(screen.getByText(first.title)).toBeInTheDocument(),
-    );
-    expect(screen.getByText(second.title)).toBeInTheDocument();
-  });
-
-  it("states plainly that saves are account-synced", async () => {
-    seedSaved([MOCK_PROPERTIES[0].id]);
-
-    renderWithQueryClient(<SavedPropertiesView />);
-
-    await waitFor(() =>
-      expect(screen.getByText(/synced to your account/i)).toBeInTheDocument(),
-    );
-  });
-
-  it("does not show the browser-storage caveat when there is nothing saved", async () => {
-    renderWithQueryClient(<SavedPropertiesView />);
-
-    await waitFor(() =>
-      expect(screen.getByText("Nothing saved yet")).toBeInTheDocument(),
-    );
     expect(
-      screen.queryByText(/synced to your account/i),
+      await screen.findByText(MOCK_PROPERTIES[0].title),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/linked to your account/)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/stored in this browser only/),
     ).not.toBeInTheDocument();
   });
-
-  it("removes a property from the list through the same FavoriteButton that added it", async () => {
-    const user = userEvent.setup();
-    const [first] = MOCK_PROPERTIES;
-    seedSaved([first.id]);
-
+  it("removes a saved listing through the shared favorite mutation", async () => {
+    state.ids = [MOCK_PROPERTIES[0].id];
     renderWithQueryClient(<SavedPropertiesView />);
-
-    await waitFor(() =>
-      expect(screen.getByText(first.title)).toBeInTheDocument(),
-    );
-
-    await user.click(
+    await screen.findByText(MOCK_PROPERTIES[0].title);
+    await userEvent.setup().click(
       screen.getByRole("button", {
-        name: `Remove ${first.title} from saved properties`,
+        name: `Remove ${MOCK_PROPERTIES[0].title} from saved properties`,
       }),
     );
-
-    await waitFor(() =>
-      expect(screen.queryByText(first.title)).not.toBeInTheDocument(),
-    );
-    expect(saved).toEqual([]);
+    await waitFor(() => expect(state.ids).toEqual([]));
+    expect(await screen.findByText("Nothing saved yet")).toBeInTheDocument();
   });
-
-  it("drops a saved id whose property is no longer listed, without erroring", async () => {
-    seedSaved([MOCK_PROPERTIES[0].id, "delisted-property"]);
-
+  it("does not show a removed listing", async () => {
+    state.ids = ["removed", MOCK_PROPERTIES[0].id];
     renderWithQueryClient(<SavedPropertiesView />);
-
-    await waitFor(() =>
-      expect(screen.getByText(MOCK_PROPERTIES[0].title)).toBeInTheDocument(),
-    );
+    expect(
+      await screen.findByText(MOCK_PROPERTIES[0].title),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+  it("shows a sign-in route to anonymous visitors", () => {
+    useAuthStore.setState({ user: null, isAuthenticated: false });
+    renderWithQueryClient(<SavedPropertiesView />);
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+  });
+  it("surfaces loading failures rather than showing an empty saved list", async () => {
+    state.fail = true;
+    renderWithQueryClient(<SavedPropertiesView />);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 });

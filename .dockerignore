@@ -2,12 +2,10 @@
 **/node_modules
 **/.next
 **/dist
-**/coverage
-**/test-results
-**/playwright-report
 **/.env
 **/.env.*
+**/coverage
+**/playwright-report
+**/test-results
 **/*.log
-**/*.zip
-**/*.dump
-.freebuff
+infrastructure/backups

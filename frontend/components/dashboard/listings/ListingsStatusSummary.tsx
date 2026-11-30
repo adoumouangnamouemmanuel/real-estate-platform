@@ -1,7 +1,4 @@
 "use client";
-import { UiText } from "@/components/common/UiText";
-
-import { useUi } from "@/components/common/UiText";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useListingStatusCounts } from "@/hooks/useListings";
@@ -24,7 +21,6 @@ export function ListingsStatusSummary({
   activeStatus,
   onSelectStatus,
 }: ListingsStatusSummaryProps) {
-  const ui = useUi();
   const { data: counts, isLoading } = useListingStatusCounts();
 
   if (isLoading || !counts) {
@@ -40,7 +36,7 @@ export function ListingsStatusSummary({
   return (
     <div
       role="group"
-      aria-label={ui("Filter by status")}
+      aria-label="Filter by status"
       className="flex flex-wrap gap-2"
     >
       {LISTING_STATUS_OPTIONS.map((option) => {
@@ -59,7 +55,7 @@ export function ListingsStatusSummary({
                 : "border-border bg-background hover:bg-muted",
             )}
           >
-            <UiText text={option.label} />{" "}
+            {option.label}{" "}
             <span
               className={cn(
                 "tabular-nums",

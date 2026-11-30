@@ -1,6 +1,4 @@
 "use client";
-import { getStoredLanguage } from "@/lib/locale";
-import { useContentLocale as useLanguage } from "@/hooks/useContentLocale";
 
 import {
   keepPreviousData,
@@ -27,18 +25,16 @@ const UNREAD_COUNT_POLL_MS = 30_000;
 
 /** Keeps the previous page visible while the next page/filter loads, same as useListings/useAppointments. */
 export function useNotifications(params: GetNotificationsParams = {}) {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: [...NOTIFICATIONS_KEY, params, language],
+    queryKey: [...NOTIFICATIONS_KEY, params],
     queryFn: () => notificationService.getNotifications(params),
     placeholderData: keepPreviousData,
   });
 }
 
 export function useUnreadNotificationCount() {
-  const { language } = useLanguage();
   return useQuery({
-    queryKey: [...NOTIFICATIONS_KEY, "unread-count", language],
+    queryKey: [...NOTIFICATIONS_KEY, "unread-count"],
     queryFn: () => notificationService.getUnreadCount(),
     refetchInterval: UNREAD_COUNT_POLL_MS,
   });
@@ -65,14 +61,10 @@ export function useMarkAllNotificationsRead() {
 
   return useMutation({
     mutationFn: () => notificationService.markAllAsRead(),
-    onSuccess: ({ updatedCount }) => {
+    onSuccess: ({ updated }) => {
       invalidate();
-      if (updatedCount > 0) {
-        toast.success(
-          getStoredLanguage() === "fr"
-            ? `${updatedCount} notification(s) marquée(s) comme lue(s).`
-            : `${updatedCount} notification(s) marked as read.`,
-        );
+      if (updated.length > 0) {
+        toast.success(`${updated.length} notification(s) marked as read.`);
       }
     },
     onError: (error) => toast.error(getErrorMessage(error)),

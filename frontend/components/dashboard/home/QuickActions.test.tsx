@@ -12,14 +12,12 @@ describe("QuickActions", () => {
     expect(screen.getByText("View Appointments")).toBeInTheDocument();
   });
 
-  it("links the connected profile editor", () => {
+  it("omits actions whose feature has not shipped", () => {
     render(<QuickActions />);
 
     // DASHBOARD_PROFILE is still false, so the Edit Company Profile action is
     // absent entirely rather than present as a disabled control.
-    expect(
-      screen.getByRole("link", { name: "Edit Company Profile" }),
-    ).toHaveAttribute("href", "/profile");
+    expect(screen.queryByText("Edit Company Profile")).not.toBeInTheDocument();
   });
 
   it("links 'View Listings' now that My Properties (Phase 6.2) has shipped", () => {
@@ -51,7 +49,7 @@ describe("QuickActions", () => {
     expect(screen.queryAllByRole("button")).toHaveLength(0);
 
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(4);
+    expect(links).toHaveLength(3);
     links.forEach((link) => {
       expect(link).toHaveAttribute("href", expect.stringMatching(/^\//));
       expect(link).not.toHaveAttribute("aria-disabled", "true");

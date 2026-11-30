@@ -1,22 +1,7 @@
-node_modules/
-.next/
-dist/
-coverage/
-playwright-report/
-test-results/
-*.tsbuildinfo
-.env
-.env.*
-!.env.example
-*.log
-*.zip
-*.dump
-*.backup
-.DS_Store
+# Claude Code local settings (machine/session-specific permission logs)
 .claude/
-.freebuff/
-supabase/.temp/
+/node_modules/
+/infrastructure/.env
+/infrastructure/backups/
+.vercel/
 database-details.txt
-database/operations/reviewed-content-manifest.json
-*.baseline.json
-private-backups/

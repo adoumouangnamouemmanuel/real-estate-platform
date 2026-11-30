@@ -1,11 +1,12 @@
 "use client";
-import { useUi } from "@/components/common/UiText";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
+import { InvalidResetLink } from "@/components/auth/InvalidResetLink";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { Loading } from "@/components/common/Loading";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { ROUTES } from "@/constants/routes";
@@ -21,10 +22,33 @@ interface ResetPasswordFormProps {
   token: string;
 }
 
+type TokenStatus = "checking" | "valid" | "invalid" | "expired" | "error";
+
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
-  const ui = useUi();
   const router = useRouter();
+  const [tokenStatus, setTokenStatus] = useState<TokenStatus>("checking");
   const [formError, setFormError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    authService
+      .validateResetToken(token)
+      .then((result) => {
+        if (cancelled) return;
+        setTokenStatus(
+          result.valid ? "valid" : result.expired ? "expired" : "invalid",
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setTokenStatus("error");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, attempt]);
 
   const {
     register,
@@ -47,6 +71,28 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
     }
   }
 
+  if (tokenStatus === "checking") {
+    return <Loading />;
+  }
+  if (tokenStatus === "error")
+    return (
+      <div role="alert">
+        <p>Could not check this reset link. Please try again.</p>
+        <Button
+          onClick={() => {
+            setTokenStatus("checking");
+            setAttempt((value) => value + 1);
+          }}
+        >
+          Retry
+        </Button>
+      </div>
+    );
+
+  if (tokenStatus === "invalid" || tokenStatus === "expired") {
+    return <InvalidResetLink reason={tokenStatus} />;
+  }
+
   // `method="post"` keeps a pre-hydration native submit out of the URL — see
   // the full explanation in LoginForm. This form carries both the new password
   // and the reset token, so the leak would be doubly sensitive.
@@ -58,7 +104,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       className="flex flex-col gap-4"
     >
       <FormField
-        label={ui("New password")}
+        label="New password"
         htmlFor="reset-password"
         error={errors.password?.message}
       >
@@ -71,7 +117,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       </FormField>
 
       <FormField
-        label={ui("Confirm new password")}
+        label="Confirm new password"
         htmlFor="reset-confirm-password"
         error={errors.confirmPassword?.message}
       >
@@ -90,7 +136,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       )}
 
       <Button type="submit" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? ui("Resetting…") : ui("Reset password")}
+        {isSubmitting ? "Resetting…" : "Reset password"}
       </Button>
     </form>
   );

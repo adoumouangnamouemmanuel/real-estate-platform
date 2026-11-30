@@ -1,22 +1,20 @@
 ---
 name: Feature request
-about: Propose a capability with a clear user need and acceptance criteria
+about: Propose a new feature or enhancement
 title: "[FEAT] "
-labels: [feature]
+labels: [feature, v2-backlog]
 assignees: []
 ---
 
-## User need
+## Problem Statement
 
-<!-- Requesters identify the affected users and the problem they need to solve. -->
+What problem does this solve?
 
-## Proposed behavior
+## Proposed Solution
 
-## Acceptance criteria
+## Acceptance Criteria
 
 - [ ]
 - [ ]
 
-## Dependencies and constraints
-
-<!-- Relevant data, authorization, language, operational or cost considerations. -->
+## Notes

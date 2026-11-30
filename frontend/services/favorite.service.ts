@@ -16,8 +16,11 @@ export const favoriteService = {
       .get<ApiResponse<FavoritesState>>("/favorites")
       .then((res) => res.data.data),
 
-  toggleFavorite: (propertyId: string): Promise<FavoritesState> =>
+  toggleFavorite: (
+    propertyId: string,
+    saved: boolean,
+  ): Promise<FavoritesState> =>
     api
-      .post<ApiResponse<FavoritesState>>(`/favorites/${propertyId}`)
+      .put<ApiResponse<FavoritesState>>(`/favorites/${propertyId}`, { saved })
       .then((res) => res.data.data),
 };

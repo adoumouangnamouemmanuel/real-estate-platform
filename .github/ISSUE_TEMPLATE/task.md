@@ -1,6 +1,6 @@
 ---
 name: Task
-about: Track a focused implementation, documentation or maintenance change
+about: Track a scoped implementation or maintenance task
 title: "[TASK] "
 labels: [chore]
 assignees: []
@@ -10,13 +10,11 @@ assignees: []
 
 ## Scope
 
-<!-- Contributors identify the affected components and the intended result. -->
+-
 
-## Acceptance criteria
+## Acceptance Criteria
 
 - [ ]
 - [ ]
 
-## Dependencies and verification
-
-<!-- Required prerequisites and the checks that establish completion. -->
+## Dependencies

@@ -12,6 +12,9 @@ function makeValues(
 ): ListingFormValues {
   return {
     title: "A Listing",
+    currency: "GHS",
+    rentPeriod: "MONTH",
+    feesDescription: "No additional fees",
     description: "",
     price: undefined,
     listingType: undefined,

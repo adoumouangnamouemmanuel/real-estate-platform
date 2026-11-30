@@ -1,74 +1,59 @@
-import { getStoredLanguage } from "@/lib/locale";
-import { refreshSession } from "@/lib/refreshSession";
 import axios, { AxiosError } from "axios";
-
 import { API_BASE_URL } from "@/constants/config";
 import { useAuthStore } from "@/store/authStore";
-
-/** Configured Axios instance for all backend API calls. */
+import { parseAuthSession } from "@/lib/authSession";
 export const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 20000,
   withCredentials: true,
 });
-
 api.interceptors.request.use((config) => {
-  config.params = { lang: getStoredLanguage(), ...config.params };
-  const state = useAuthStore.getState();
-  if (config._requestUserId === undefined)
-    config._requestUserId = state.user?.id ?? null;
-  const accessToken = state.accessToken;
-  if (accessToken) {
-    config.headers.Authorization = `Bearer ${accessToken}`;
-  }
+  const token = useAuthStore.getState().accessToken;
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
-
 declare module "axios" {
   export interface InternalAxiosRequestConfig {
     _retried?: boolean;
-    _requestUserId?: string | null;
   }
 }
-
-// Silent-refresh-and-retry: an access token expires (15min) well before the refresh
-// cookie (7 days) — see docs/ARCHITECTURE.md §6. A request that 401s because the token
-// expired mid-session gets one retry after a fresh token, instead of surfacing a
-// spurious error or forcing the user to manually reload.
+let refreshing: Promise<ReturnType<typeof parseAuthSession>> | null = null;
+export function refreshSession() {
+  if (!refreshing)
+    refreshing = axios
+      .post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true })
+      .then((response) => {
+        const body: unknown = response.data;
+        if (!body || typeof body !== "object" || !("data" in body))
+          throw new Error("Invalid session response");
+        return parseAuthSession(body.data);
+      })
+      .then((session) => {
+        useAuthStore.getState().setAuth(session.user, session.accessToken);
+        return session;
+      })
+      .finally(() => {
+        refreshing = null;
+      });
+  return refreshing;
+}
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config;
-
+    const request = error.config;
     if (
       error.response?.status !== 401 ||
-      !originalRequest ||
-      originalRequest._retried ||
-      (originalRequest.url?.startsWith("/auth/") &&
-        originalRequest.url !== "/auth/logout")
-    ) {
+      !request ||
+      request._retried ||
+      request.url?.startsWith("/auth/")
+    )
       return Promise.reject(error);
-    }
-
-    originalRequest._retried = true;
-
+    request._retried = true;
     try {
-      const { accessToken } = await refreshSession();
-      if (
-        (useAuthStore.getState().user?.id ?? null) !==
-        originalRequest._requestUserId
-      )
-        throw new Error("Session changed. Please try again.");
-      originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-      return api(originalRequest);
+      const session = await refreshSession();
+      request.headers.Authorization = `Bearer ${session.accessToken}`;
+      return api(request);
     } catch (refreshError) {
-      if (
-        axios.isAxiosError(refreshError) &&
-        [400, 401].includes(refreshError.response?.status ?? 0) &&
-        (useAuthStore.getState().user?.id ?? null) ===
-          originalRequest._requestUserId
-      )
-        useAuthStore.getState().clearAuth();
+      useAuthStore.getState().clearAuth();
       return Promise.reject(refreshError);
     }
   },

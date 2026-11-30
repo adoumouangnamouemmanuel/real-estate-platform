@@ -1,10 +1,7 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
-import { useContentLocale as useLanguage } from "@/hooks/useContentLocale";
-import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm, useWatch, type Control } from "react-hook-form";
 import { toast } from "sonner";
@@ -26,6 +23,7 @@ import { ListingPublishBar } from "@/components/dashboard/listings/ListingPublis
 import { MediaUploader } from "@/components/dashboard/listings/MediaUploader";
 import {
   useAutosaveListing,
+  acknowledgeSavedValues,
   type AutosaveStatus,
 } from "@/hooks/useAutosaveListing";
 import { useCreateListing, useUpdateListing } from "@/hooks/useListingEditor";
@@ -71,7 +69,7 @@ function ListingEditorStatusLine({
       <PropertyStatusBadge status={status} />
       {showUnsaved && (
         <span aria-live="polite" className="text-muted-foreground text-sm">
-          <UiText text={"Unsaved changes"} />{" "}
+          Unsaved changes
         </span>
       )}
     </div>
@@ -109,7 +107,6 @@ function ListingPublishBarConnected({
 
 interface ListingFormProps {
   mode: "create" | "edit";
-  onDirtyChange?: (dirty: boolean) => void;
   listing?: Property;
   /** Overrides the default 2s autosave debounce — exists for tests, which use a short real delay instead of fake timers to avoid the well-documented fake-timer/userEvent interaction pitfalls. */
   autosaveDebounceMs?: number;
@@ -117,25 +114,19 @@ interface ListingFormProps {
 
 function toFormValues(listing?: Property): ListingFormValues {
   return {
-    currencyCode: listing
-      ? listing.currencyCode === "XOF"
-        ? "XOF"
-        : ""
-      : "XOF",
-    rentPeriod: (listing?.rentPeriod ??
-      undefined) as ListingFormValues["rentPeriod"],
     title: listing?.title ?? "",
     description: listing?.description ?? "",
     price: listing?.price ? listing.price : undefined,
+    currency: (listing?.currency ?? "") as ListingFormValues["currency"],
+    rentPeriod: listing?.rentPeriod ?? "",
+    feesDescription: listing?.feesDescription ?? "",
     listingType: listing?.listingType,
     category: listing?.category,
-    cityId: listing?.cityId,
-    districtId: listing?.districtId,
     city: listing?.city ?? "",
     district: listing?.district ?? "",
     region: listing?.region ?? "",
     address: listing?.address ?? "",
-    amenities: listing?.featureIds ?? [],
+    amenities: listing?.amenities ?? [],
     bedrooms: listing?.bedrooms,
     bathrooms: listing?.bathrooms,
     carSpaces: listing?.carSpaces,
@@ -159,7 +150,6 @@ export function ListingForm({
   mode,
   listing,
   autosaveDebounceMs,
-  onDirtyChange,
 }: ListingFormProps) {
   return (
     <ListingEditorProvider
@@ -168,7 +158,6 @@ export function ListingForm({
     >
       <ListingFormInner
         listing={listing}
-        onDirtyChange={onDirtyChange}
         autosaveDebounceMs={autosaveDebounceMs}
       />
     </ListingEditorProvider>
@@ -178,23 +167,11 @@ export function ListingForm({
 function ListingFormInner({
   listing,
   autosaveDebounceMs,
-  onDirtyChange,
 }: {
   listing?: Property;
-  onDirtyChange?: (dirty: boolean) => void;
   autosaveDebounceMs?: number;
 }) {
-  const ui = useUi();
   const router = useRouter();
-  const { language } = useLanguage();
-  const [contentLanguage, setContentLanguage] = useState(
-    listing?.requestedLanguage ?? language,
-  );
-  const version = useRef(listing?.rowVersion);
-  const savedIdentity = useRef<ListingIdentity | null>(
-    listing ? { id: listing.id, slug: listing.slug } : null,
-  );
-  const saveInFlight = useRef<Promise<ListingIdentity> | null>(null);
   const {
     identity,
     setIdentity,
@@ -203,6 +180,8 @@ function ListingFormInner({
     setAutosaveStatus,
   } = useListingEditorContext();
 
+  const identityRef = useRef(identity);
+  const writes = useRef<Promise<unknown>>(Promise.resolve());
   const [isSavingExplicit, setIsSavingExplicit] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
@@ -211,10 +190,6 @@ function ListingFormInner({
     defaultValues: toFormValues(listing),
   });
 
-  useEffect(() => {
-    onDirtyChange?.(form.formState.isDirty);
-  }, [form.formState.isDirty, onDirtyChange]);
-  const selectedCityId = useWatch({ control: form.control, name: "cityId" });
   const createListing = useCreateListing();
   const updateListing = useUpdateListing();
   const updateStatus = useUpdateListingStatus();
@@ -239,45 +214,35 @@ function ListingFormInner({
    * refresh or copy-pasted link would land on — it never touches React or
    * Next's router, so this component keeps running uninterrupted.
    */
-  async function persist(
+  function persist(
     patch: Partial<ListingFormValues>,
   ): Promise<ListingIdentity> {
-    if (saveInFlight.current) {
-      await saveInFlight.current;
-      return persist(patch);
-    }
-    const run = async () => {
-      const values = savedIdentity.current
-        ? patch
-        : { ...form.getValues(), ...patch };
-      const { amenities, region: _region, currencyCode, ...fields } = values;
-      void _region;
-      const body = {
-        ...fields,
-        ...(currencyCode ? { currencyCode } : {}),
-        contentLanguage,
-        rowVersion: version.current,
-        ...(amenities !== undefined ? { featureIds: amenities } : {}),
-      } as ListingPatch;
-      const result = savedIdentity.current
-        ? await updateListing.mutateAsync({
-            id: savedIdentity.current.id,
-            patch: body,
-          })
-        : await createListing.mutateAsync(body);
-      version.current = result.rowVersion;
-      const identity = { id: result.id, slug: result.slug };
-      savedIdentity.current = identity;
-      setIdentity(identity);
-      window.history.replaceState(null, "", ROUTES.EDIT_LISTING(result.id));
-      return identity;
-    };
-    saveInFlight.current = run();
-    try {
-      return await saveInFlight.current;
-    } finally {
-      saveInFlight.current = null;
-    }
+    const write = writes.current
+      .catch(() => undefined)
+      .then(async () => {
+        const current = identityRef.current;
+        if (!current) {
+          const created = await createListing.mutateAsync(
+            patch as ListingPatch,
+          );
+          const next = { id: created.id, slug: created.slug };
+          identityRef.current = next;
+          setIdentity(next);
+          window.history.replaceState(
+            null,
+            "",
+            ROUTES.EDIT_LISTING(created.id),
+          );
+          return next;
+        }
+        const updated = await updateListing.mutateAsync({
+          id: current.id,
+          patch: patch as ListingPatch,
+        });
+        return { id: updated.id, slug: updated.slug };
+      });
+    writes.current = write;
+    return write;
   }
 
   const { status: autosaveStatus, saveNow } = useAutosaveListing({
@@ -288,8 +253,7 @@ function ListingFormInner({
     // afterward and call router.replace back to the edit URL, undoing the
     // navigation the user just triggered. Gating `enabled` off here cancels
     // any not-yet-fired timer immediately (see useAutosaveListing's cleanup).
-    enabled:
-      isDraft && !!selectedCityId && !isPublishing && !deleteListing.isPending,
+    enabled: isDraft && !isPublishing && !deleteListing.isPending,
     onSave: persist,
     ...(autosaveDebounceMs !== undefined && { debounceMs: autosaveDebounceMs }),
   });
@@ -321,16 +285,13 @@ function ListingFormInner({
   // re-runs the (lenient) draft schema first so a stray invalid value can't
   // slip through to persist().
   async function handleSaveChanges() {
-    return form.handleSubmit(async () => {
+    await form.handleSubmit(async () => {
       setIsSavingExplicit(true);
       try {
-        const snapshot = form.getValues();
+        const snapshot = structuredClone(form.getValues());
         await persist(snapshot);
-        // Clear dirty state only if the submitted snapshot still matches.
-        // Changes typed during the save remain dirty and must be saved again.
-        if (JSON.stringify(form.getValues()) === JSON.stringify(snapshot))
-          form.reset(snapshot, { keepDirty: false });
-        toast.success(ui("Changes saved."));
+        acknowledgeSavedValues(form, snapshot);
+        toast.success("Changes saved.");
       } catch (error) {
         toast.error(getErrorMessage(error));
       } finally {
@@ -340,39 +301,21 @@ function ListingFormInner({
   }
 
   async function handlePublish() {
-    return form.handleSubmit(async (values) => {
+    await form.handleSubmit(async (values) => {
       const validation = validateForPublish(values);
       if (!validation.success) {
         toast.error(validation.errors[0].message);
         return;
       }
 
-      const submitted = form.getValues();
-      const changed = (a: ListingFormValues, b: ListingFormValues) =>
-        Object.keys({ ...a, ...b }).some(
-          (key) =>
-            JSON.stringify(a[key as keyof ListingFormValues]) !==
-            JSON.stringify(b[key as keyof ListingFormValues]),
-        );
       setIsPublishing(true);
       try {
         const savedIdentity = await persist(values);
-        if (changed(form.getValues(), submitted))
-          throw new Error(
-            ui("New changes arrived while saving. Save and publish again."),
-          );
-        form.reset(values, { keepDirty: false });
-        const published = await updateStatus.mutateAsync({
+        form.reset(form.getValues(), { keepDirty: false });
+        await updateStatus.mutateAsync({
           id: savedIdentity.id,
           status: "ACTIVE",
         });
-        version.current = published.rowVersion;
-        if (changed(form.getValues(), values)) {
-          toast.info(
-            ui("Published. Save the additional changes before leaving."),
-          );
-          return;
-        }
         router.push(ROUTES.LISTINGS);
       } catch (error) {
         toast.error(getErrorMessage(error));
@@ -388,11 +331,10 @@ function ListingFormInner({
       return;
     }
     if (!identity) return;
-    const updated = await updateStatus.mutateAsync({
+    await updateStatus.mutateAsync({
       id: identity.id,
       status: transition.target,
     });
-    version.current = updated.rowVersion;
   }
 
   async function handleConfirmDelete() {
@@ -411,63 +353,16 @@ function ListingFormInner({
         autosaveStatus={autosaveStatus}
       />
 
-      {!listing && (
-        <label>
-          {language === "fr" ? "Langue du contenu" : ui("Content language")}{" "}
-          <select
-            aria-label={ui("Content language")}
-            value={contentLanguage}
-            disabled={!!identity}
-            onChange={(e) => setContentLanguage(e.target.value)}
-          >
-            <option value="fr">
-              <UiText text={"Français"} />
-            </option>
-            <option value="en">
-              <UiText text={"English"} />
-            </option>
-          </select>
-        </label>
-      )}
-      {listing && (
-        <button
-          type="button"
-          onClick={async () => {
-            try {
-              const identity = await persist(form.getValues());
-              await api.post(
-                `/developers/me/listings/${identity.id}/translations/${contentLanguage}/publish`,
-              );
-              toast.success(
-                language === "fr"
-                  ? "Traduction publiée."
-                  : ui("Translation published."),
-              );
-            } catch (error) {
-              toast.error(getErrorMessage(error));
-            }
-          }}
-        >
-          {language === "fr"
-            ? "Publier cette traduction"
-            : ui("Publish this translation")}
-        </button>
-      )}
       <form
         onSubmit={(event) => event.preventDefault()}
         className="flex flex-1 flex-col gap-6 pb-4 [&_[data-slot=card]]:overflow-visible"
       >
-        <fieldset
-          disabled={isPublishing || isSavingExplicit}
-          className="contents"
-        >
-          <ListingBasicsSection />
-          <ListingLocationSection />
-          <ListingPricingSection />
-          <ListingMeasurementsSection />
-          <ListingAmenitiesSection />
-          <MediaUploader />
-        </fieldset>
+        <ListingBasicsSection />
+        <ListingLocationSection />
+        <ListingPricingSection />
+        <ListingMeasurementsSection />
+        <ListingAmenitiesSection />
+        <MediaUploader />
       </form>
 
       <ListingPublishBarConnected

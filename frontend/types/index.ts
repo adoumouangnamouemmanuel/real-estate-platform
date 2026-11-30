@@ -42,35 +42,42 @@ export interface PropertyMedia {
 }
 
 export interface Property {
-  currencyCode?: string | null;
-  rentPeriod?: string | null;
-  rowVersion?: number;
-  sourceLanguage?: string;
-  requestedLanguage?: string;
-  contentLanguage?: string | null;
-  fallbackUsed?: boolean;
-  cityId?: string;
-  districtId?: string | null;
-  featureIds?: string[];
-  features?: { id: string; code: string; name: string; iconName?: string }[];
-  translationExists?: boolean;
-  translationPublished?: boolean;
   id: string;
   slug: string;
   title: string;
   description: string;
   price: number;
+  currency?: string;
+  rentPeriod?: "DAY" | "WEEK" | "MONTH" | "YEAR";
+  feesDescription?: string;
   listingType: ListingType;
   category: PropertyCategory;
   city: string;
   region: string;
-  /** Canonical city-scoped district; legacy mock records may omit it. */
+  /**
+   * A finer-grained subdivision within `city` (see `constants/locations.ts`'s
+   * `DISTRICTS`), mirroring the backend ER's `district`/`district_id`.
+   * Deliberately additive alongside `region`, not a replacement for it —
+   * `region` and `district` are not the same concept (region is
+   * Ghana-region-scale, district is a city-scoped subdivision) and the final
+   * terminology is still an open product/backend decision — see
+   * docs/PRODUCT_BACKEND_RECONCILIATION.md §6/§18. Optional because existing
+   * mock properties predate this field.
+   */
   district?: string;
   status: PropertyStatus;
   media: PropertyMedia[];
-  /** ISO 8601 update time returned by the API; older fixtures may omit it. */
+  /**
+   * ISO 8601 last-updated timestamp. Optional because the public catalogue's
+   * list endpoint doesn't surface it; the developer's own dashboard listings do,
+   * which is what the Recent Listings widget orders by and displays.
+   */
   updatedAt?: string;
-  /** Detail fields are optional for compatibility with older mock records. */
+  /**
+   * Optional for the same reason as `updatedAt`: the public list endpoint
+   * doesn't surface them, but the Property Editor (Phase 6.3) reads and writes
+   * both on the developer's own listing record.
+   */
   address?: string;
   amenities?: string[];
   /**

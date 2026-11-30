@@ -3,11 +3,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { MotionConfig } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { LanguageProvider } from "@/components/common/LanguageContext";
 import { Toaster } from "@/components/ui/sonner";
-import { watchAuthQueryCache } from "@/lib/authQueryCache";
 import { useAuthBootstrap } from "@/hooks/useAuthBootstrap";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
@@ -31,13 +30,7 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
 }
 
 /** App-wide client-side providers. Kept out of layout.tsx so the root layout stays a Server Component. */
-export function Providers({
-  children,
-  initialLanguage,
-}: {
-  children: React.ReactNode;
-  initialLanguage?: "en" | "fr";
-}) {
+export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -50,10 +43,9 @@ export function Providers({
       }),
   );
   useAuthBootstrap();
-  useEffect(() => watchAuthQueryCache(queryClient), [queryClient]);
 
   return (
-    <LanguageProvider initialLanguage={initialLanguage}>
+    <LanguageProvider>
       <QueryClientProvider client={queryClient}>
         <AppMotionConfig>{children}</AppMotionConfig>
         <Toaster />

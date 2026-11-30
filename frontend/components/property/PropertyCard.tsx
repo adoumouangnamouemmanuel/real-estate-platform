@@ -1,5 +1,4 @@
 "use client";
-import { UiText } from "@/components/common/UiText";
 
 import { Bath, Bed, Building2, MapPin, Ruler, TrendingUp } from "lucide-react";
 import Image from "next/image";
@@ -11,14 +10,12 @@ import { FavoriteButton } from "@/components/property/FavoriteButton";
 import { MotionImage } from "@/components/motion";
 import { ROUTES } from "@/constants/routes";
 import { useFavoriteCount } from "@/hooks/useFavorites";
-import { formatPrice, formatRentPeriod } from "@/lib/formatters";
+import { formatPrice } from "@/lib/formatters";
 import { formatPropertyLocation } from "@/lib/propertyLocation";
 import { getPrimaryMeasurement } from "@/lib/propertyMeasurements";
 import { cn } from "@/lib/utils";
+import { hasDemoPhotos } from "@/lib/demoImagery";
 import type { Property } from "@/types";
-
-// For Translation
-import { useTranslation } from "react-i18next";
 
 /** Above this, a property earns a "Popular" signal on its card — see favoriteService for what backs the count. */
 const POPULAR_THRESHOLD = 100;
@@ -49,8 +46,6 @@ export function PropertyCard({
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
 
-  const { t } = useTranslation("common");
-
   return (
     <article className="card-surface card-interactive relative flex flex-col overflow-hidden">
       {/*
@@ -62,6 +57,7 @@ export function PropertyCard({
       */}
       <Link
         href={ROUTES.PROPERTY_DETAIL(property.slug)}
+        aria-label={property.title}
         className="flex flex-1 flex-col"
       >
         <div className="bg-muted relative aspect-[4/3] w-full overflow-hidden">
@@ -88,15 +84,14 @@ export function PropertyCard({
           )}
 
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+            {hasDemoPhotos(property.media) && <Badge>Demo photos</Badge>}
             <Badge className="bg-background/90 text-foreground border-0 backdrop-blur-sm">
-              {property.listingType === "SALE"
-                ? t("properties.sale")
-                : t("properties.rent")}
+              {property.listingType === "SALE" ? "For Sale" : "For Rent"}
             </Badge>
             {isPopular && (
               <Badge className="bg-brand-gold text-brand-gold-foreground border-0">
                 <TrendingUp className="size-3" aria-hidden />
-                {t("properties.popular")}
+                Popular
               </Badge>
             )}
           </div>
@@ -119,13 +114,13 @@ export function PropertyCard({
               {property.bedrooms !== undefined && (
                 <span className="flex items-center gap-1">
                   <Bed className="size-3.5" aria-hidden />
-                  {property.bedrooms} <UiText text={"bd"} />{" "}
+                  {property.bedrooms} bd
                 </span>
               )}
               {property.bathrooms !== undefined && (
                 <span className="flex items-center gap-1">
                   <Bath className="size-3.5" aria-hidden />
-                  {property.bathrooms} <UiText text={"ba"} />{" "}
+                  {property.bathrooms} ba
                 </span>
               )}
               {measurement && (
@@ -138,18 +133,13 @@ export function PropertyCard({
           )}
 
           <p className="mt-auto pt-1 text-base font-semibold tracking-tight">
-            {formatPrice(
-              property.price,
-              property.currencyCode,
-              property.requestedLanguage,
-            )}
+            {formatPrice(property.price, property.currency)}
             {property.listingType === "RENT" && (
               <span className="text-muted-foreground text-xs font-normal">
                 {" "}
-                {formatRentPeriod(
-                  property.rentPeriod,
-                  property.requestedLanguage,
-                )}
+                {property.rentPeriod
+                  ? `/ ${property.rentPeriod.toLowerCase()}`
+                  : "Rental period not provided"}
               </span>
             )}
           </p>

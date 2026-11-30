@@ -95,8 +95,8 @@ export type ListingPatch = Partial<
     | "title"
     | "description"
     | "price"
-    | "currencyCode"
-    | "rentPeriod"
+    | "currency"
+    | "feesDescription"
     | "listingType"
     | "category"
     | "city"
@@ -112,13 +112,7 @@ export type ListingPatch = Partial<
     | "buildingSizeSqm"
     | "media"
   >
-> & {
-  contentLanguage?: string;
-  rowVersion?: number;
-  cityId?: string;
-  districtId?: string | null;
-  featureIds?: string[];
-};
+> & { rentPeriod?: "DAY" | "WEEK" | "MONTH" | "YEAR" | "" };
 
 export const listingService = {
   getListings: ({
@@ -181,11 +175,9 @@ export const listingService = {
       )
       .then((res) => res.data.data),
 
-  getListingForEdit: (id: string, lang?: string): Promise<Property> =>
+  getListingForEdit: (id: string): Promise<Property> =>
     api
-      .get<ApiResponse<Property>>(`/developers/me/listings/${id}`, {
-        params: lang ? { lang } : undefined,
-      })
+      .get<ApiResponse<Property>>(`/developers/me/listings/${id}`)
       .then((res) => res.data.data),
 
   createListing: (patch: ListingPatch = {}): Promise<Property> =>

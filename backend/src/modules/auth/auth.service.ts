@@ -1,34 +1,30 @@
-import crypto from "node:crypto";
-import { databaseContext, prisma } from "../../config/prisma.js";
-import { getSupabase } from "../../config/supabase.js";
+import { randomBytes } from "node:crypto";
+import type { User } from "@prisma/client";
+import { prisma } from "../../config/prisma.js";
 import { getEnv } from "../../config/env.js";
+import {
+  hashPassword,
+  comparePassword,
+  generateAccessToken,
+  createRefreshToken,
+  rotateRefreshToken,
+  revokeAllRefreshTokens,
+  tokenHash,
+} from "../../utils/auth.js";
 import {
   UnauthorizedError,
   BadRequestError,
+  ConflictError,
+  ForbiddenError,
   ApiError,
 } from "../../utils/errors.js";
+import { enqueueMail } from "../mail/mail.service.js";
 import type {
   LoginInput,
   RegisterInput,
   ForgotPasswordInput,
   ResetPasswordInput,
 } from "./auth.schema.js";
-import type { Session, User as AuthUser } from "@supabase/supabase-js";
-
-function checkProviderAvailability(error: unknown) {
-  const value = error as { status?: number; name?: string } | null;
-  if (
-    value &&
-    ((value.status ?? 0) >= 500 || value.name === "AuthRetryableFetchError")
-  )
-    throw new ApiError(
-      503,
-      "Authentication temporarily unavailable",
-      "AUTH_UNAVAILABLE",
-    );
-  if (value?.status === 429)
-    throw new ApiError(429, "Too many requests", "RATE_LIMITED");
-}
 export interface AuthSession {
   user: {
     id: string;
@@ -39,183 +35,183 @@ export interface AuthSession {
   };
   accessToken: string;
 }
-async function mapSession(session: Session, authUser: AuthUser) {
-  if (!authUser.email_confirmed_at || !authUser.email)
-    throw new UnauthorizedError("Confirm your email before signing in");
-  const context = databaseContext.getStore();
-  if (!context) throw new Error("Missing request context");
-  context.actor = { authUserId: authUser.id };
-  const select = {
-    id: true,
-    email: true,
-    fullName: true,
-    role: true,
-    developerProfile: {
-      select: { id: true, sellerStatus: true, deletedAt: true },
-    },
-  } as const;
-  let user = await prisma.user.findUnique({
-    where: { authUserId: authUser.id },
-    select,
+async function session(user: User): Promise<AuthSession> {
+  const profile = await prisma.propertyDeveloper.findUnique({
+    where: { userId: user.id },
   });
-  if (!user) {
-    try {
-      user = await prisma.user.create({
-        data: {
-          authUserId: authUser.id,
-          email: authUser.email.toLowerCase(),
-          role: "USER",
-          fullName:
-            typeof authUser.user_metadata?.full_name === "string"
-              ? authUser.user_metadata.full_name.slice(0, 100)
-              : null,
-          // Retain the legacy NOT NULL column without a usable legacy password.
-          passwordHash:
-            "managed-auth:" + crypto.randomBytes(32).toString("hex"),
-        },
-        select,
-      });
-    } catch {
-      throw new UnauthorizedError(
-        "Existing account requires verified identity mapping",
-      );
-    }
-  }
-  const developerId =
-    user.role === "PROPERTY_DEVELOPER" &&
-    user.developerProfile?.sellerStatus === "ACTIVE" &&
-    !user.developerProfile.deletedAt
-      ? user.developerProfile.id
-      : undefined;
-  context.actor = {
-    authUserId: authUser.id,
-    userId: user.id,
-    role: user.role,
-    developerId,
-  };
+  if (
+    user.disabledAt ||
+    profile?.deletedAt ||
+    profile?.approvalStatus === "SUSPENDED"
+  )
+    throw new ForbiddenError("Account access is suspended.");
   return {
-    session: {
-      user: {
-        id: user.id,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        developerId,
-      },
-      accessToken: session.access_token,
+    user: {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role,
+      developerId: profile?.id,
     },
-    refreshToken: session.refresh_token,
-    expiresAt: new Date(
-      Date.now() + getEnv().REFRESH_TOKEN_EXPIRES_IN_DAYS * 86400000,
-    ),
+    accessToken: generateAccessToken({
+      userId: user.id,
+      role: user.role,
+      developerId: profile?.id,
+      version: user.sessionVersion,
+    }),
   };
 }
-export async function login(
-  input: LoginInput,
-  _userAgent?: string,
-  _ip?: string,
-) {
-  const { data, error } = await getSupabase().auth.signInWithPassword({
-    email: input.email,
-    password: input.password,
-  });
-  checkProviderAvailability(error);
-  if (error || !data.session || !data.user)
-    throw new ApiError(401, "Invalid email or password", "INVALID_CREDENTIALS");
-  return mapSession(data.session, data.user);
+export async function login(input: LoginInput, agent?: string, ip?: string) {
+  const user = await prisma.user.findUnique({ where: { email: input.email } });
+  // Also do password work for an unknown account to reduce the cheap enumeration path.
+  const valid = user
+    ? await comparePassword(input.password, user.passwordHash)
+    : (await hashPassword(input.password), false);
+  if (!user || !valid) throw new UnauthorizedError("Invalid email or password");
+  const auth = await session(user);
+  const token = await createRefreshToken(user.id, agent, ip);
+  return {
+    session: auth,
+    refreshToken: token.rawToken,
+    expiresAt: token.expiresAt,
+  };
 }
 export async function register(
   input: RegisterInput,
-  _userAgent?: string,
-  _ip?: string,
+  agent?: string,
+  ip?: string,
 ) {
-  // Registration never grants a seller/admin role; editable metadata is profile text only.
-  const { data, error } = await getSupabase().auth.signUp({
-    email: input.email,
-    password: input.password,
-    options: {
-      data: { full_name: input.fullName },
-      emailRedirectTo: getEnv().CORS_ORIGIN + "/login?confirmed=1",
-    },
+  if (await prisma.user.findUnique({ where: { email: input.email } }))
+    throw new ConflictError("An account with this email already exists");
+  const passwordHash = await hashPassword(input.password);
+  const user = await prisma.$transaction(async (tx) => {
+    const account = await tx.user.create({
+      data: {
+        email: input.email,
+        fullName: input.fullName,
+        passwordHash,
+        role: input.role,
+      },
+    });
+    if (input.role === "PROPERTY_DEVELOPER") {
+      if (
+        !(await tx.city.findFirst({
+          where: { name: input.city, isActive: true },
+        }))
+      )
+        throw new BadRequestError("Choose an available city.");
+      await tx.propertyDeveloper.create({
+        data: {
+          userId: account.id,
+          businessName: input.businessName,
+          city: input.city!,
+          whatsappNumber: input.whatsappNumber!,
+          phoneNumber: input.whatsappNumber!,
+          profileImageUrl: "",
+          profileImagePublicId: "",
+          contactConsent: input.contactConsent,
+          approvalStatus: "PENDING",
+        },
+      });
+    }
+    return account;
   });
-  checkProviderAvailability(error);
-  if (error)
-    throw new BadRequestError(
-      "Unable to register account",
-      "REGISTRATION_FAILED",
-    );
-  if (!data.session || !data.user?.email_confirmed_at)
-    return { requiresEmailConfirmation: true as const };
-  return mapSession(data.session, data.user);
+  const auth = await session(user);
+  const token = await createRefreshToken(user.id, agent, ip);
+  return {
+    session: auth,
+    refreshToken: token.rawToken,
+    expiresAt: token.expiresAt,
+  };
 }
-export async function refresh(
-  token: string,
-  _userAgent?: string,
-  _ip?: string,
-) {
-  const { data, error } = await getSupabase().auth.refreshSession({
-    refresh_token: token,
+export async function refresh(raw: string, _agent?: string, _ip?: string) {
+  if (!/^[a-f0-9]{96}$/.test(raw)) throw new UnauthorizedError();
+  const token = await rotateRefreshToken(raw);
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: token.userId },
   });
-  checkProviderAvailability(error);
-  if (error || !data.session || !data.user)
-    throw new UnauthorizedError("Invalid or expired refresh session");
-  return mapSession(data.session, data.user);
+  return {
+    session: await session(user),
+    refreshToken: token.rawToken,
+    expiresAt: token.expiresAt,
+  };
 }
-export async function logout(accessToken: string, refreshToken: string) {
-  const client = getSupabase();
-  const { error } = await client.auth.setSession({
-    access_token: accessToken,
-    refresh_token: refreshToken,
-  });
-  if (error) throw new UnauthorizedError("Session could not be revoked");
-  const signedOut = await client.auth.signOut({ scope: "global" });
-  if (signedOut.error)
-    throw new ApiError(
-      503,
-      "Session revocation is temporarily unavailable",
-      "SESSION_REVOCATION_FAILED",
-    );
+export async function logout(userId: string) {
+  await revokeAllRefreshTokens(userId);
 }
 export async function forgotPassword(input: ForgotPasswordInput) {
-  const { error } = await getSupabase().auth.resetPasswordForEmail(
-    input.email,
-    { redirectTo: getEnv().AUTH_REDIRECT_URL },
-  );
-  // Same response for existing/unknown accounts. Never log identifiers or tokens.
-  if (error && error.status && error.status >= 500)
-    throw new BadRequestError(
-      "Recovery is temporarily unavailable",
-      "RECOVERY_UNAVAILABLE",
-    );
-}
-export async function resetPassword(input: ResetPasswordInput) {
-  const client = getSupabase();
-  const { data, error } = await client.auth.verifyOtp({
-    token_hash: input.token,
-    type: "recovery",
-  });
-  if (error || !data.session)
-    throw new BadRequestError(
-      "This reset link is invalid or expired",
-      "INVALID_TOKEN",
-    );
-  const updated = await client.auth.updateUser({ password: input.password });
-  if (updated.error)
-    throw new BadRequestError(
-      "Password could not be updated",
-      "PASSWORD_UPDATE_FAILED",
-    );
-  const signedOut = await client.auth.signOut({ scope: "global" });
-  if (signedOut.error)
+  if (
+    getEnv().MAIL_ENABLED !== "true" ||
+    !getEnv().SMTP_HOST ||
+    !getEnv().MAIL_ENCRYPTION_KEY
+  )
     throw new ApiError(
       503,
-      "Password updated but session revocation failed",
-      "SESSION_REVOCATION_FAILED",
+      "Email service is not configured.",
+      "DELIVERY_UNAVAILABLE",
     );
+  const user = await prisma.user.findUnique({ where: { email: input.email } });
+  if (!user || user.disabledAt) return;
+  const token = randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + 30 * 60000);
+  await prisma.$transaction(async (tx) => {
+    await tx.passwordReset.updateMany({
+      where: { userId: user.id, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+    await tx.passwordReset.create({
+      data: { userId: user.id, tokenHash: tokenHash(token), expiresAt },
+    });
+    await enqueueMail(
+      tx,
+      user.email,
+      "Reset your Lumavok Real State password",
+      `Reset your password: ${getEnv().PUBLIC_WEB_URL}/reset-password?token=${token}\nThis link expires in 30 minutes.`,
+      expiresAt,
+    );
+  });
 }
-export async function validateResetToken(_token: string): Promise<never> {
-  throw new BadRequestError(
-    "Submit the recovery token in the reset form",
-    "RECOVERY_TOKEN_CHECK_REMOVED",
-  );
+export async function resetPassword(input: ResetPasswordInput) {
+  const passwordHash = await hashPassword(input.password);
+  await prisma.$transaction(async (tx) => {
+    const reset = await tx.passwordReset.findUnique({
+      where: { tokenHash: tokenHash(input.token) },
+    });
+    if (!reset || reset.consumedAt || reset.expiresAt < new Date())
+      throw new BadRequestError(
+        "This reset link is invalid or has expired.",
+        "INVALID_TOKEN",
+      );
+    const claimed = await tx.passwordReset.updateMany({
+      where: { id: reset.id, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+    if (!claimed.count)
+      throw new BadRequestError(
+        "This reset link is invalid or has expired.",
+        "INVALID_TOKEN",
+      );
+    await tx.user.update({
+      where: { id: reset.userId },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+    });
+    await tx.refreshToken.updateMany({
+      where: { userId: reset.userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    await tx.passwordReset.updateMany({
+      where: { userId: reset.userId, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+  });
+}
+export async function validateResetToken(token: string) {
+  if (!/^[a-f0-9]{64}$/.test(token)) return { valid: false, expired: false };
+  const row = await prisma.passwordReset.findUnique({
+    where: { tokenHash: tokenHash(token) },
+  });
+  return {
+    valid: !!row && !row.consumedAt && row.expiresAt > new Date(),
+    expired: !!row && row.expiresAt <= new Date(),
+  };
 }

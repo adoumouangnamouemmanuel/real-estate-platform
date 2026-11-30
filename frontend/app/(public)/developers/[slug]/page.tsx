@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { CatalogueError } from "@/lib/server-api";
 import { notFound } from "next/navigation";
 
 import { DeveloperProfileView } from "@/components/developer/DeveloperProfileView";
 import { APP_NAME } from "@/constants/config";
-import { serverDeveloperService as developerService } from "@/lib/server-api";
+import { developerService } from "@/services";
 
 interface DeveloperProfilePageProps {
   params: Promise<{ slug: string }>;
@@ -33,10 +32,7 @@ export default async function DeveloperProfilePage({
 
   const developer = await developerService
     .getDeveloperBySlug(slug)
-    .catch((error: unknown) => {
-      if (error instanceof CatalogueError && error.status === 404) notFound();
-      throw error;
-    });
+    .catch(() => notFound());
 
   const activeListingsResult = await developerService.getDeveloperListings(
     developer.id,

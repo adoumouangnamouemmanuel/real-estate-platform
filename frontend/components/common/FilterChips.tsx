@@ -1,6 +1,3 @@
-import { useUi } from "@/components/common/UiText";
-
-import { UiText } from "@/components/common/UiText";
 import { X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -23,20 +20,17 @@ export function FilterChips<TKey extends string>({
   chips,
   onRemove,
 }: FilterChipsProps<TKey>) {
-  const ui = useUi();
   if (chips.length === 0) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       {chips.map((chip) => (
         <Badge key={chip.key} variant="outline" className="py-1 pr-1 pl-2">
-          <UiText text={chip.label} />
+          {chip.label}
           <button
             type="button"
             onClick={() => onRemove(chip.key)}
-            aria-label={ui("Remove {{value0}} filter", {
-              value0: ui(chip.label),
-            })}
+            aria-label={`Remove ${chip.label} filter`}
             className="hover:bg-muted rounded-full p-0.5"
           >
             <X className="size-3" aria-hidden />

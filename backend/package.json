@@ -1,43 +1,57 @@
 {
   "name": "@lumavok/backend",
   "version": "1.0.0",
-  "description": "Lumavok API for property, account and seller workflows",
+  "description": "Backend API service for the Lumavok Real Estate Platform",
   "main": "dist/server.js",
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "prisma generate --schema=../database/schema.prisma && tsc",
+    "build": "tsc",
     "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit",
-    "db:generate": "prisma generate --schema=../database/schema.prisma",
-    "db:migrate": "node ../database/scripts/deploy-reviewed.cjs --apply",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "typecheck": "npm run build && tsc --project tsconfig.vercel.json",
+    "typecheck:tests": "tsc --project tsconfig.test.json",
+    "test": "tsx --test test/database-safety.test.ts test/auth-crypto.test.ts test/client-address.test.ts",
+    "test:integration": "tsx --test --test-concurrency=1 test/api.integration.test.ts test/security.integration.test.ts test/listings.integration.test.ts test/viewings.integration.test.ts test/migrations.integration.test.ts test/pilot-reset.integration.test.ts test/demo-portfolio.integration.test.ts test/mail-disabled.integration.test.ts test/supabase-storage.integration.test.ts test/supabase-reconciliation.integration.test.ts",
+    "test:migrations": "tsx test/check-migrations.ts",
+    "db:validate": "prisma validate --schema ../database/full-database-design/schema.prisma",
+    "db:generate": "prisma generate --schema ../database/full-database-design/schema.prisma",
+    "db:migrate": "prisma migrate deploy --schema ../database/full-database-design/schema.prisma",
+    "admin:create": "tsx src/scripts/createAdmin.ts",
+    "test:restore": "tsx --test test/recovery.integration.test.ts",
+    "vercel-build": "npm ci --prefix ../database/full-database-design && npm run db:generate && npm run build",
+    "admin:reset-pilot": "tsx src/scripts/resetPilotAccounts.ts",
+    "db:reconcile-supabase": "tsx src/scripts/reconcileSupabase.ts",
+    "admin:prepare-demo-portfolio": "tsx src/scripts/prepareDemoPortfolio.ts"
   },
   "dependencies": {
     "@prisma/client": "5.20.0",
-    "@supabase/supabase-js": "2.118.0",
+    "@vercel/functions": "^3.12.0",
+    "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
-    "dotenv": "^18.0.9",
-    "express": "^5.3.0",
-    "express-rate-limit": "8.7.1",
+    "dotenv": "^17.4.2",
+    "express": "^4.22.3",
     "helmet": "^8.0.0",
-    "multer": "^2.3.0",
-    "sharp": "0.35.5",
-    "zod": "4.6.7"
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.3.12",
-    "@electric-sql/pglite-socket": "0.0.17",
+    "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.7",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
-    "@types/multer": "^2.3.0",
-    "@types/node": "^26.6.5",
-    "@types/supertest": "7.2.1",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/multer": "^2.2.0",
+    "@types/node": "^20.19.43",
+    "@types/nodemailer": "^8.0.2",
     "prisma": "5.20.0",
-    "supertest": "7.3.1",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.4"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

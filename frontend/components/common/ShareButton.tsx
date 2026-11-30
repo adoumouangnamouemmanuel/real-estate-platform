@@ -1,5 +1,4 @@
 "use client";
-import { useUi } from "@/components/common/UiText";
 
 import { Check, Share2 } from "lucide-react";
 import { useState } from "react";
@@ -17,7 +16,6 @@ interface ShareButtonProps {
  * no third-party share-sheet dependency needed for either path.
  */
 export function ShareButton({ title, className }: ShareButtonProps) {
-  const ui = useUi();
   const [copied, setCopied] = useState(false);
 
   async function handleShare() {
@@ -45,11 +43,7 @@ export function ShareButton({ title, className }: ShareButtonProps) {
       variant="outline"
       size="icon-lg"
       onClick={handleShare}
-      aria-label={
-        copied
-          ? ui("Link copied to clipboard")
-          : ui("Share {{value0}}", { value0: title })
-      }
+      aria-label={copied ? "Link copied to clipboard" : `Share ${title}`}
       className={className}
     >
       {copied ? (

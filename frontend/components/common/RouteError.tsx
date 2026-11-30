@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 import { useEffect } from "react";
@@ -41,27 +40,24 @@ export function RouteError({
   homeLabel,
   description = "This section could not be loaded. You can try again, or head back and continue.",
 }: RouteErrorProps) {
-  const ui = useUi();
   useEffect(() => {
-    // Console only. There is no error-reporting service wired up, and inventing
-    // one here would be fabricating infrastructure that does not exist.
-    console.error("Route failed", { name: error.name, digest: error.digest });
+    console.error({ event: "route_error", digest: error.digest ?? null });
   }, [error]);
 
   return (
     <ErrorState
-      title={ui("Something went wrong.")}
+      title="Something went wrong."
       description={description}
       action={
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           <Button type="button" size="lg" onClick={retry}>
-            <UiText text={"Try again"} />{" "}
+            Try again
           </Button>
           <Link
             href={homeHref}
             className={buttonVariants({ variant: "outline", size: "lg" })}
           >
-            <UiText text={homeLabel} />
+            {homeLabel}
           </Link>
           {/*
             `digest` is the opaque identifier Next generates so a user-facing
@@ -72,8 +68,7 @@ export function RouteError({
           */}
           {error.digest && (
             <p className="text-muted-foreground w-full text-xs">
-              <UiText text={"Reference:"} />{" "}
-              <span className="font-mono">{error.digest}</span>
+              Reference: <span className="font-mono">{error.digest}</span>
             </p>
           )}
         </div>

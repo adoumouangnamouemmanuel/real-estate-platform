@@ -26,9 +26,10 @@ export async function toggleFavorite(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const result = await favoriteService.toggleFavorite(
+    const result = await favoriteService.setFavorite(
       (req as AuthenticatedRequest).user.userId,
       req.params.propertyId as string,
+      req.body?.saved,
     );
     sendSuccess(
       res,

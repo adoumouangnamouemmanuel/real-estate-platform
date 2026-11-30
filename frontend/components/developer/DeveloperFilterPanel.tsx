@@ -1,16 +1,19 @@
 "use client";
-import { UiText } from "@/components/common/UiText";
 
 import { Button } from "@/components/ui/button";
-import { useLocations } from "@/hooks/useLocations";
+import { CITIES } from "@/constants/locations";
 import type { DeveloperSort, GetDevelopersParams } from "@/services";
-// For Translation
-import { useTranslation } from "react-i18next";
 
 interface DeveloperFilterPanelProps {
   filters: GetDevelopersParams;
   onApply: (filters: Partial<GetDevelopersParams>) => void;
 }
+
+const SORT_OPTIONS: { value: DeveloperSort; label: string }[] = [
+  { value: "rating_desc", label: "Highest Rated" },
+  { value: "listings_desc", label: "Most Listings" },
+  { value: "name_asc", label: "Name A–Z" },
+];
 
 const SELECT_CLASSNAME =
   "border-border bg-background h-8 rounded-md border px-2 text-sm";
@@ -22,21 +25,12 @@ export function DeveloperFilterPanel({
   filters,
   onApply,
 }: DeveloperFilterPanelProps) {
-  const { data: cities = [] } = useLocations();
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const q = (formData.get("q") as string).trim();
     onApply({ q: q || undefined });
   }
-
-  const { t } = useTranslation("common");
-
-  const SORT_OPTIONS: { value: DeveloperSort; label: string }[] = [
-    { value: "rating_desc", label: t("filter.sortHR") },
-    { value: "listings_desc", label: t("filter.sortML") },
-    { value: "name_asc", label: t("filter.sortName") },
-  ];
 
   return (
     <form
@@ -46,14 +40,14 @@ export function DeveloperFilterPanel({
     >
       <div className="flex flex-col gap-1">
         <label htmlFor="dev-filter-q" className="text-muted-foreground text-xs">
-          {t("filter.key")}
+          Keyword
         </label>
         <input
           id="dev-filter-q"
           name="q"
           type="text"
           defaultValue={filters.q ?? ""}
-          placeholder={t("filter.keyHolderDev")}
+          placeholder="Company name, city…"
           className={INPUT_CLASSNAME}
         />
       </div>
@@ -63,7 +57,7 @@ export function DeveloperFilterPanel({
           htmlFor="dev-filter-city"
           className="text-muted-foreground text-xs"
         >
-          {t("filter.loc")}
+          Location
         </label>
         <select
           id="dev-filter-city"
@@ -73,10 +67,10 @@ export function DeveloperFilterPanel({
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">{t("filter.locHolder")}</option>
-          {cities.map((city) => (
-            <option key={city.id} value={city.name}>
-              {city.name}
+          <option value="">All locations</option>
+          {CITIES.map((city) => (
+            <option key={city} value={city}>
+              {city}
             </option>
           ))}
         </select>
@@ -87,7 +81,7 @@ export function DeveloperFilterPanel({
           htmlFor="dev-filter-sort"
           className="text-muted-foreground text-xs"
         >
-          {t("filter.sort")}
+          Sort by
         </label>
         <select
           id="dev-filter-sort"
@@ -99,14 +93,14 @@ export function DeveloperFilterPanel({
         >
           {SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
+              {option.label}
             </option>
           ))}
         </select>
       </div>
 
       <Button type="submit" size="sm">
-        {t("filter.apply")}
+        Apply
       </Button>
     </form>
   );

@@ -1,15 +1,10 @@
 import { ROUTES } from "@/constants/routes";
 import type { User } from "@/types";
 
-/** Route to the workspace supported by the freshly verified account. */
+/** Where a signed-in user lands: developers/admins go to the dashboard, everyone else home. */
 export function getPostLoginDestination(user: User): string {
-  return user.role === "ADMIN"
-    ? ROUTES.ADMIN
-    : user.role === "DEVELOPER"
-      ? user.developerId
-        ? ROUTES.DASHBOARD
-        : "/sell"
-      : ROUTES.HOME;
+  if (user.role === "ADMIN") return "/admin";
+  return user.role === "DEVELOPER" ? ROUTES.DASHBOARD : ROUTES.HOME;
 }
 
 /**

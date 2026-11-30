@@ -1,5 +1,4 @@
 "use client";
-import { useUi } from "@/components/common/UiText";
 
 import { Activity } from "lucide-react";
 
@@ -12,19 +11,18 @@ import { useDashboardActivity } from "@/hooks/useDashboard";
 
 /** Data-fetching wrapper around the reusable ActivityTimeline. */
 export function DashboardActivity() {
-  const ui = useUi();
   const { data, isLoading, isError } = useDashboardActivity();
 
   return (
     <DashboardSection
-      title={ui("Recent Activity")}
-      description={ui("A running log of what's happened across your account.")}
+      title="Recent Activity"
+      description="A running log of what's happened across your account."
       icon={Activity}
     >
       {isError ? (
         <ErrorState
-          title={ui("Couldn't load your activity.")}
-          description={ui("Please refresh the page to try again.")}
+          title="Couldn't load your activity."
+          description="Please refresh the page to try again."
         />
       ) : isLoading || !data ? (
         <div className="flex flex-col gap-4">
@@ -40,10 +38,8 @@ export function DashboardActivity() {
         </div>
       ) : data.length === 0 ? (
         <EmptyState
-          title={ui("No activity yet")}
-          description={ui(
-            "Your account activity will appear here as you manage listings and appointments.",
-          )}
+          title="No activity yet"
+          description="Your account activity will appear here as you manage listings and appointments."
         />
       ) : (
         <ActivityTimeline items={data} />

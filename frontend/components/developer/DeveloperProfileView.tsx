@@ -1,4 +1,4 @@
-import { UiText } from "@/components/common/UiText";
+import { ReportIssue } from "@/components/common/ReportIssue";
 import { BadgeCheck, Building2, Globe, Mail, MapPin, Star } from "lucide-react";
 
 import { WhatsAppCTA } from "@/components/common/WhatsAppCTA";
@@ -68,7 +68,7 @@ export function DeveloperProfileView({
                   {developer.isVerified && (
                     <Badge variant="secondary">
                       <BadgeCheck className="size-3.5" aria-hidden />
-                      <UiText text={"Verified"} />{" "}
+                      Verified
                     </Badge>
                   )}
                 </div>
@@ -88,7 +88,7 @@ export function DeveloperProfileView({
                   </span>
                   <span className="flex items-center gap-1.5">
                     <Building2 className="size-3.5 shrink-0" aria-hidden />
-                    {developer.activeListings} <UiText text={"active"} />{" "}
+                    {developer.activeListings} active{" "}
                     {developer.activeListings === 1 ? "listing" : "listings"}
                   </span>
                   {developer.rating !== undefined && (
@@ -113,7 +113,7 @@ export function DeveloperProfileView({
                 className={buttonVariants({ variant: "outline", size: "lg" })}
               >
                 <Mail className="size-4" aria-hidden />
-                <UiText text={"Contact"} />{" "}
+                Contact
               </a>
               {/* Rendered only when the flag is on — the same rule the property
                   detail page follows. This previously fell back to a disabled
@@ -122,6 +122,7 @@ export function DeveloperProfileView({
                   remains the real, always-available contact path. */}
               {isFeatureEnabled("WHATSAPP_CONTACT") && (
                 <WhatsAppCTA
+                  endpoint={`/developers/${developer.id}/whatsapp-link`}
                   message={buildDeveloperWhatsAppMessage(developer)}
                   label="Message on WhatsApp"
                 />
@@ -129,6 +130,16 @@ export function DeveloperProfileView({
             </div>
           </div>
 
+          {developer.isVerified && (
+            <p className="text-muted-foreground text-sm">
+              Verification relates to provider identity or business review. It
+              does not guarantee property ownership or transaction safety.
+            </p>
+          )}
+          <ReportIssue
+            targetId={developer.id}
+            targetType="PROPERTY_DEVELOPER"
+          />
           {/* The bio sits in the header rather than under a separate "About"
               heading: it is the developer's own description of who they are,
               which belongs to identity, not to a downstream section. */}
@@ -165,7 +176,7 @@ export function DeveloperProfileView({
               id="developer-contact-heading"
               className="text-subsection-title"
             >
-              <UiText text={"Contact"} />{" "}
+              Contact
             </h2>
             <div className="border-border flex flex-col gap-2 rounded-lg border p-4 text-sm">
               {/* An email address has no spaces, so it has no natural wrap
@@ -174,17 +185,15 @@ export function DeveloperProfileView({
                   375px screen. `anywhere` lets it break only when it otherwise
                   would not fit, and `min-w-0` lets the flex child actually
                   shrink to its container instead of forcing it wider. */}
-              {developer.email && (
-                <a
-                  href={`mailto:${developer.email}`}
-                  className="focus-visible:ring-ring/50 flex min-w-0 items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-3"
-                >
-                  <Mail className="size-3.5 shrink-0" aria-hidden />
-                  <span className="[overflow-wrap:anywhere]">
-                    {developer.email}
-                  </span>
-                </a>
-              )}
+              <a
+                href={`mailto:${developer.email}`}
+                className="focus-visible:ring-ring/50 flex min-w-0 items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-3"
+              >
+                <Mail className="size-3.5 shrink-0" aria-hidden />
+                <span className="[overflow-wrap:anywhere]">
+                  {developer.email}
+                </span>
+              </a>
               {/* Only the social links this developer actually has — the mock
                     records vary (one has all three, one has only Instagram). */}
               {SOCIAL_LINKS.map(
@@ -198,7 +207,7 @@ export function DeveloperProfileView({
                       className="focus-visible:ring-ring/50 flex items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-3"
                     >
                       <Globe className="size-3.5 shrink-0" aria-hidden />
-                      <UiText text={label} />
+                      {label}
                     </a>
                   ),
               )}
@@ -206,9 +215,7 @@ export function DeveloperProfileView({
           </section>
 
           <div className="flex flex-col gap-2">
-            <h2 className="text-subsection-title">
-              <UiText text={"Location"} />
-            </h2>
+            <h2 className="text-subsection-title">Location</h2>
             {!isFeatureEnabled("MAP_VIEW") && <MapPlaceholder />}
           </div>
         </MotionReveal>
@@ -217,7 +224,7 @@ export function DeveloperProfileView({
           {/* The count comes straight off the resolved list, so the heading and
               the grid can never disagree. */}
           <h2 className="text-subsection-title">
-            <UiText text={"Active listings"} />{" "}
+            Active listings
             {activeListings.length > 0 && (
               <span className="text-muted-foreground font-normal">
                 {" "}

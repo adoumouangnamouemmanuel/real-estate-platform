@@ -1,122 +1,96 @@
-# Lumavok
+# Lumavok Real State
 
-[![CI](https://github.com/CSampebgo333/lumavok-real-estate-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CSampebgo333/lumavok-real-estate-platform/actions/workflows/ci.yml)
+**Lumavok Real State** is a property discovery and listing-management platform developed by **Lumavok**, the company. Previously described as ByTe, the project focuses on African real estate markets: helping people discover properties and giving developers and agents tools to manage their portfolios.
 
-Lumavok is a real estate platform for Burkina Faso, available in French and English. Users browse properties, save listings and request viewings. Sellers manage their business profiles, listings, photos and appointments. Administrators review seller applications.
+The initial scope is discovery, visibility, and connection. Property purchase payments, legal contracts, escrow, and mortgage processing are outside that scope.
 
-The repository contains the frontend, API and database implementation. The application has passed automated integration, browser and container checks. Production release still requires an actual backup and restore rehearsal, reviewed database adoption, and acceptance checks against the intended Auth, Storage and hosting services. [Testing](docs/TESTING.md) records the verified revisions and the limits of that evidence.
+## Current status
 
-## Application overview
+Updated 30 November 2026. The Next.js marketplace, Express API, and PostgreSQL/Prisma layer include the P0 implementation work and are deployed to Vercel with Supabase. Live smoke checks passed; complete provider-flow acceptance testing and operational release review remain outstanding.
 
-- Property and seller catalogues with search, filters, pagination and detail pages.
-- Account registration, email confirmation, sign-in, recovery and session revocation through Supabase Auth.
-- Account-based favorites and viewing history.
-- Seller applications, administrator approval, profile translations and listing management.
-- Listing drafts, validated publication, explicit currencies and rental billing periods.
-- Private image uploads, ownership checks and protected attachment/deletion workflows.
-- French and English interface text, localized property content and persistent language selection.
-
-## Architecture
-
-Next.js serves the web interface and forwards browser requests from `/api/v1` to the Express API. The API validates requests, verifies Supabase Auth sessions and loads application permissions from PostgreSQL. Prisma queries run with transaction-local identity on a restricted database connection. Supabase Storage holds private images, which the API serves through short-lived signed URLs.
-
-| Path | Contents |
+| Status | Capabilities |
 | --- | --- |
-| `frontend/` | Next.js pages, React components, translations, API clients and browser tests |
-| `backend/` | Express routes, validation, authentication, authorization and service integration |
-| `database/` | Prisma schema, SQL migrations, original seeds, operations and database tests |
-| `scripts/` | Installation, verification, fixture startup and secret scanning |
-| `docs/` | Team guides, architecture, API contracts, operations and dated records |
-| `infrastructure/` | Container deployment, environment examples and reverse-proxy configuration |
-| `.github/` | CI workflows, release gates and contribution templates |
+| Implemented | Discovery, provider profiles, accounts, saved properties, owner-only listing management, validated images, explicit pricing/fees, and provider approval. |
+| Implemented | Provider-specific WhatsApp contact, guest viewing requests and email management links, appointment/inbox operations, SMTP recovery, reports, moderation, and audit records. |
+| Tooling prepared | Forward migrations, production lookup seeds, Docker/Compose images, restricted runtime database role, readiness, backup/restore verification, and CI/browser test setup. |
+| Partial | Evidence-based verification operations, review submission/disputes, profile/settings self-service, comprehensive engagement analytics, and production operations. |
+| Planned | Subscriptions, promotions, broader trust workflows, market insights, and evidence-led AI/inspection integrations. |
 
-The database implementation sits directly inside `database/`; the earlier wrapper directory has been removed. SQL migrations define the access rules, constraints, triggers and indexes that Prisma cannot fully express. [Architecture](docs/ARCHITECTURE.md) explains these boundaries.
+Public browsing and guest viewings do not require an account; saved properties do. New providers await approval before publishing. Unknown historical currency values are not guessed. The selected production target is Vercel Hobby with Supabase database and image storage; Docker deployments retain local-volume storage. SMTP is currently disabled, so viewing requests and password recovery must remain unavailable until email delivery and retry scheduling are configured.
 
-## Requirements
+The production database migration history has been reconciled and all nine original listings preserved. They require pricing, contact and approval review before public publication. The eight legacy Cloudinary URLs were placeholders returning 404; 18 reviewed illustrative photographs are now bundled for Vercel in `frontend/public/demo/property-photos/`. The guarded demo workflow can transfer the portfolio to a pending developer and assign two category-matched photographs per listing while preserving administrator access and listing content. Demo images are explicitly labelled and must be replaced before advertising real properties.
 
-Contributors use Node **24**, npm **11** and Git. Native database tests require an isolated PostgreSQL 17 instance and matching client tools. Browser tests require compatible Chromium binaries. Container checks require Docker Engine and Compose v2.
+The [web application](https://apparts.lumavok.com) and [API](https://realstate-platform-api.vercel.app/api/health) are live. The release branch is published in [PR #48](https://github.com/adoumouangnamouemmanuel/real-estate-platform/pull/48); the previous unrelated master history is retained in a backup branch. Sign-in, administrator portfolio, refresh-cookie rotation, logout and mobile login checks passed at the initial release checkpoint. See the [production reconciliation report](docs/PRODUCTION_RECONCILIATION_REPORT.md) and [Vercel/Supabase release checklist](docs/VERCEL_SUPABASE_DEPLOYMENT.md).
 
-A connected environment also requires Supabase PostgreSQL, Auth and a private Storage bucket. Supabase remains on the Free plan; local development and database rehearsals do not require a paid project.
+See the [project overview](docs/PROJECT_OVERVIEW.md), [test baseline](docs/API_INTEGRATION_BASELINE.md), and [deployment runbook](docs/DEPLOYMENT.md) for evidence and limitations.
 
-## Install
+## Repository layout
+
+- `frontend/` — Next.js, React, and TypeScript marketplace and developer dashboard.
+- `backend/` — Express/TypeScript API for authentication, properties, developer tools, uploads, and favorites.
+- `database/full-database-design/` — PostgreSQL Prisma schema, migrations, and seeds.
+- `infrastructure/` — infrastructure and deployment-related assets.
+- `docs/` — product overview, architecture, contracts, and integration plans.
+
+## Local development
+
+Run commands within the relevant workspace; there is no root package manifest.
+
+1. Use Node 24 LTS (`.nvmrc`) and run `npm ci` in `frontend/`, `backend/`, and `database/full-database-design/`.
+2. Configure backend environment variables before starting the API. Validation requires `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, and `REFRESH_TOKEN_SECRET`. Use local values and keep secrets out of Git. See [environment configuration](backend/src/config/env.ts) for defaults and constraints.
+3. From `backend/`, run `npm run db:generate` and `npm run db:migrate` against the intended development database. Seed lookup data from `database/full-database-design/` with `npm run seed`. Inspect the [database setup instructions](database/full-database-design/README.md) before initializing a database or applying migrations.
+4. From `backend/`, run `npm run dev` (default API: `http://localhost:4000/api/v1`).
+5. From `frontend/`, run `npm run dev` (default app: `http://localhost:3000`). Set `NEXT_PUBLIC_API_URL` if the API uses another address.
+
+Copy `backend/.env.example` for safe configuration guidance. See the [frontend README](frontend/README.md) for workspace commands; some older documentation describes earlier implementation stages.
+
+## Verification commands
+
+From `frontend/`:
 
 ```bash
-git clone https://github.com/CSampebgo333/lumavok-real-estate-platform.git
-cd lumavok-real-estate-platform
-npm run setup
+npm run typecheck
+npm run lint
+npm run test
+npm run build
+npm run e2e
 ```
 
-Setup installs dependencies from the three package lockfiles and generates the backend Prisma client. It does not connect to a database or apply migrations.
-
-## Run locally with demonstration data
-
-The disposable fixture runs the real API, Prisma queries and database rules against synthetic records. Auth responses, email delivery and Storage transport are simulated.
+From `backend/`:
 
 ```bash
-# Terminal 1
-npm run dev:fixture
-
-# Terminal 2
-BACKEND_API_URL=http://127.0.0.1:4100 npm run dev:web
-```
-
-The frontend opens at `http://localhost:3000`. On PowerShell, contributors set `$env:BACKEND_API_URL="http://127.0.0.1:4100"` before running `npm run dev:web`.
-
-Fixture accounts include `seller@example.test`, `buyer@example.test`, `admin@example.test` and `applicant@example.test`. Their shared password is `FixturePassword123!`. These are public test credentials for disposable synthetic data. The fixture loses its records when its process ends and is excluded from the production API image.
-
-## Connect development services
-
-Contributors copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`. Real values stay in private local configuration or a secret manager.
-
-| Component | Main configuration |
-| --- | --- |
-| Frontend server | `BACKEND_API_URL`, approved `TERMS_URL` and `PRIVACY_URL` |
-| API | `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `CORS_ORIGIN`, `AUTH_REDIRECT_URL` and server-only `SUPABASE_STORAGE_KEY` |
-| Separate migration process | Administrative `DIRECT_URL`, reviewed baseline and approval/backup/restore references |
-
-The runtime database login inherits only `lumavok_runtime` and owns no application tables. The API rejects elevated connections and production migration credentials. Browser bundles receive no database URL or privileged Supabase key.
-
-[Deployment](docs/DEPLOYMENT.md) describes the complete configuration and database preparation. After the dedicated development services are configured, `npm run dev:api` and `npm run dev:web` start the two application processes.
-
-## Database workflow
-
-The original Burkina Faso seed files remain unchanged. They belong to the earlier schema and are not a supported way to populate an expanded or shared database. Current development uses the separate disposable fixtures.
-
-Existing databases follow the [baseline adoption and restore procedure](docs/BASELINE_AND_FREE_RESTORE.md). The two unavailable August migration files are never reconstructed. Operators can recover their exact originals or use the reviewed adoption workflow while preserving recorded history. New databases use the separate guarded fresh-schema path. Applied migrations are never rewritten, and shared databases are never reset through development commands.
-
-A schema checkpoint is not a complete backup. Recovery also covers application records, Auth data, roles, configuration and Storage objects.
-
-## French and English
-
-French is the default. Users can switch to English; a cookie and browser storage retain their preference. Server rendering, API requests and query caches use the selected language consistently.
-
-Interface text lives in frontend dictionaries. Property text, feature names and seller biographies use database translation rows. Public content resolves from the requested language to the configured fallback, then to the verified source language. Responses identify fallback, while editors load only the selected translation.
-
-Identifiers, coordinates, dates and monetary amounts remain language-independent. The interface formats their presentation. Rental prices show the recorded billing period; sale prices have no recurring period. Missing historical currency or rental terms remain unconfirmed until reviewed.
-
-## Verify changes
-
-```bash
-npm run check
+npm run db:validate
+npm run db:generate
+npm run typecheck
+npm run typecheck:tests
 npm test
 npm run build
-npm run audit
-npm run test:e2e
-E2E_MOBILE=1 npm run test:e2e
 ```
 
-`check` runs the secret scan, TypeScript, ESLint and frontend formatting checks. Browser setup, native PostgreSQL requirements and CI evidence are documented in [Testing](docs/TESTING.md).
+Local verification passed: 640 frontend tests, 35 API/upgrade tests, five backend unit checks, one restore check, 38 desktop and 20 critical mobile Chromium checks, types/lint/formatting, migration parity, and Docker builds. See the implementation report for coverage and limits. End-to-end checks require the configured browser, PostgreSQL and Mailpit environment.
 
-## Release status
+Real API tests and migration-parity checks additionally require an explicitly exported `TEST_DATABASE_URL` pointing to a disposable local database ending in `_test`. See the [API integration baseline](docs/API_INTEGRATION_BASELINE.md) for setup, isolation safeguards, results, and migration safeguards. `npm test` runs password-cryptography and database-target safety checks; `npm run test:integration` and `npm run test:migrations` are separate database-backed gates.
 
-The recorded live database has not adopted the integration migrations, and the private media bucket still requires provisioning. Actual backup recovery, managed Auth/Storage behavior, reviewed legacy content, approved legal policies, TLS/proxy configuration and rollback remain release gates.
+## Reference documents
 
-A shared full-stack preview requires a compatible Node/container host and isolated demonstration services. The recorded preview attempt did not produce a working public URL. A static export cannot provide the protected API journeys.
+- [Project overview and development status](docs/PROJECT_OVERVIEW.md)
+- [Prioritized implementation roadmap and launch gates](docs/IMPLEMENTATION_ROADMAP.md)
+- [API integration and regression baseline](docs/API_INTEGRATION_BASELINE.md)
+- [Implementation evidence and changed-file inventory](docs/P0_IMPLEMENTATION_REPORT.md)
+- [Deployment and recovery runbook](docs/DEPLOYMENT.md)
+- [Architecture decisions](docs/ARCHITECTURE.md)
+- [API contract](docs/API_CONTRACT.md)
+- [Backend integration roadmap](docs/BACKEND_INTEGRATION_ROADMAP.md)
+- [Frontend/backend handoff](docs/FRONTEND_BACKEND_HANDOFF.md)
+- [Product/backend reconciliation](docs/PRODUCT_BACKEND_RECONCILIATION.md)
+- [Original development roadmap](docs/ByTe_RealEstate_Roadmap.md)
 
-Contributors work through branches and pull requests. Production migrations, disruptive access-policy changes and production deployment require separate approval. [Security](SECURITY.md), [Deployment](docs/DEPLOYMENT.md) and [Remaining work](TODO.md) define these responsibilities.
+Historical names and earlier status statements remain in some reference documents. Use the overview for the current product-status summary and check implementation code when reconciling older technical plans.
 
-## Team documentation
+## Working rules
 
-The [documentation index](docs/README.md) identifies current guides, reference material and historical records. Contributors start with [Contributing](CONTRIBUTING.md) and the README for the component they maintain.
-
-The project retains its existing [MIT license](LICENSE) and original source attribution.
+- Branch from `develop` for feature work.
+- Use conventional commits with issue references.
+- Open pull requests into `develop` unless it is a hotfix.
+- Keep changes small and vertically scoped.
+- Update `CHANGELOG.md` when shipping user-facing changes.

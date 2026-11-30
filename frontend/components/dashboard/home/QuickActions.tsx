@@ -1,6 +1,3 @@
-"use client";
-
-import { UiText, useUi } from "@/components/common/UiText";
 import Link from "next/link";
 import {
   Briefcase,
@@ -63,7 +60,6 @@ const QUICK_ACTIONS: QuickAction[] = [
  * destination in its own right.
  */
 export function QuickActions() {
-  const ui = useUi();
   // Same rule the primary nav follows (getAvailableNavItems): an action the
   // product cannot perform yet is omitted, not rendered as a disabled "Soon"
   // control. A quick-actions toolbar is a set of things you can do, so an
@@ -76,7 +72,7 @@ export function QuickActions() {
 
   return (
     <div
-      aria-label={ui("Quick actions")}
+      aria-label="Quick actions"
       className="flex flex-wrap items-center gap-2"
     >
       {availableActions.map((action, index) => {
@@ -92,7 +88,7 @@ export function QuickActions() {
             })}
           >
             <Icon aria-hidden />
-            <UiText text={action.label} />
+            {action.label}
           </Link>
         );
       })}

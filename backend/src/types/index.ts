@@ -13,12 +13,15 @@ export interface ApiError {
   errors?: Array<{ field: string; message: string }>;
 }
 
-export interface ApplicationIdentity {
+export interface JwtPayload {
   userId: string;
   role: "USER" | "PROPERTY_DEVELOPER" | "ADMIN";
   developerId?: string;
+  version?: number;
+  iat: number;
+  exp: number;
 }
 
 export interface AuthenticatedRequest extends Request {
-  user: ApplicationIdentity;
+  user: JwtPayload;
 }

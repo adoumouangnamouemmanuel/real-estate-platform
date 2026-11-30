@@ -1,6 +1,5 @@
 "use client";
 
-import { useUi } from "@/components/common/UiText";
 import Link from "next/link";
 import { LayoutDashboard } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -16,14 +15,11 @@ import { useAuth } from "@/hooks/useAuth";
  * required, auth state is untouched by this navigation (a plain Link).
  */
 export function NavbarAuthSection() {
-  const ui = useUi();
   const { user, isAuthenticated, logout } = useAuth();
   const { t } = useTranslation("common");
 
   if (isAuthenticated && user) {
-    const hasDashboard =
-      (user.role === "DEVELOPER" && !!user.developerId) ||
-      user.role === "ADMIN";
+    const hasDashboard = user.role === "DEVELOPER" || user.role === "ADMIN";
 
     return (
       <div className="flex items-center gap-3 text-sm">
@@ -32,7 +28,7 @@ export function NavbarAuthSection() {
         </span>
         {hasDashboard && (
           <Link
-            href={user.role === "ADMIN" ? ROUTES.ADMIN : ROUTES.DASHBOARD}
+            href={user.role === "ADMIN" ? "/admin" : ROUTES.DASHBOARD}
             className={buttonVariants({
               variant: "outline",
               size: "sm",
@@ -42,12 +38,6 @@ export function NavbarAuthSection() {
             <LayoutDashboard className="size-4" aria-hidden />
             {t("nav.dashboard")}
           </Link>
-        )}
-        <Link href="/my-viewings" className="hidden sm:inline">
-          {ui("My viewings")}
-        </Link>
-        {user.role === "USER" && (
-          <Link href="/sell">{ui("Become a seller")}</Link>
         )}
         <Button variant="outline" size="sm" onClick={() => logout()}>
           {t("nav.logout")}

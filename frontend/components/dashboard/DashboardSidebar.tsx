@@ -1,7 +1,4 @@
 "use client";
-import { UiText } from "@/components/common/UiText";
-
-import { useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -24,7 +21,6 @@ function isItemActive(pathname: string, href: string): boolean {
  * Hidden below md — the mobile bottom nav (DashboardMobileNav) takes over there.
  */
 export function DashboardSidebar() {
-  const ui = useUi();
   const pathname = usePathname();
   const { data: unreadCount } = useUnreadNotificationCount();
   const hasUnread = Boolean(unreadCount);
@@ -32,7 +28,7 @@ export function DashboardSidebar() {
   return (
     <aside className="border-sidebar-border bg-sidebar hidden shrink-0 border-r md:flex md:w-16 lg:w-60">
       <nav
-        aria-label={ui("Dashboard")}
+        aria-label="Dashboard"
         className="flex w-full flex-col gap-1 p-2 lg:p-3"
       >
         {getAvailableNavItems().map((item) => {
@@ -64,7 +60,7 @@ export function DashboardSidebar() {
                 )}
               </span>
               <span className="hidden flex-1 items-center justify-between gap-2 lg:flex">
-                <UiText text={item.label} />
+                {item.label}
                 {showUnreadBadge && (
                   <Badge variant="default" className="tabular-nums">
                     {unreadCount}

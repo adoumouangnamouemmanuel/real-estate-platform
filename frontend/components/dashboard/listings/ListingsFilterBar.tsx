@@ -1,5 +1,4 @@
 "use client";
-import { UiText, useUi } from "@/components/common/UiText";
 
 import { Button } from "@/components/ui/button";
 import { PROPERTY_CATEGORIES } from "@/constants/categories";
@@ -30,7 +29,6 @@ export function ListingsFilterBar({
   filters,
   onApply,
 }: ListingsFilterBarProps) {
-  const ui = useUi();
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -49,14 +47,14 @@ export function ListingsFilterBar({
           htmlFor="listing-filter-q"
           className="text-muted-foreground text-xs"
         >
-          <UiText text={"Search"} />{" "}
+          Search
         </label>
         <input
           id="listing-filter-q"
           name="q"
           type="text"
           defaultValue={filters.q ?? ""}
-          placeholder={ui("Title or city…")}
+          placeholder="Title or city…"
           className="border-border bg-background h-8 w-48 rounded-md border px-2 text-sm"
         />
       </div>
@@ -66,7 +64,7 @@ export function ListingsFilterBar({
           htmlFor="listing-filter-status"
           className="text-muted-foreground text-xs"
         >
-          <UiText text={"Status"} />{" "}
+          Status
         </label>
         <select
           id="listing-filter-status"
@@ -79,12 +77,10 @@ export function ListingsFilterBar({
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">
-            <UiText text={"All statuses"} />
-          </option>
+          <option value="">All statuses</option>
           {LISTING_STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
+              {option.label}
             </option>
           ))}
         </select>
@@ -95,7 +91,7 @@ export function ListingsFilterBar({
           htmlFor="listing-filter-category"
           className="text-muted-foreground text-xs"
         >
-          <UiText text={"Category"} />{" "}
+          Category
         </label>
         <select
           id="listing-filter-category"
@@ -108,12 +104,10 @@ export function ListingsFilterBar({
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">
-            <UiText text={"All categories"} />
-          </option>
+          <option value="">All categories</option>
           {PROPERTY_CATEGORIES.map((category) => (
             <option key={category.value} value={category.value}>
-              <UiText text={category.label} />
+              {category.label}
             </option>
           ))}
         </select>
@@ -124,7 +118,7 @@ export function ListingsFilterBar({
           htmlFor="listing-filter-type"
           className="text-muted-foreground text-xs"
         >
-          <UiText text={"Listing type"} />{" "}
+          Listing type
         </label>
         <select
           id="listing-filter-type"
@@ -137,15 +131,9 @@ export function ListingsFilterBar({
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">
-            <UiText text={"Sale & Rent"} />
-          </option>
-          <option value="SALE">
-            <UiText text={"For Sale"} />
-          </option>
-          <option value="RENT">
-            <UiText text={"For Rent"} />
-          </option>
+          <option value="">Sale &amp; Rent</option>
+          <option value="SALE">For Sale</option>
+          <option value="RENT">For Rent</option>
         </select>
       </div>
 
@@ -154,7 +142,7 @@ export function ListingsFilterBar({
           htmlFor="listing-filter-sort"
           className="text-muted-foreground text-xs"
         >
-          <UiText text={"Sort by"} />{" "}
+          Sort by
         </label>
         <select
           id="listing-filter-sort"
@@ -168,7 +156,7 @@ export function ListingsFilterBar({
         >
           {LISTING_SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              <UiText text={option.label} />
+              {option.label}
             </option>
           ))}
         </select>
@@ -179,7 +167,7 @@ export function ListingsFilterBar({
           htmlFor="listing-filter-page-size"
           className="text-muted-foreground text-xs"
         >
-          <UiText text={"Rows per page"} />{" "}
+          Rows per page
         </label>
         <select
           id="listing-filter-page-size"
@@ -198,7 +186,7 @@ export function ListingsFilterBar({
       </div>
 
       <Button type="submit" size="sm">
-        <UiText text={"Apply"} />{" "}
+        Apply
       </Button>
     </form>
   );

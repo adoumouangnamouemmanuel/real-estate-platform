@@ -1,5 +1,4 @@
 "use client";
-import { UiText } from "@/components/common/UiText";
 
 import Link from "next/link";
 
@@ -77,7 +76,7 @@ export function NotificationDetailsDrawer({
                   href={notification.link}
                   className={buttonVariants({ variant: "outline", size: "sm" })}
                 >
-                  <UiText text={"View details"} />{" "}
+                  View details
                 </Link>
               )}
               {notification.status === "UNREAD" && (
@@ -86,7 +85,7 @@ export function NotificationDetailsDrawer({
                   disabled={isPending}
                   onClick={() => onMarkAsRead(notification.id)}
                 >
-                  <UiText text={"Mark as read"} />{" "}
+                  Mark as read
                 </Button>
               )}
             </DrawerFooter>
