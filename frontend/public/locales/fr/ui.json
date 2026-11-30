@@ -1160,5 +1160,7 @@
   "{{done}} of {{total}} sections ready": "{{done}} sections prêtes sur {{total}}",
   "Listing readiness": "Préparation de l’annonce",
   "Listing actions": "Actions de l’annonce",
-  "Continue with {{section}}": "Continuer : {{section}}"
+  "Continue with {{section}}": "Continuer : {{section}}",
+  "Couldn't restore your session.": "Impossible de rétablir votre session.",
+  "Check your connection and try again. Your session has not been signed out.": "Vérifiez votre connexion et réessayez. Votre session n’a pas été déconnectée."
 }
