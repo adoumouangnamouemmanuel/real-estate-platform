@@ -11,7 +11,7 @@
     "typecheck": "npm run build && tsc --project tsconfig.vercel.json",
     "typecheck:tests": "tsc --project tsconfig.test.json",
     "test": "tsx --test test/database-safety.test.ts test/auth-crypto.test.ts test/client-address.test.ts",
-    "test:integration": "tsx --test --test-concurrency=1 test/api.integration.test.ts test/security.integration.test.ts test/listings.integration.test.ts test/viewings.integration.test.ts test/migrations.integration.test.ts test/pilot-reset.integration.test.ts test/demo-portfolio.integration.test.ts test/mail-disabled.integration.test.ts test/supabase-storage.integration.test.ts test/supabase-reconciliation.integration.test.ts",
+    "test:integration": "tsx --test --test-concurrency=1 test/api.integration.test.ts test/security.integration.test.ts test/listings.integration.test.ts test/viewings.integration.test.ts test/migrations.integration.test.ts test/pilot-reset.integration.test.ts test/demo-portfolio.integration.test.ts test/mail-disabled.integration.test.ts test/supabase-storage.integration.test.ts test/supabase-reconciliation.integration.test.ts test/admin.integration.test.ts",
     "test:migrations": "tsx test/check-migrations.ts",
     "db:validate": "prisma validate --schema ../database/full-database-design/schema.prisma",
     "db:generate": "prisma generate --schema ../database/full-database-design/schema.prisma",
