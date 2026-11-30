@@ -16,7 +16,7 @@ function PasswordInput({
   const [visible, setVisible] = useState(false);
 
   return (
-    <div className="relative">
+    <div data-password-field className="relative">
       <Input
         type={visible ? "text" : "password"}
         className={cn("pr-10", className)}
@@ -27,7 +27,7 @@ function PasswordInput({
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? ui("Hide password") : ui("Show password")}
         aria-pressed={visible}
-        className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex w-9 items-center justify-center"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute inset-y-0 right-0 flex min-h-11 w-12 cursor-pointer items-center justify-center rounded-xl outline-none focus-visible:ring-3"
       >
         {visible ? (
           <EyeOff className="size-4" aria-hidden />
