@@ -100,7 +100,7 @@ test("a provider registers pending and an administrator records approval", async
   await page.goto("/register");
   await page.getByLabel("Account type").selectOption("PROPERTY_DEVELOPER");
   await page.getByLabel("Business name").fill(business);
-  await page.getByLabel("City of operation").selectOption("Accra");
+  await page.getByLabel("City of operation").fill("Ouagadougou");
   await page
     .getByLabel("WhatsApp number with country code")
     .fill("+233200000001");
