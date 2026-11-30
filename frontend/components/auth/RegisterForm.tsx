@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { CITIES } from "@/constants/locations";
+import { useLocations } from "@/hooks/useLocations";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,6 +24,7 @@ export function RegisterForm({
   defaultRole?: "USER" | "PROPERTY_DEVELOPER";
 }) {
   const ui = useUi();
+  const locations = useLocations();
   const router = useRouter();
   const { setAuth } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
@@ -90,18 +91,18 @@ export function RegisterForm({
             htmlFor="register-city"
             error={errors.city?.message}
           >
-            <select
+            <Input
               id="register-city"
-              className="border-input rounded-md border p-2"
+              list="register-city-options"
+              maxLength={100}
+              placeholder={ui("Choose a suggestion or type your city")}
               {...register("city")}
-            >
-              <option value="">
-                <UiText text={"Choose a city"} />
-              </option>
-              {CITIES.map((city) => (
-                <option key={city}>{city}</option>
+            />
+            <datalist id="register-city-options">
+              {locations.data?.map((city) => (
+                <option key={city.id} value={city.name} />
               ))}
-            </select>
+            </datalist>
           </FormField>
           <FormField
             label={ui("WhatsApp number with country code")}
@@ -111,7 +112,7 @@ export function RegisterForm({
             <Input
               id="register-phone"
               type="tel"
-              placeholder="+233..."
+              placeholder="+226..."
               {...register("whatsappNumber")}
             />
           </FormField>
