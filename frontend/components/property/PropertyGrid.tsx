@@ -1,3 +1,4 @@
+import { UiText } from "@/components/common/UiText";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { MotionReveal, MotionRevealItem } from "@/components/motion";
@@ -34,7 +35,13 @@ export function PropertyGrid({
       <ErrorState
         title="Couldn't load properties"
         description={getErrorMessage(error)}
-        action={onRetry && <Button onClick={onRetry}>Retry</Button>}
+        action={
+          onRetry && (
+            <Button onClick={onRetry}>
+              <UiText text={"Retry"} />
+            </Button>
+          )
+        }
       />
     );
   }
@@ -42,7 +49,9 @@ export function PropertyGrid({
   if (isLoading) {
     return (
       <div role="status" aria-live="polite" className={GRID_CLASSNAME}>
-        <span className="sr-only">Loading properties…</span>
+        <span className="sr-only">
+          <UiText text={"Loading properties…"} />
+        </span>
         {Array.from({ length: skeletonCount }).map((_, index) => (
           <PropertyCardSkeleton key={index} aria-hidden />
         ))}
