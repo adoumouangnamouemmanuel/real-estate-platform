@@ -1,3 +1,4 @@
+import { UiText } from "@/components/common/UiText";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { MotionReveal, MotionRevealItem } from "@/components/motion";
@@ -45,7 +46,9 @@ export function DeveloperGrid({
   if (isLoading) {
     return (
       <div role="status" aria-live="polite" className={GRID_CLASSNAME}>
-        <span className="sr-only">Loading developers…</span>
+        <span className="sr-only">
+          <UiText text={"Loading developers…"} />
+        </span>
         {Array.from({ length: skeletonCount }).map((_, index) => (
           <DeveloperCardSkeleton key={index} aria-hidden />
         ))}
