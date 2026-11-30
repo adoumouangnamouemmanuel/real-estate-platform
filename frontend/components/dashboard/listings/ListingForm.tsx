@@ -1,8 +1,9 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { localizedResolver } from "@/lib/validation/localizedResolver";
 import { FormProvider, useForm, useWatch, type Control } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -69,7 +70,7 @@ function ListingEditorStatusLine({
       <PropertyStatusBadge status={status} />
       {showUnsaved && (
         <span aria-live="polite" className="text-muted-foreground text-sm">
-          Unsaved changes
+          <UiText text={"Unsaved changes"} />
         </span>
       )}
     </div>
@@ -171,6 +172,7 @@ function ListingFormInner({
   listing?: Property;
   autosaveDebounceMs?: number;
 }) {
+  const ui = useUi();
   const router = useRouter();
   const {
     identity,
@@ -186,7 +188,7 @@ function ListingFormInner({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const form = useForm<ListingFormValues>({
-    resolver: zodResolver(listingSchema),
+    resolver: localizedResolver(listingSchema),
     defaultValues: toFormValues(listing),
   });
 
@@ -291,7 +293,7 @@ function ListingFormInner({
         const snapshot = structuredClone(form.getValues());
         await persist(snapshot);
         acknowledgeSavedValues(form, snapshot);
-        toast.success("Changes saved.");
+        toast.success(ui("Changes saved."));
       } catch (error) {
         toast.error(getErrorMessage(error));
       } finally {
@@ -304,7 +306,7 @@ function ListingFormInner({
     await form.handleSubmit(async (values) => {
       const validation = validateForPublish(values);
       if (!validation.success) {
-        toast.error(validation.errors[0].message);
+        toast.error(ui(validation.errors[0].message));
         return;
       }
 
