@@ -1,3 +1,4 @@
+import { UiText } from "@/components/common/UiText";
 import {
   cloneElement,
   isValidElement,
@@ -51,14 +52,14 @@ export function FormField({ label, htmlFor, error, children }: FormFieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={htmlFor} className="text-sm font-medium">
-        {label}
+        <UiText text={label} />
       </label>
       {control}
       {/* Rendered only when there is an error, so a valid control never points
           `aria-describedby` at an id that does not exist in the document. */}
       {error && (
         <p id={errorId} role="alert" className="text-destructive text-xs">
-          {error}
+          <UiText text={error} />
         </p>
       )}
     </div>
