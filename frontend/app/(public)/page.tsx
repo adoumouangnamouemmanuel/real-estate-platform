@@ -33,6 +33,8 @@ import { cn } from "@/lib/utils";
 import { propertyService } from "@/services";
 import type { Property } from "@/types";
 
+export const dynamic = "force-dynamic";
+
 const CATEGORY_ICONS: Record<
   PropertyCategory,
   ComponentType<{ className?: string }>
