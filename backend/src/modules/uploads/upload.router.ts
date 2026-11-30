@@ -5,6 +5,7 @@ import * as uploadController from "./upload.controller.js";
 import { authenticate, authorize } from "../../middleware/auth.js";
 import { BadRequestError } from "../../utils/errors.js";
 import { rateLimit } from "../../middleware/rateLimit.js";
+import { getEnv } from "../../config/env.js";
 
 const router = Router();
 const authenticateHandler = authenticate as unknown as RequestHandler;
@@ -21,7 +22,7 @@ const upload = multer({
     parts: 3,
     fieldSize: 64,
     fieldNameSize: 32,
-    fileSize: 10 * 1024 * 1024, // 10MB for images
+    fileSize: getEnv().MAX_UPLOAD_MB * 1024 * 1024,
   },
   fileFilter: (_req, file, cb) => {
     const allowedMimes = ["image/jpeg", "image/png", "image/webp"];
