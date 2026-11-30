@@ -65,7 +65,9 @@ describe("Session lifecycle (real store + real hooks, no mocked selectors)", () 
     expect(screen.queryByText("Dashboard content")).not.toBeInTheDocument();
 
     await waitFor(() =>
-      expect(screen.getByText("Ama Boateng")).toBeInTheDocument(),
+      expect(
+        screen.getByRole("button", { name: "Account menu for Ama Boateng" }),
+      ).toBeInTheDocument(),
     );
     expect(screen.getByText("Dashboard content")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
@@ -106,7 +108,9 @@ describe("Session lifecycle (real store + real hooks, no mocked selectors)", () 
     );
 
     await waitFor(() =>
-      expect(screen.getByText("Ama Boateng")).toBeInTheDocument(),
+      expect(
+        screen.getByRole("button", { name: "Account menu for Ama Boateng" }),
+      ).toBeInTheDocument(),
     );
 
     // useAuth().logout() (exercised via the button click in NavbarAuthSection's
