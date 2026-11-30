@@ -1,3 +1,6 @@
 # Claude Code local settings (machine/session-specific permission logs)
 .claude/
+/node_modules/
+/infrastructure/.env
+/infrastructure/backups/
 database-details.txt
