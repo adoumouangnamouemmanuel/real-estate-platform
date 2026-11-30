@@ -64,6 +64,16 @@ export function DashboardUserMenu({
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem
+          render={
+            <Link
+              href={user.role === "DEVELOPER" ? ROUTES.PROFILE : ROUTES.ACCOUNT}
+            />
+          }
+        >
+          <ExternalLink />
+          <UiText text="Your account" />
+        </DropdownMenuItem>
         {showDashboardLink &&
           (user.role === "ADMIN" || user.role === "DEVELOPER") && (
             <DropdownMenuItem
