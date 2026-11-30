@@ -3,6 +3,7 @@ import type { RequestHandler } from "express";
 import { prisma } from "../config/prisma.js";
 import { tokenHash } from "../utils/auth.js";
 import { ApiError } from "../utils/errors.js";
+import { clientAddress } from "./clientAddress.js";
 export function rateLimit(
   scope: string,
   maximum: number,
@@ -15,7 +16,7 @@ export function rateLimit(
       const identity =
         scope.endsWith(":account") && typeof req.body?.email === "string"
           ? req.body.email.toLowerCase()
-          : req.ip;
+          : clientAddress(req);
       const key = tokenHash(`${scope}:${identity}:${bucket}`);
       const entry = await prisma.rateLimit.upsert({
         where: { key },
