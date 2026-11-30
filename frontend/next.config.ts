@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const mediaOrigin = new URL(
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1",
 );
+const storageOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL)
+  : null;
 const nextConfig: NextConfig = {
   output: "standalone",
   images: {
@@ -10,6 +13,15 @@ const nextConfig: NextConfig = {
       mediaOrigin.hostname,
     ),
     remotePatterns: [
+      ...(storageOrigin
+        ? [
+            {
+              protocol: "https" as const,
+              hostname: storageOrigin.hostname,
+              pathname: "/storage/v1/object/public/uploads/**",
+            },
+          ]
+        : []),
       {
         protocol: mediaOrigin.protocol === "https:" ? "https" : "http",
         hostname: mediaOrigin.hostname,
