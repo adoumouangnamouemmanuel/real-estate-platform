@@ -140,7 +140,11 @@ export async function logout(userId: string) {
   await revokeAllRefreshTokens(userId);
 }
 export async function forgotPassword(input: ForgotPasswordInput) {
-  if (!getEnv().SMTP_HOST || !getEnv().MAIL_ENCRYPTION_KEY)
+  if (
+    getEnv().MAIL_ENABLED !== "true" ||
+    !getEnv().SMTP_HOST ||
+    !getEnv().MAIL_ENCRYPTION_KEY
+  )
     throw new ApiError(
       503,
       "Email service is not configured.",
