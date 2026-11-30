@@ -7,10 +7,10 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: 1,
   reporter: process.env.CI ? [["html", { open: "never" }]] : "list",
   use: {
     baseURL: "http://localhost:3000",
@@ -39,10 +39,20 @@ export default defineConfig({
       use: { ...devices["iPhone 14"] },
     },
   ],
-  webServer: {
-    command: "npm run build && npm run start",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command:
+        "node ../backend/node_modules/tsx/dist/cli.mjs ../backend/test/browser-server.ts",
+      url: "http://localhost:4000/api/ready",
+      reuseExistingServer: false,
+      timeout: 120000,
+    },
+    {
+      command: "npm run build && npm run start",
+      url: "http://localhost:3000",
+      reuseExistingServer: false,
+      timeout: 240000,
+      env: { NEXT_PUBLIC_API_URL: "http://localhost:4000/api/v1" },
+    },
+  ],
 });
