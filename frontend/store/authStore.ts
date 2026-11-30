@@ -8,9 +8,12 @@ export interface AuthState {
   isAuthenticated: boolean;
   /** True until the one-time session-restore call (useAuthBootstrap) resolves. */
   isBootstrapping: boolean;
+  bootstrapError: boolean;
+  authRevision: number;
   setAuth: (user: User, accessToken: string) => void;
   clearAuth: () => void;
-  setBootstrapped: () => void;
+  setBootstrapped: (error?: boolean) => void;
+  retryBootstrap: () => void;
 }
 
 /** Access token lives in memory only — never persisted, per the token strategy in docs/ARCHITECTURE.md. */
@@ -19,9 +22,25 @@ export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
   isAuthenticated: false,
   isBootstrapping: true,
+  bootstrapError: false,
+  authRevision: 0,
   setAuth: (user, accessToken) =>
-    set({ user, accessToken, isAuthenticated: true }),
+    set((state) => ({
+      user,
+      accessToken,
+      isAuthenticated: true,
+      bootstrapError: false,
+      authRevision: state.authRevision + 1,
+    })),
   clearAuth: () =>
-    set({ user: null, accessToken: null, isAuthenticated: false }),
-  setBootstrapped: () => set({ isBootstrapping: false }),
+    set((state) => ({
+      user: null,
+      accessToken: null,
+      isAuthenticated: false,
+      bootstrapError: false,
+      authRevision: state.authRevision + 1,
+    })),
+  setBootstrapped: (error = false) =>
+    set({ isBootstrapping: false, bootstrapError: error }),
+  retryBootstrap: () => set({ isBootstrapping: true, bootstrapError: false }),
 }));
