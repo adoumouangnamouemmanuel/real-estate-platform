@@ -41,25 +41,25 @@ export function AuthCard({
         </div>
       </header>
       <div className="mx-auto grid w-full max-w-[1440px] flex-1 lg:grid-cols-2">
-        <aside className="bg-muted relative m-6 hidden overflow-hidden rounded-[2rem] lg:block">
+        <aside className="bg-muted relative mx-5 mt-5 h-48 overflow-hidden rounded-[2rem] sm:mx-8 sm:h-60 lg:m-6 lg:h-auto">
           <Image
             src={HERO_IMAGE_URL}
             alt=""
             fill
-            sizes="(min-width: 1024px) 50vw, 1px"
+            sizes="(min-width: 1024px) 50vw, 100vw"
             className="object-cover"
           />
-          <div className="absolute inset-x-5 bottom-5 rounded-3xl bg-white p-7 text-black sm:inset-x-8 sm:bottom-8">
+          <div className="absolute inset-x-5 bottom-5 rounded-2xl bg-white p-4 text-black sm:inset-x-8 sm:bottom-8 lg:rounded-3xl lg:p-7">
             <p className="mb-3 text-xs font-semibold tracking-widest uppercase">
               Lumavok Real State
             </p>
-            <h2 className="text-3xl leading-tight font-semibold tracking-tight">
+            <h2 className="text-xl leading-tight font-semibold tracking-tight lg:text-3xl">
               <UiText text="Your next chapter starts with a space." />
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+            <p className="mt-3 hidden text-sm leading-relaxed text-neutral-600 lg:block">
               <UiText text="Discover properties, save your favorites and connect with the people behind them." />
             </p>
-            <p className="mt-5 text-xs text-neutral-600">
+            <p className="mt-2 text-xs text-neutral-600 lg:mt-5">
               <UiText text="Illustrative photography" />
             </p>
           </div>
