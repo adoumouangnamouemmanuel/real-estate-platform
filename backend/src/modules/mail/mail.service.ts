@@ -40,6 +40,12 @@ export async function enqueueMail(
   body: string,
   expiresAt: Date,
 ) {
+  if (getEnv().MAIL_ENABLED !== "true" || !getEnv().SMTP_HOST)
+    throw new ApiError(
+      503,
+      "Email delivery is currently unavailable.",
+      "DELIVERY_UNAVAILABLE",
+    );
   return tx.mailOutbox.create({
     data: { recipient, subject, body: encryptMail(body), expiresAt },
   });
@@ -65,8 +71,8 @@ export function mailTransport() {
   });
 }
 let processing = false;
-export async function deliverPendingMail() {
-  if (processing) return;
+export async function deliverPendingMail(limit = 20) {
+  if (processing || getEnv().MAIL_ENABLED !== "true") return;
   processing = true;
   try {
     const rows = await prisma.mailOutbox.findMany({
@@ -77,7 +83,7 @@ export async function deliverPendingMail() {
         attempts: { lt: 10 },
       },
       orderBy: { availableAt: "asc" },
-      take: 20,
+      take: limit,
     });
     for (const row of rows) {
       const claimed = await prisma.mailOutbox.updateMany({
