@@ -12,6 +12,16 @@ Rate buckets are shared in PostgreSQL and hashed by client/account identifiers: 
 
 ## Launch endpoints
 
+### Account profile additions
+
+`GET /api/v1/account/profile` requires a bearer session and returns `{success:true,data:{user,provider}}`. `user` contains `id`, `fullName`, `email`, `role` and optional `developerId`. `provider` is null for non-provider roles; otherwise it contains the editable business fields below plus `id`, `approvalStatus`, `isVerified` and an ISO `revision`. No password hash, refresh token or session version is exposed. Responses are private/no-store.
+
+`PATCH /api/v1/account/profile` accepts an optional `fullName` (1–100 characters) and optional `provider` object. At least one changed field is required. Provider fields are `businessName` (2–120), `city` (1–100), `bio` (up to 3000), E164 `whatsappNumber`, optional-empty `phoneNumber` (up to 30), private `address` (up to 300), nullable integer `yearsOfExperience` (0–100), `specialization` (up to 300), `languagesSpoken` (up to 200), and boolean `contactConsent`. Provider updates require the last-read ISO `revision` and at least one editable field. Unknown fields are rejected, including role, email, credentials, ownership and approval/verification fields.
+
+Identity is derived from the authenticated session; no user/profile identifier is accepted from the caller. Non-provider roles cannot write provider fields. A transaction updates the account, provider and audit records together. Stale/concurrent provider edits return 409 without a partial save. Business-name changes reset approval to PENDING and clear verification; listings and ownership are preserved, but public visibility requires renewed approval. Other editable fields preserve approval. Audit records record field names rather than contact values. The endpoint shares the existing origin/disabled-account/suspension checks and is limited to 30 writes per 10 minutes. Normal validation/auth/authorization/conflict/rate errors use 400/401/403/409/429.
+
+`GET /api/v1/developers/locations` is public and returns `{success:true,data:string[]}`: up to 100 distinct cities from approved, undeleted providers with enabled accounts, sorted alphabetically. It accepts no query/body and has no mutation side effects. The directory retains keyword search if this request fails. Public developer profiles now include `contactAvailable`, computed from consent and a valid WhatsApp number; private office addresses and sign-in email remain private.
+
 | Method/path | Input and purpose | Access and result/side effects |
 | --- | --- | --- |
 | POST /auth/register | fullName, email, password, role; providers also businessName, city, E164 whatsappNumber, contactConsent=true | Anonymous; transactional account/profile; provider PENDING; session returned. ADMIN cannot self-register. |
