@@ -16,9 +16,10 @@ export const uploadService = {
     formData.append("file", file);
     formData.append("folder", "listings");
 
-    const res = await api.post<ApiResponse<UploadedFile>>("/uploads/file", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    const res = await api.post<ApiResponse<UploadedFile>>(
+      "/uploads/file",
+      formData,
+    );
     return res.data.data;
   },
 
