@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run vercel-build",
+  "regions": ["dub1"],
+  "functions": { "index.ts": { "maxDuration": 60 } },
+  "crons": [{ "path": "/api/internal/maintenance", "schedule": "0 3 * * *" }]
+}
