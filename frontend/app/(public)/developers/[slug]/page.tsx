@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DeveloperProfileView } from "@/components/developer/DeveloperProfileView";
 import { APP_NAME } from "@/constants/config";
 import { developerService } from "@/services";
+import { socialMetadata } from "@/lib/socialMetadata";
 
 interface DeveloperProfilePageProps {
   params: Promise<{ slug: string }>;
@@ -24,10 +25,12 @@ export async function generateMetadata({
 
   try {
     const developer = await developerService.getDeveloperBySlug(slug);
-    return {
-      title: `${developer.name} | ${APP_NAME}`,
+    return socialMetadata({
+      title: developer.name,
       description: developer.bio,
-    };
+      path: `/developers/${encodeURIComponent(developer.id)}`,
+      image: developer.logoUrl || developer.coverImageUrl,
+    });
   } catch {
     return { title: ui("Developer not found") + " | " + APP_NAME };
   }
