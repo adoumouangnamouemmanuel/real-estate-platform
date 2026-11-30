@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,7 @@ export function AppointmentsFilterBar({
   filters,
   onApply,
 }: AppointmentsFilterBarProps) {
+  const ui = useUi();
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -45,14 +47,14 @@ export function AppointmentsFilterBar({
           htmlFor="appointment-filter-q"
           className="text-muted-foreground text-xs"
         >
-          Search
+          <UiText text={"Search"} />
         </label>
         <input
           id="appointment-filter-q"
           name="q"
           type="text"
           defaultValue={filters.q ?? ""}
-          placeholder="Client or property…"
+          placeholder={ui("Client or property…")}
           className="border-border bg-background h-8 w-48 rounded-md border px-2 text-sm"
         />
       </div>
@@ -62,7 +64,7 @@ export function AppointmentsFilterBar({
           htmlFor="appointment-filter-status"
           className="text-muted-foreground text-xs"
         >
-          Status
+          <UiText text={"Status"} />
         </label>
         <select
           id="appointment-filter-status"
@@ -75,10 +77,12 @@ export function AppointmentsFilterBar({
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">All statuses</option>
+          <option value="">
+            <UiText text={"All statuses"} />
+          </option>
           {APPOINTMENT_STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              <UiText text={option.label} />
             </option>
           ))}
         </select>
@@ -89,7 +93,7 @@ export function AppointmentsFilterBar({
           htmlFor="appointment-filter-timeframe"
           className="text-muted-foreground text-xs"
         >
-          When
+          <UiText text={"When"} />
         </label>
         <select
           id="appointment-filter-timeframe"
@@ -102,10 +106,12 @@ export function AppointmentsFilterBar({
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">Any time</option>
+          <option value="">
+            <UiText text={"Any time"} />
+          </option>
           {APPOINTMENT_TIMEFRAME_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              <UiText text={option.label} />
             </option>
           ))}
         </select>
@@ -116,7 +122,7 @@ export function AppointmentsFilterBar({
           htmlFor="appointment-filter-sort"
           className="text-muted-foreground text-xs"
         >
-          Sort by
+          <UiText text={"Sort by"} />
         </label>
         <select
           id="appointment-filter-sort"
@@ -130,7 +136,7 @@ export function AppointmentsFilterBar({
         >
           {APPOINTMENT_SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              <UiText text={option.label} />
             </option>
           ))}
         </select>
@@ -141,7 +147,7 @@ export function AppointmentsFilterBar({
           htmlFor="appointment-filter-page-size"
           className="text-muted-foreground text-xs"
         >
-          Rows per page
+          <UiText text={"Rows per page"} />
         </label>
         <select
           id="appointment-filter-page-size"
@@ -160,7 +166,7 @@ export function AppointmentsFilterBar({
       </div>
 
       <Button type="submit" size="sm">
-        Apply
+        <UiText text={"Apply"} />
       </Button>
     </form>
   );
