@@ -12,6 +12,7 @@ import {
   propertyInclude,
 } from "../properties/property.service.js";
 import type { ListingPatch } from "./listing.schema.js";
+import { propertyDetailsSchema } from "./listing.schema.js";
 const transitions: Record<PropertyStatus, PropertyStatus[]> = {
   DRAFT: ["ACTIVE"],
   ACTIVE: ["RESERVED", "SOLD", "SUSPENDED"],
@@ -19,6 +20,17 @@ const transitions: Record<PropertyStatus, PropertyStatus[]> = {
   SUSPENDED: ["ACTIVE"],
   SOLD: [],
 };
+function assertLocationCountry(row: {
+  countryCode: string | null;
+  cityRef: { countryCode: string | null } | null;
+}) {
+  if (
+    row.countryCode &&
+    row.cityRef?.countryCode &&
+    row.countryCode !== row.cityRef.countryCode
+  )
+    throw new BadRequestError("Choose a city in the selected country");
+}
 export interface GetListingsParams {
   q?: string;
   status?: string;
@@ -46,6 +58,7 @@ export async function getListings(
   if (params.q)
     where.OR = [
       { title: { contains: params.q, mode: "insensitive" } },
+      { cityText: { contains: params.q, mode: "insensitive" } },
       { cityRef: { name: { contains: params.q, mode: "insensitive" } } },
     ];
   const orderBy: Prisma.PropertyOrderByWithRelationInput =
@@ -96,6 +109,7 @@ async function patchData(
   patch: ListingPatch,
   cityId?: string | null,
   listingId?: string,
+  currentCountry?: string | null,
 ) {
   const {
     media,
@@ -110,6 +124,7 @@ async function patchData(
     ...fields
   } = patch;
   const data: Prisma.PropertyUncheckedUpdateInput = { ...fields };
+  if (region !== undefined) data.region = region;
   if (category) data.category = category;
   if (listingType) data.listingType = listingType;
   if (landSizeSqm !== undefined) data.landSizeSqM = landSizeSqm;
@@ -123,10 +138,19 @@ async function patchData(
           },
         })
       : null;
-    if (city && !row) throw new BadRequestError("City not found");
+    if (
+      row?.countryCode &&
+      (patch.countryCode || currentCountry) &&
+      row.countryCode !== (patch.countryCode || currentCountry)
+    )
+      throw new BadRequestError("Choose a city in the selected country");
     data.cityId = row?.id ?? null;
+    if (!patch.countryCode && row?.countryCode)
+      data.countryCode = row.countryCode;
+    data.cityText = row ? null : city || null;
     cityId = row?.id;
     data.districtId = null;
+    data.districtText = null;
   }
   if (district !== undefined) {
     const row =
@@ -139,9 +163,8 @@ async function patchData(
             },
           })
         : null;
-    if (district && !row)
-      throw new BadRequestError("District must belong to the selected city");
     data.districtId = row?.id ?? null;
+    data.districtText = row ? null : district || null;
   }
   if (media) {
     const keys = media.map((m) => m.publicId);
@@ -209,7 +232,7 @@ async function assertPublish(tx: Prisma.TransactionClient, id: string) {
     address: row.address,
     currency: row.currency,
     feesDescription: row.feesDescription,
-    city: row.cityRef?.isActive,
+    city: row.cityText || row.cityRef?.isActive,
     photos: row.media.length,
     price: row.price.greaterThan(0),
     rentPeriod: row.listingType !== "RENT" || row.rentPeriod,
@@ -220,6 +243,16 @@ async function assertPublish(tx: Prisma.TransactionClient, id: string) {
     throw new BadRequestError(
       `Complete these fields before publishing: ${missing.join(", ")}`,
       "INCOMPLETE_LISTING",
+    );
+  const details = propertyDetailsSchema.safeParse(row.details ?? {});
+  if (
+    !details.success ||
+    details.data.additional?.some(
+      (item) => !item.label.trim() || !item.value.trim(),
+    )
+  )
+    throw new BadRequestError(
+      "Complete both fields in each extra detail, or remove the empty row.",
     );
   for (const item of row.features)
     if (!item.feature.propertyCategories.includes(row.category.toLowerCase()))
@@ -245,13 +278,13 @@ export async function createListing(owner: string, patch: ListingPatch = {}) {
       },
     });
     const data = await patchData(tx, owner, patch);
-    return mapPropertyListItem(
-      await tx.property.update({
-        where: { id },
-        data,
-        include: propertyInclude,
-      }),
-    );
+    const created = await tx.property.update({
+      where: { id },
+      data,
+      include: propertyInclude,
+    });
+    assertLocationCountry(created);
+    return mapPropertyListItem(created);
   });
 }
 export async function updateListing(
@@ -265,12 +298,27 @@ export async function updateListing(
       where: { id, propertyDeveloperId: owner, deletedAt: null },
     });
     if (!row) throw new NotFoundError("Listing not found");
-    const data = await patchData(tx, owner, patch, row.cityId, id);
+    if (
+      patch.countryCode &&
+      row.countryCode &&
+      patch.countryCode !== row.countryCode &&
+      patch.city === undefined
+    )
+      throw new BadRequestError("Re-enter the city after changing country");
+    const data = await patchData(
+      tx,
+      owner,
+      patch,
+      row.cityId,
+      id,
+      row.countryCode,
+    );
     const updated = await tx.property.update({
       where: { id },
       data,
       include: propertyInclude,
     });
+    assertLocationCountry(updated);
     if (updated.status === "ACTIVE") await assertPublish(tx, id);
     return mapPropertyListItem(updated);
   });
