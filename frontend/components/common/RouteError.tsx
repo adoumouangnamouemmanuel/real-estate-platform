@@ -41,9 +41,7 @@ export function RouteError({
   description = "This section could not be loaded. You can try again, or head back and continue.",
 }: RouteErrorProps) {
   useEffect(() => {
-    // Console only. There is no error-reporting service wired up, and inventing
-    // one here would be fabricating infrastructure that does not exist.
-    console.error(error);
+    console.error({ event: "route_error", digest: error.digest ?? null });
   }, [error]);
 
   return (
