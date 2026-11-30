@@ -1,12 +1,15 @@
 import type { RequestHandler } from "express";
 import { z } from "zod";
 import { ApiError } from "../utils/errors.js";
+import { requestLanguage } from "../utils/locale.js";
 export function validate(
   schema: z.ZodType,
   source: "body" | "query" = "body",
 ): RequestHandler {
   return (req, res, next) => {
-    const parsed = schema.safeParse(req[source]);
+    const parsed = schema.safeParse(req[source], {
+      error: z.locales[requestLanguage(req)]().localeError,
+    });
     if (!parsed.success)
       return next(
         new ApiError(
