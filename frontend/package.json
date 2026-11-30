@@ -64,5 +64,8 @@
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "4.1.12",
     "vite": "^7.0.0"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
