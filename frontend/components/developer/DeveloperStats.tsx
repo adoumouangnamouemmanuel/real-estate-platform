@@ -1,3 +1,4 @@
+import { UiNumber, UiText } from "@/components/common/UiText";
 interface DeveloperStatsProps {
   activeListings: number;
   totalListings: number;
@@ -16,7 +17,16 @@ export function DeveloperStats({
     { label: "Total Listings", value: totalListings },
     { label: "Years Active", value: yearsActive },
     ...(rating !== undefined
-      ? [{ label: "Rating", value: `${rating.toFixed(1)} / 5` }]
+      ? [
+          {
+            label: "Rating",
+            value: (
+              <>
+                <UiNumber value={rating} decimals={1} /> / 5
+              </>
+            ),
+          },
+        ]
       : []),
   ];
 
@@ -28,7 +38,9 @@ export function DeveloperStats({
           className="border-border rounded-lg border p-4 text-center"
         >
           <p className="text-xl font-semibold">{stat.value}</p>
-          <p className="text-muted-foreground text-xs">{stat.label}</p>
+          <p className="text-muted-foreground text-xs">
+            <UiText text={stat.label} />
+          </p>
         </div>
       ))}
     </div>
