@@ -40,7 +40,7 @@ export function PropertiesView({
   lede,
   emptyDescription,
 }: PropertiesViewProps) {
-  const { data, isLoading, isError, error } = useProperties(filters);
+  const { data, isLoading, isError, error, refetch } = useProperties(filters);
   const updateParams = useFilterNavigation<GetPropertiesParams>();
 
   function handleFilterChange(partial: Partial<GetPropertiesParams>) {
@@ -114,6 +114,7 @@ export function PropertiesView({
         )}
 
         <PropertyGrid
+          onRetry={() => void refetch()}
           properties={data?.items ?? []}
           isLoading={isLoading}
           isError={isError}
