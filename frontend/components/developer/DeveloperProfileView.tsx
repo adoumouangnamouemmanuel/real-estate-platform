@@ -1,3 +1,4 @@
+import { UiNumber, UiText } from "@/components/common/UiText";
 import { ReportIssue } from "@/components/common/ReportIssue";
 import { BadgeCheck, Building2, Globe, Mail, MapPin, Star } from "lucide-react";
 
@@ -68,7 +69,7 @@ export function DeveloperProfileView({
                   {developer.isVerified && (
                     <Badge variant="secondary">
                       <BadgeCheck className="size-3.5" aria-hidden />
-                      Verified
+                      <UiText text={"Verified"} />
                     </Badge>
                   )}
                 </div>
@@ -88,7 +89,8 @@ export function DeveloperProfileView({
                   </span>
                   <span className="flex items-center gap-1.5">
                     <Building2 className="size-3.5 shrink-0" aria-hidden />
-                    {developer.activeListings} active{" "}
+                    {developer.activeListings}
+                    <UiText text={" active"} />{" "}
                     {developer.activeListings === 1 ? "listing" : "listings"}
                   </span>
                   {developer.rating !== undefined && (
@@ -98,7 +100,7 @@ export function DeveloperProfileView({
                         aria-hidden
                       />
                       <span className="text-foreground tabular-nums">
-                        {developer.rating.toFixed(1)}
+                        <UiNumber value={developer.rating} decimals={1} />
                       </span>
                       / 5
                     </span>
@@ -113,7 +115,7 @@ export function DeveloperProfileView({
                 className={buttonVariants({ variant: "outline", size: "lg" })}
               >
                 <Mail className="size-4" aria-hidden />
-                Contact
+                <UiText text={"Contact"} />
               </a>
               {/* Rendered only when the flag is on — the same rule the property
                   detail page follows. This previously fell back to a disabled
@@ -132,8 +134,11 @@ export function DeveloperProfileView({
 
           {developer.isVerified && (
             <p className="text-muted-foreground text-sm">
-              Verification relates to provider identity or business review. It
-              does not guarantee property ownership or transaction safety.
+              <UiText
+                text={
+                  "Verification relates to provider identity or business review. It does not guarantee property ownership or transaction safety."
+                }
+              />
             </p>
           )}
           <ReportIssue
@@ -176,7 +181,7 @@ export function DeveloperProfileView({
               id="developer-contact-heading"
               className="text-subsection-title"
             >
-              Contact
+              <UiText text={"Contact"} />
             </h2>
             <div className="border-border flex flex-col gap-2 rounded-lg border p-4 text-sm">
               {/* An email address has no spaces, so it has no natural wrap
@@ -207,7 +212,7 @@ export function DeveloperProfileView({
                       className="focus-visible:ring-ring/50 flex items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-3"
                     >
                       <Globe className="size-3.5 shrink-0" aria-hidden />
-                      {label}
+                      <UiText text={label} />
                     </a>
                   ),
               )}
@@ -215,7 +220,9 @@ export function DeveloperProfileView({
           </section>
 
           <div className="flex flex-col gap-2">
-            <h2 className="text-subsection-title">Location</h2>
+            <h2 className="text-subsection-title">
+              <UiText text={"Location"} />
+            </h2>
             {!isFeatureEnabled("MAP_VIEW") && <MapPlaceholder />}
           </div>
         </MotionReveal>
@@ -224,7 +231,7 @@ export function DeveloperProfileView({
           {/* The count comes straight off the resolved list, so the heading and
               the grid can never disagree. */}
           <h2 className="text-subsection-title">
-            Active listings
+            <UiText text={"Active listings"} />
             {activeListings.length > 0 && (
               <span className="text-muted-foreground font-normal">
                 {" "}
