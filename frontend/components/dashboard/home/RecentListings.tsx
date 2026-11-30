@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -34,12 +35,13 @@ import type { Property } from "@/types";
 const COLUMN_COUNT = 4;
 
 function ListingActions({ property }: { property: Property }) {
+  const ui = useUi();
   const canEdit = isFeatureEnabled("DASHBOARD_PROPERTY_EDITOR");
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`Actions for ${property.title}`}
+        aria-label={ui("Actions for {{value0}}", { value0: property.title })}
         className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
       >
         <MoreHorizontal />
@@ -53,7 +55,7 @@ function ListingActions({ property }: { property: Property }) {
           <DropdownMenuItem
             render={<Link href={ROUTES.PROPERTY_DETAIL(property.slug)} />}
           >
-            View listing
+            <UiText text={"View listing"} />
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
@@ -62,7 +64,7 @@ function ListingActions({ property }: { property: Property }) {
             ? { render: <Link href={ROUTES.EDIT_LISTING(property.id)} /> }
             : {})}
         >
-          {canEdit ? "Edit listing" : "Edit listing (soon)"}
+          {canEdit ? ui("Edit listing") : ui("Edit listing (soon)")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -71,6 +73,7 @@ function ListingActions({ property }: { property: Property }) {
 
 /** Latest properties in the developer's portfolio: status, last-updated, and per-row actions. */
 export function RecentListings() {
+  const ui = useUi();
   const { data, isLoading, isError } = useRecentListings();
 
   const viewAll = isFeatureEnabled("DASHBOARD_PROPERTIES") ? (
@@ -78,39 +81,49 @@ export function RecentListings() {
       href={ROUTES.LISTINGS}
       className={buttonVariants({ variant: "ghost", size: "sm" })}
     >
-      View all
+      <UiText text={"View all"} />
     </Link>
   ) : undefined;
 
   return (
     <DashboardSection
-      title="Recent Listings"
-      description="Your most recently updated properties."
+      title={ui("Recent Listings")}
+      description={ui("Your most recently updated properties.")}
       icon={Building2}
       action={viewAll}
       flush
     >
       {isError ? (
         <ErrorState
-          title="Couldn't load your listings."
-          description="Please refresh the page to try again."
+          title={ui("Couldn't load your listings.")}
+          description={ui("Please refresh the page to try again.")}
         />
       ) : isLoading || !data ? (
         <RecentListingsSkeleton />
       ) : data.length === 0 ? (
         <EmptyState
-          title="No listings yet"
-          description="Your properties will appear here once you add your first listing."
+          title={ui("No listings yet")}
+          description={ui(
+            "Your properties will appear here once you add your first listing.",
+          )}
         />
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="px-4">Property</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Last updated</TableHead>
+              <TableHead className="px-4">
+                <UiText text={"Property"} />
+              </TableHead>
+              <TableHead>
+                <UiText text={"Status"} />
+              </TableHead>
+              <TableHead>
+                <UiText text={"Last updated"} />
+              </TableHead>
               <TableHead className="px-4 text-right">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">
+                  <UiText text={"Actions"} />
+                </span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -141,8 +154,12 @@ export function RecentListings() {
                       <span className="text-muted-foreground text-xs">
                         {property.city} ·{" "}
                         {property.currency
-                          ? formatPrice(property.price, property.currency)
-                          : "Currency not set"}
+                          ? formatPrice(
+                              property.price,
+                              property.currency,
+                              ui.language,
+                            )
+                          : ui("Currency not set")}
                       </span>
                     </div>
                   </div>
@@ -152,7 +169,11 @@ export function RecentListings() {
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {property.updatedAt
-                    ? formatRelativeTime(property.updatedAt)
+                    ? formatRelativeTime(
+                        property.updatedAt,
+                        undefined,
+                        ui.language,
+                      )
                     : "—"}
                 </TableCell>
                 <TableCell className="px-4 text-right">
@@ -172,11 +193,19 @@ function RecentListingsSkeleton() {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="px-4">Property</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Last updated</TableHead>
           <TableHead className="px-4">
-            <span className="sr-only">Actions</span>
+            <UiText text={"Property"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Status"} />
+          </TableHead>
+          <TableHead>
+            <UiText text={"Last updated"} />
+          </TableHead>
+          <TableHead className="px-4">
+            <span className="sr-only">
+              <UiText text={"Actions"} />
+            </span>
           </TableHead>
         </TableRow>
       </TableHeader>
