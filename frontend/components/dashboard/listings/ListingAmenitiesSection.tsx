@@ -24,7 +24,7 @@ export function ListingAmenitiesSection() {
   const category = useWatch({ control, name: "category" }) as
     PropertyCategory | undefined;
   const amenities = useWatch({ control, name: "amenities" }) ?? [];
-  const { data: features, isLoading } = useFeatures(category);
+  const { data: features, isLoading, isError, refetch } = useFeatures(category);
 
   function toggle(featureName: string) {
     const current = getValues("amenities") ?? [];
@@ -78,7 +78,14 @@ export function ListingAmenitiesSection() {
           </div>
         )}
 
-        {isLoading ? (
+        {isError ? (
+          <div role="alert">
+            Features could not be loaded.{" "}
+            <button type="button" onClick={() => void refetch()}>
+              Retry
+            </button>
+          </div>
+        ) : isLoading ? (
           <p className="text-muted-foreground text-sm">Loading features…</p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
