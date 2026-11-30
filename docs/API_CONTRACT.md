@@ -14,6 +14,8 @@ Rate buckets are shared in PostgreSQL and hashed by client/account identifiers: 
 
 ### Account profile additions
 
+The [profile-media and pilot-listing extension](PROFILE_MEDIA_AND_PILOT_LISTINGS.md) adds authenticated avatar/logo POST/DELETE routes, optional avatar/logo read URLs, country/custom-place persistence, nullable measurement removal and strictly validated rich specifications. It also limits new currency writes to XOF, XAF and GHS and increases descriptions to 10,000 characters. That reference defines the current bounds and side effects.
+
 `GET /api/v1/account/profile` requires a bearer session and returns `{success:true,data:{user,provider}}`. `user` contains `id`, `fullName`, `email`, `role` and optional `developerId`. `provider` is null for non-provider roles; otherwise it contains the editable business fields below plus `id`, `approvalStatus`, `isVerified` and an ISO `revision`. No password hash, refresh token or session version is exposed. Responses are private/no-store.
 
 `PATCH /api/v1/account/profile` accepts an optional `fullName` (1–100 characters) and optional `provider` object. At least one changed field is required. Provider fields are `businessName` (2–120), `city` (1–100), `bio` (up to 3000), E164 `whatsappNumber`, optional-empty `phoneNumber` (up to 30), private `address` (up to 300), nullable integer `yearsOfExperience` (0–100), `specialization` (up to 300), `languagesSpoken` (up to 200), and boolean `contactConsent`. Provider updates require the last-read ISO `revision` and at least one editable field. Unknown fields are rejected, including role, email, credentials, ownership and approval/verification fields.
