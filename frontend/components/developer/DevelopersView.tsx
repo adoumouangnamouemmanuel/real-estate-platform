@@ -1,4 +1,5 @@
 "use client";
+import { useUi } from "@/components/common/UiText";
 
 import { FilterChips } from "@/components/common/FilterChips";
 import { Pagination } from "@/components/common/Pagination";
@@ -15,6 +16,7 @@ interface DevelopersViewProps {
 
 /** Mirrors PropertiesView: filters live in the URL, pagination carries the full filter set. */
 export function DevelopersView({ filters }: DevelopersViewProps) {
+  const ui = useUi();
   const { data, isLoading, isError, error } = useDevelopers(filters);
   const updateParams = useFilterNavigation<GetDevelopersParams>();
 
@@ -41,7 +43,7 @@ export function DevelopersView({ filters }: DevelopersViewProps) {
           Hidden while loading rather than showing a zero that would flicker. */}
       {data && (
         <p className="text-muted-foreground text-sm" aria-live="polite">
-          {data.total} {data.total === 1 ? "developer" : "developers"}
+          {data.total} {data.total === 1 ? ui("developer") : ui("developers")}
         </p>
       )}
 
