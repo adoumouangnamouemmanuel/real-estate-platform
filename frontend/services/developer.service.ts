@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { z } from "zod";
 import type {
   Developer,
   DeveloperProfile,
@@ -23,6 +24,11 @@ export interface GetDevelopersParams extends DeveloperFilters {
 }
 
 export const developerService = {
+  getCities: async (signal?: AbortSignal): Promise<string[]> =>
+    z
+      .object({ success: z.literal(true), data: z.array(z.string()).max(100) })
+      .parse((await api.get<unknown>("/developers/locations", { signal })).data)
+      .data,
   getDevelopers: ({
     page = 1,
     pageSize = DEFAULT_PAGE_SIZE,
