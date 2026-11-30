@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
+import { CITIES } from "@/constants/locations";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,11 +25,13 @@ export function RegisterForm() {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: withPasswordMatchResolver(registerSchema),
   });
 
+  const role = useWatch({ control, name: "role" });
   async function onSubmit(values: RegisterValues) {
     setFormError(null);
 
@@ -52,6 +55,66 @@ export function RegisterForm() {
       noValidate
       className="flex flex-col gap-4"
     >
+      <FormField label="Account type" htmlFor="register-role">
+        <select
+          id="register-role"
+          className="border-input rounded-md border p-2"
+          {...register("role")}
+        >
+          <option value="USER">Property seeker</option>
+          <option value="PROPERTY_DEVELOPER">Developer or agent</option>
+        </select>
+      </FormField>
+      {role === "PROPERTY_DEVELOPER" && (
+        <>
+          <FormField
+            label="Business name"
+            htmlFor="register-business"
+            error={errors.businessName?.message}
+          >
+            <Input id="register-business" {...register("businessName")} />
+          </FormField>
+          <FormField
+            label="City of operation"
+            htmlFor="register-city"
+            error={errors.city?.message}
+          >
+            <select
+              id="register-city"
+              className="border-input rounded-md border p-2"
+              {...register("city")}
+            >
+              <option value="">Choose a city</option>
+              {CITIES.map((city) => (
+                <option key={city}>{city}</option>
+              ))}
+            </select>
+          </FormField>
+          <FormField
+            label="WhatsApp number with country code"
+            htmlFor="register-phone"
+            error={errors.whatsappNumber?.message}
+          >
+            <Input
+              id="register-phone"
+              type="tel"
+              placeholder="+233..."
+              {...register("whatsappNumber")}
+            />
+          </FormField>
+          <label>
+            <input type="checkbox" {...register("contactConsent")} /> I agree to
+            receive property inquiries on this number.
+          </label>
+          {errors.contactConsent && (
+            <p role="alert">{errors.contactConsent.message}</p>
+          )}
+          <p className="text-muted-foreground text-sm">
+            You can prepare drafts immediately. Lumavok reviews your provider
+            application before listings can be published.
+          </p>
+        </>
+      )}
       <FormField
         label="Full name"
         htmlFor="register-name"
