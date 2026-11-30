@@ -139,7 +139,10 @@ export function RecentListings() {
                         {property.title}
                       </span>
                       <span className="text-muted-foreground text-xs">
-                        {property.city} · {formatPrice(property.price)}
+                        {property.city} ·{" "}
+                        {property.currency
+                          ? formatPrice(property.price, property.currency)
+                          : "Currency not set"}
                       </span>
                     </div>
                   </div>
