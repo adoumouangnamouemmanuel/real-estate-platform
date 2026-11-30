@@ -2,7 +2,7 @@
 import { UiText, useUi } from "@/components/common/UiText";
 
 import { useRef } from "react";
-import { CircleCheck, CircleAlert } from "lucide-react";
+import { CircleCheck, CircleAlert, Ellipsis } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -40,6 +40,8 @@ interface ListingPublishBarProps {
 /** Maps a top-level form field to the DOM id of its input, so a missing-field
  * item can scroll/focus straight to it. */
 const FIELD_INPUT_ID: Partial<Record<keyof ListingFormValues, string>> = {
+  countryCode: "listing-country",
+  details: "listing-rich-details",
   title: "listing-title",
   description: "listing-description",
   price: "listing-price",
@@ -71,7 +73,9 @@ function PublishReadiness({
     return (
       <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <CircleCheck className="text-primary size-3.5" aria-hidden />
-        <UiText text={"Ready to publish"} />
+        <span className="sr-only sm:not-sr-only">
+          <UiText text={"Ready to publish"} />
+        </span>
       </span>
     );
   }
@@ -81,6 +85,12 @@ function PublishReadiness({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        aria-label={ui(
+          count === 1
+            ? "{{count}} thing needs attention"
+            : "{{count}} things need attention",
+          { count },
+        )}
         className={buttonVariants({
           variant: "ghost",
           size: "sm",
@@ -88,12 +98,15 @@ function PublishReadiness({
         })}
       >
         <CircleAlert className="size-3.5" aria-hidden />
-        {ui(
-          count === 1
-            ? "{{count}} thing needs attention"
-            : "{{count}} things need attention",
-          { count },
-        )}
+        <span className="sm:hidden">{count}</span>
+        <span className="hidden sm:inline">
+          {ui(
+            count === 1
+              ? "{{count}} thing needs attention"
+              : "{{count}} things need attention",
+            { count },
+          )}
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
@@ -161,9 +174,15 @@ export function ListingPublishBar({
 }: ListingPublishBarProps) {
   const ui = useUi();
   return (
-    <div className="workspace-publish-bar bg-background border-border bottom-dashboard-mobile-nav sticky z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 shadow-sm md:bottom-0">
+    <div className="workspace-publish-bar bg-background border-border bottom-dashboard-mobile-nav sticky z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-3 shadow-sm md:bottom-0 md:gap-3 md:p-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="hidden md:inline-flex"
+          onClick={onBack}
+        >
           <UiText text={"Back to My Properties"} />
         </Button>
         {isDraft ? (
@@ -207,6 +226,7 @@ export function ListingPublishBar({
           <Button
             type="button"
             variant="destructive"
+            className="hidden md:inline-flex"
             size="sm"
             onClick={onDeleteRequest}
           >
@@ -218,12 +238,45 @@ export function ListingPublishBar({
             key={transition.target}
             type="button"
             size="sm"
+            className={isDraft ? undefined : "hidden md:inline-flex"}
             disabled={isTransitioning}
             onClick={() => onStatusTransition(transition)}
           >
             <UiText text={transition.label} />
           </Button>
         ))}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className={buttonVariants({
+              variant: "outline",
+              size: "icon",
+              className: "md:hidden",
+            })}
+            aria-label={ui("Listing actions")}
+          >
+            <Ellipsis aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={onBack}>
+              {ui("Back to My Properties")}
+            </DropdownMenuItem>
+            {!isDraft &&
+              transitions.map((transition) => (
+                <DropdownMenuItem
+                  key={transition.target}
+                  disabled={isTransitioning}
+                  onClick={() => onStatusTransition(transition)}
+                >
+                  {ui(transition.label)}
+                </DropdownMenuItem>
+              ))}
+            {canDelete && (
+              <DropdownMenuItem variant="destructive" onClick={onDeleteRequest}>
+                {ui("Delete")}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
         {transitions.length === 0 && status === "SOLD" && (
           <span className="text-muted-foreground text-xs">
             <UiText text={"Sold listings can't be reopened."} />
