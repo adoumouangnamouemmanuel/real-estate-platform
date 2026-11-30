@@ -6,7 +6,7 @@ import {
   PROPERTY_CATEGORIES,
   type PropertyCategory,
 } from "@/constants/categories";
-import { CITIES } from "@/constants/locations";
+import { useLocations } from "@/hooks/useLocations";
 import {
   BEDROOM_CATEGORIES,
   LISTING_TYPE_OPTIONS,
@@ -37,6 +37,7 @@ const INPUT_CLASSNAME = CONTROL_BASE;
  */
 export function FilterPanel({ filters, onApply, onApplied }: FilterPanelProps) {
   const ui = useUi();
+  const locations = useLocations();
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -148,9 +149,13 @@ export function FilterPanel({ filters, onApply, onApplied }: FilterPanelProps) {
           <option value="">
             <UiText text={"All locations"} />
           </option>
-          {CITIES.map((city) => (
-            <option key={city} value={city}>
-              {city}
+          {filters.city &&
+            !locations.data?.some((city) => city.name === filters.city) && (
+              <option value={filters.city}>{filters.city}</option>
+            )}
+          {locations.data?.map((city) => (
+            <option key={city.id} value={city.name}>
+              {city.name}
             </option>
           ))}
         </select>
