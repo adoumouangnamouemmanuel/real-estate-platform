@@ -6,6 +6,7 @@ import * as helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { getEnv } from "./config/env.js";
 import authRouter from "./modules/auth/auth.router.js";
+import accountRouter from "./modules/account/account.router.js";
 import propertyRouter from "./modules/properties/property.router.js";
 import listingRouter from "./modules/listings/listing.router.js";
 import developerRouter from "./modules/developers/developer.router.js";
@@ -245,6 +246,7 @@ export function createApp(
   app.use("/api/v1/admin", adminRouter);
 
   app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/account", accountRouter);
   app.use("/api/v1/properties", propertyRouter);
   // /me/* routes MUST come before /api/v1/developers to prevent Express from
   // matching the generic /:id or /:slug params in the developer router.
