@@ -247,7 +247,7 @@ describe("Property Editor (ListingForm, all flows composed)", () => {
     // No Region step: selecting the city derives it (see
     // ListingLocationSection). Publishing succeeding without one is the point —
     // region is no longer a publish gate.
-    await user.selectOptions(screen.getByLabelText("City"), completeDraft.city);
+    await user.type(screen.getByLabelText("City"), completeDraft.city);
     await user.type(
       screen.getByLabelText("Address"),
       completeDraft.address as string,
@@ -377,3 +377,10 @@ vi.mock("@/services/feature.service", async (original) => {
     },
   };
 });
+
+vi.mock("@/hooks/useLocations", () => ({
+  useLocations: () => ({
+    data: [{ id: "gh", name: "Accra", countryCode: "GH", districts: [] }],
+    isError: false,
+  }),
+}));
