@@ -101,3 +101,4 @@ No files are moved or deleted. The implementation reuses existing services, comp
 | Modified | frontend/app/(auth)/login/page.tsx                                     | Keep the registration link visible on the new light authentication surface.    |
 | Modified | frontend/app/(auth)/register/page.tsx                                  | Keep the sign-in link visible on the new light authentication surface.         |
 | Modified | frontend/app/(auth)/forgot-password/page.tsx                           | Keep the return-to-login link visible on the new light authentication surface. |
+| Modified | frontend/e2e/fixtures.ts | Wait for successful login and settled WebKit navigation. |
