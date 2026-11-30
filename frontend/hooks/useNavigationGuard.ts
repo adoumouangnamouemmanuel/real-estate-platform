@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 interface UseNavigationGuardOptions {
   shouldBlock: boolean;
   message?: string;
+  /** Opt-in interception of same-origin links for forms outside the listing editor. */
+  onNavigate?: (href: string) => void;
 }
 
 const DEFAULT_MESSAGE = "You have unsaved changes. Leave without saving?";
@@ -22,14 +24,14 @@ const DEFAULT_MESSAGE = "You have unsaved changes. Leave without saving?";
  *    `guardNavigation(action)`; it runs immediately when nothing is unsaved,
  *    or holds the action and opens a confirmation dialog when it is.
  *
- * Deliberately does not intercept arbitrary global navigation (every sidebar
- * link, every breadcrumb across the app) — that would need guard state lifted
- * into a shared store, which is out of scope until a consumer actually needs
- * it. Pair with `NavigationGuardDialog` for the confirmation UI.
+ * Consumers can opt into same-origin link interception with onNavigate.
+ * Modified clicks, downloads, external destinations and in-page hash links keep
+ * their native behavior. Pair with NavigationGuardDialog for confirmation.
  */
 export function useNavigationGuard({
   shouldBlock,
   message = DEFAULT_MESSAGE,
+  onNavigate,
 }: UseNavigationGuardOptions) {
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
 
@@ -63,6 +65,43 @@ export function useNavigationGuard({
   }, [pendingAction]);
 
   const cancelNavigation = useCallback(() => setPendingAction(null), []);
+
+  useEffect(() => {
+    if (!shouldBlock || !onNavigate) return;
+    function intercept(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const anchor =
+        event.target instanceof Element
+          ? event.target.closest("a[href]")
+          : null;
+      if (
+        !(anchor instanceof HTMLAnchorElement) ||
+        anchor.download ||
+        (anchor.target && anchor.target !== "_self")
+      )
+        return;
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.origin !== window.location.origin ||
+        (url.pathname === window.location.pathname &&
+          url.search === window.location.search)
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      guardNavigation(() => onNavigate?.(url.pathname + url.search + url.hash));
+    }
+    document.addEventListener("click", intercept, true);
+    return () => document.removeEventListener("click", intercept, true);
+  }, [shouldBlock, onNavigate, guardNavigation]);
 
   return {
     isDialogOpen: pendingAction !== null,
