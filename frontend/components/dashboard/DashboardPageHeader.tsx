@@ -21,12 +21,12 @@ export function DashboardPageHeader({
   action,
 }: DashboardPageHeaderProps) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="workspace-page-header flex flex-col gap-3">
       {breadcrumbs && breadcrumbs.length > 0 && (
         <Breadcrumbs items={breadcrumbs} />
       )}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-2">
           <h1 className="text-dashboard-title">
             <UiText text={title} />
           </h1>
