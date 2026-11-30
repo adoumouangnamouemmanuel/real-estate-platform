@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { Accessibility, RotateCcw } from "lucide-react";
 import { useId } from "react";
@@ -48,7 +49,7 @@ function OptionGroup<T extends string>({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="text-foreground mb-2 text-sm font-medium">
-        {legend}
+        <UiText text={legend} />
       </legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => {
@@ -82,7 +83,7 @@ function OptionGroup<T extends string>({
                     : "bg-background text-muted-foreground",
                 )}
               >
-                {option.label}
+                <UiText text={option.label} />
               </label>
             </div>
           );
@@ -129,12 +130,13 @@ const SPACING: readonly Option<Preferences["lineSpacing"]>[] = [
  * focus restoration from the primitive the rest of the product already uses.
  */
 export function AccessibilityPanel({ className }: { className?: string }) {
+  const ui = useUi();
   const { preferences, setPreference, reset } = usePreferences();
 
   return (
     <Dialog>
       <DialogTrigger
-        aria-label="Accessibility settings"
+        aria-label={ui("Accessibility settings")}
         className={cn(
           "text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex size-9 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-3",
           className,
@@ -146,9 +148,15 @@ export function AccessibilityPanel({ className }: { className?: string }) {
           full set of groups is taller than the screen. */}
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Accessibility</DialogTitle>
+          <DialogTitle>
+            <UiText text={"Accessibility"} />
+          </DialogTitle>
           <DialogDescription>
-            These settings are saved in this browser and apply across Lumavok.
+            <UiText
+              text={
+                "These settings are saved in this browser and apply across Lumavok."
+              }
+            />
           </DialogDescription>
         </DialogHeader>
 
@@ -206,7 +214,7 @@ export function AccessibilityPanel({ className }: { className?: string }) {
             className="w-full gap-2"
           >
             <RotateCcw className="size-4" aria-hidden />
-            Reset all settings
+            <UiText text={"Reset all settings"} />
           </Button>
         </div>
       </DialogContent>
