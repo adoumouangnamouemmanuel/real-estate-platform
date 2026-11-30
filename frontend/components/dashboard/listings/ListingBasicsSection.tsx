@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import { useFormContext } from "react-hook-form";
 
@@ -13,16 +14,20 @@ const SELECT_CLASSNAME =
 
 /** Title, description, category, and Sale/Rent — what the listing fundamentally is. */
 export function ListingBasicsSection() {
+  const ui = useUi();
   const {
     register,
     formState: { errors },
   } = useFormContext<ListingFormValues>();
 
   return (
-    <DashboardSection title="Basics" description="What you're listing.">
+    <DashboardSection
+      title={ui("Basics")}
+      description={ui("What you're listing.")}
+    >
       <div className="flex flex-col gap-4">
         <FormField
-          label="Title"
+          label={ui("Title")}
           htmlFor="listing-title"
           error={errors.title?.message}
         >
@@ -34,7 +39,7 @@ export function ListingBasicsSection() {
         </FormField>
 
         <FormField
-          label="Description"
+          label={ui("Description")}
           htmlFor="listing-description"
           error={errors.description?.message}
         >
@@ -49,7 +54,7 @@ export function ListingBasicsSection() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
-            label="Category"
+            label={ui("Category")}
             htmlFor="listing-category"
             error={errors.category?.message}
           >
@@ -59,17 +64,19 @@ export function ListingBasicsSection() {
               className={SELECT_CLASSNAME}
               {...register("category")}
             >
-              <option value="">Choose a category…</option>
+              <option value="">
+                <UiText text={"Choose a category…"} />
+              </option>
               {PROPERTY_CATEGORIES.map((category) => (
                 <option key={category.value} value={category.value}>
-                  {category.label}
+                  <UiText text={category.label} />
                 </option>
               ))}
             </select>
           </FormField>
 
           <FormField
-            label="Listing type"
+            label={ui("Listing type")}
             htmlFor="listing-type"
             error={errors.listingType?.message}
           >
@@ -79,9 +86,15 @@ export function ListingBasicsSection() {
               className={SELECT_CLASSNAME}
               {...register("listingType")}
             >
-              <option value="">Choose Sale or Rent…</option>
-              <option value="SALE">For Sale</option>
-              <option value="RENT">For Rent</option>
+              <option value="">
+                <UiText text={"Choose Sale or Rent…"} />
+              </option>
+              <option value="SALE">
+                <UiText text={"For Sale"} />
+              </option>
+              <option value="RENT">
+                <UiText text={"For Rent"} />
+              </option>
             </select>
           </FormField>
         </div>
