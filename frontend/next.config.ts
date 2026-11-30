@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
       mediaOrigin.hostname,
     ),
     remotePatterns: [
+      {
+        protocol: mediaOrigin.protocol === "https:" ? "https" : "http",
+        hostname: mediaOrigin.hostname,
+        port: mediaOrigin.port,
+        pathname: "/demo/property-photos/**",
+      },
       ...(storageOrigin
         ? [
             {
