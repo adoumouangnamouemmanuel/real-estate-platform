@@ -1,3 +1,6 @@
+import { LanguageToggle } from "@/components/common/LanguageToggle";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
+import { AccessibilityPanel } from "@/components/common/AccessibilityPanel";
 import { UiText } from "@/components/common/UiText";
 import Link from "next/link";
 
@@ -38,14 +41,14 @@ const FOOTER_SECTIONS: {
 
 export function Footer() {
   return (
-    <footer className="border-border mt-auto border-t">
-      <div className="container-page page-section grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col gap-2 lg:col-span-2">
+    <footer className="border-border bg-muted/35 mt-auto border-t">
+      <div className="container-page page-section grid grid-cols-2 gap-8 lg:grid-cols-4">
+        <div className="col-span-2 flex flex-col gap-2">
           {/* Plain text, not a second link home. The navbar wordmark already
               links to `/` on every page, and repeating it here gave assistive
               tech two identically-named "Lumavok" links per page — redundant to
               navigate past, and ambiguous to reference. */}
-          <p className="font-display text-lg font-semibold tracking-tight">
+          <p className="text-primary text-2xl font-bold tracking-[-0.06em]">
             {APP_NAME}
           </p>
           <p className="text-muted-foreground max-w-xs text-sm leading-relaxed">
@@ -64,7 +67,7 @@ export function Footer() {
         {FOOTER_SECTIONS.map((section) => (
           <div key={section.heading}>
             <h2 className="text-foreground text-sm font-medium">
-              {section.heading}
+              <UiText text={section.heading} />
             </h2>
             <ul className="mt-3 flex flex-col gap-2.5 text-sm">
               {section.links.map((link) => (
@@ -83,9 +86,16 @@ export function Footer() {
       </div>
 
       <div className="border-border border-t">
-        <div className="container-page text-muted-foreground py-6 text-sm">
-          © {new Date().getFullYear()} {APP_NAME}
-          <UiText text={". All rights reserved."} />
+        <div className="container-page text-muted-foreground flex flex-wrap items-center justify-between gap-4 py-5 text-xs">
+          <p>
+            © {new Date().getFullYear()} {APP_NAME}
+            <UiText text={". All rights reserved."} />
+          </p>
+          <div className="flex items-center gap-3">
+            <LanguageToggle />
+            <ThemeToggle />
+            <AccessibilityPanel />
+          </div>
         </div>
       </div>
     </footer>
