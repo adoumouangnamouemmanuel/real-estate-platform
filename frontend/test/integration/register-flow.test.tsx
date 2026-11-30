@@ -93,3 +93,10 @@ describe("Registration flow (page-level composition)", () => {
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 });
+
+vi.mock("@/hooks/useLocations", () => ({
+  useLocations: () => ({
+    data: [{ id: "gh-accra", name: "Accra", countryCode: "GH", districts: [] }],
+    isError: false,
+  }),
+}));
