@@ -1,5 +1,7 @@
 # Lumavok Real State deployment and recovery
 
+The selected hosted production target uses [Vercel Hobby and Supabase](VERCEL_SUPABASE_DEPLOYMENT.md). Follow that runbook for the supplied production projects and consult the [reconciliation report](PRODUCTION_RECONCILIATION_REPORT.md) for database changes already applied. The Docker instructions below remain an alternative self-hosted deployment.
+
 Lumavok is the company. This runbook prepares deployment tooling; it does not represent a live release. Use Node 24 LTS and Docker Compose v2. Production SMTP, domains, DNS, TLS reachability, operator ownership, and external backup retention must be configured before release.
 
 ## Configuration and release
