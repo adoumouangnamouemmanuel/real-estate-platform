@@ -1,4 +1,5 @@
 "use client";
+import { UiText, useUi } from "@/components/common/UiText";
 
 import Link from "next/link";
 import { useEffect } from "react";
@@ -40,18 +41,19 @@ export function RouteError({
   homeLabel,
   description = "This section could not be loaded. You can try again, or head back and continue.",
 }: RouteErrorProps) {
+  const ui = useUi();
   useEffect(() => {
     console.error({ event: "route_error", digest: error.digest ?? null });
   }, [error]);
 
   return (
     <ErrorState
-      title="Something went wrong."
+      title={ui("Something went wrong.")}
       description={description}
       action={
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           <Button type="button" size="lg" onClick={retry}>
-            Try again
+            <UiText text={"Try again"} />
           </Button>
           <Link
             href={homeHref}
@@ -68,7 +70,8 @@ export function RouteError({
           */}
           {error.digest && (
             <p className="text-muted-foreground w-full text-xs">
-              Reference: <span className="font-mono">{error.digest}</span>
+              <UiText text={"Reference: "} />
+              <span className="font-mono">{error.digest}</span>
             </p>
           )}
         </div>
