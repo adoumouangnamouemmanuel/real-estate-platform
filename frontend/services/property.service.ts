@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { api } from "@/lib/api";
 import type { PropertyCategory } from "@/constants/categories";
 import {
@@ -61,7 +62,11 @@ export const propertyService = {
         api
           .get<ApiResponse<Property>>(`/properties/${id}`)
           .then((res) => res.data.data)
-          .catch(() => null),
+          .catch((error: unknown) => {
+            if (isAxiosError(error) && error.response?.status === 404)
+              return null;
+            throw error;
+          }),
       ),
     ).then((results) => results.filter((p): p is Property => p !== null));
   },
